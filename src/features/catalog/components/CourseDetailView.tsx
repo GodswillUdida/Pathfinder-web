@@ -86,10 +86,7 @@ export function CourseDetailView({ slug }: { slug: string }) {
     <div className="mx-auto max-w-6xl">
       <Link href="/courses" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> All courses</Link>
       <header className="mt-8 max-w-4xl">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-          <span>{course.level.toLowerCase()}</span>
-          {course.programs.map(({ program }) => <Link key={program.id} href={"/programs/" + program.slug} className="text-primary hover:underline">{program.title}</Link>)}
-        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"><span>{course.level.toLowerCase()}</span></div>
         <h1 className="mt-4 font-display text-display font-semibold tracking-tight">{course.title}</h1>
         <p className="mt-5 max-w-3xl whitespace-pre-line text-base leading-8 text-muted-foreground">{course.description}</p>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
