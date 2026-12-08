@@ -330,6 +330,15 @@ export default function CheckoutPage() {
               <Button className="mt-6 w-full" onClick={() => router.push("/checkout/success?orderId=" + encodeURIComponent(order.id))}>View order confirmation <ArrowRight className="size-4" /></Button>
             ) : orderState === "refunded" ? (
               <p className="mt-5 text-sm leading-6 text-muted-foreground">This order has been refunded and cannot be paid again.</p>
+            ) : orderState === "expired" ? (
+              <>
+                <p className="mt-5 text-xs leading-5 text-muted-foreground">This order has expired. Verify any payment attempt before creating another order.</p>
+                {latestPayment?.reference && verifiedFailedPaymentRef !== latestPayment.reference ? (
+                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void verifyClosedOrderPayment()}>{verifyPaymentMutation.isPending ? "Checking previous payment…" : "Verify previous payment"}</Button>
+                ) : (
+                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void createOrder(true)}>Create a new order</Button>
+                )}
+              </>
             ) : orderState === "failed" ? (
               <>
                 <p className="mt-5 text-xs leading-5 text-muted-foreground">This order is closed. Confirm the previous payment outcome before creating another order.</p>
