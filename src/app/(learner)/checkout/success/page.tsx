@@ -14,7 +14,7 @@ function CheckoutSuccessContent() {
   const reference = params.get("reference");
   const orderId = params.get("orderId");
   const { isAuthenticated, hydrated } = useAuth();
-  const query = useQuery({
+  const nextPath = "/checkout/success" + (params.toString() ? "?" + params.toString() : "");\n  const query = useQuery({
     queryKey: ["billing", "checkout-confirmation", reference, orderId],
     queryFn: async () => {
       if (reference) return { kind: "payment" as const, result: (await billingApi.verifyPayment(reference)).data };
@@ -26,12 +26,12 @@ function CheckoutSuccessContent() {
   });
 
   if (!hydrated || (isAuthenticated && query.isPending)) return <div className="mx-auto max-w-xl animate-pulse py-20 text-center"><div className="mx-auto size-12 rounded-full bg-secondary" /><div className="mx-auto mt-5 h-7 w-56 rounded bg-secondary" /><div className="mx-auto mt-3 h-4 w-72 rounded bg-secondary" /></div>;
-  if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href="/login?next=%2Fcheckout%2Fsuccess" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
+  if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href={"/login?next=" + encodeURIComponent(nextPath)} className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;\n  if (!reference && !orderId) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">No order to confirm</h1><p className="mt-3 text-sm text-muted-foreground">This page needs a payment reference or order ID to verify the result.</p><Link href="/orders" className="mt-6 inline-block text-sm text-primary hover:underline">View your orders</Link></div>;
 
   const paid = query.data?.kind === "payment"
     ? query.data.result?.status === "success" && query.data.result.success
     : query.data?.kind === "order" && query.data.result?.status === "PAID";
-  const failed = query.data?.kind === "payment" && query.data.result?.status === "failed";
+  const failed = (query.data?.kind === "payment" && query.data.result?.status === "failed") || (query.data?.kind === "order" && query.data.result?.status !== "PAID");
 
   if (query.isError) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t confirm this payment yet.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your payment status has not been confirmed. Check your orders before attempting another payment.</p><Button className="mt-6" onClick={() => void query.refetch()}><RefreshCw className="size-4" /> Check again</Button><p className="mt-5"><Link href="/orders" className="text-sm text-primary hover:underline">View your orders</Link></p></div>;
 
