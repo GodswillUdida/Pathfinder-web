@@ -20,9 +20,9 @@ concurrency:
 
 jobs:
   quality:
-    name: Typecheck, lint and build
+    name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -45,11 +45,15 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Lint
-        run: pnpm lint
-
+      # Keep all checks observable even when an earlier quality gate fails.
       - name: Tests
+        if: always()
         run: pnpm test
 
+      - name: Lint
+        if: always()
+        run: pnpm lint
+
       - name: Production build
+        if: always()
         run: pnpm build
