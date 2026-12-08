@@ -40,6 +40,8 @@ export function ProgramDetailView({ slug }: { slug: string }) {
   }
 
   if (query.isError) {
+    const error = query.error as { status?: number; message?: string };
+    if (error.status === 404 || error.message?.toLowerCase().includes("not found")) return <ProgramUnavailable />;
     return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t load this programme.</h1><p className="mt-3 text-sm text-muted-foreground">Check your connection and try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-6 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Try again</button></div>;
   }
 
