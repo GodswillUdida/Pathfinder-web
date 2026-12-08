@@ -34,7 +34,8 @@ function CheckoutSuccessContent() {
     ? query.data.result?.status === "success" && query.data.result.success
     : query.data?.kind === "order" && query.data.result?.status === "PAID";
   const failed = (query.data?.kind === "payment" && query.data.result?.status === "failed")
-    || (query.data?.kind === "order" && ["FAILED", "EXPIRED", "CANCELLED"].includes(query.data.result?.status ?? ""));
+    || (query.data?.kind === "order" && query.data.result?.status === "FAILED");
+  const refunded = query.data?.kind === "order" && query.data.result?.status === "REFUNDED";
 
   useEffect(() => {
     if (paid) {
@@ -50,7 +51,9 @@ function CheckoutSuccessContent() {
 
   if (query.isError) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t confirm this payment yet.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your payment status has not been confirmed. Check again before attempting another payment.</p><Button className="mt-6" onClick={() => void query.refetch()}><RefreshCw className="size-4" /> Check again</Button><p className="mt-5"><Link href="/courses" className="text-sm text-primary hover:underline">Browse courses</Link></p></div>;
 
-  if (paid) return <div className="mx-auto max-w-xl py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" /></span><p className="pf-eyebrow mt-6">Order confirmed</p><h1 className="mt-2 font-display text-title font-semibold">Your course access is confirmed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">The payment has been verified by Pathfinder. Your purchased course access is now being made available to your account.</p><Link href="/courses" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Explore more courses</Link></div>;
+  if (paid) return <div className="mx-auto max-w-xl py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" /></span><p className="pf-eyebrow mt-6">Payment received</p><h1 className="mt-2 font-display text-title font-semibold">Your payment is confirmed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Pathfinder has confirmed the payment. Course access is a separate entitlement, so check your learner dashboard. If the course is not visible, contact support before attempting another payment.</p><Link href="/dashboard" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Check my learning</Link></div>;
+
+  if (refunded) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">This order was refunded.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">The order is marked as refunded. Contact support if you need help with the refund or your course access.</p><Link href="/dashboard" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Go to learner dashboard</Link></div>;
 
   if (failed) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Payment was not completed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">No course access has been granted for this order. You can return to your cart and try again.</p><Link href="/cart" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Return to cart</Link></div>;
 
