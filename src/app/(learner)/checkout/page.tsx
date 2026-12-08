@@ -222,7 +222,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    const failedPayment = [...order.payments].reverse().find((payment) => payment.status === "FAILED");
+    const failedPayment = latestPayment?.status === "FAILED" ? latestPayment : undefined;
     if (failedPayment) {
       setCheckingPayment(true);
       setError(null);
@@ -250,7 +250,9 @@ export default function CheckoutPage() {
   }
 
   const orderState = order ? getCheckoutOrderState(order) : null;
-  const latestPayment = order?.payments.at(-1);
+  const latestPayment = order?.payments.reduce((latest, payment) =>
+    !latest || Date.parse(payment.createdAt) > Date.parse(latest.createdAt) ? payment : latest,
+  undefined);
   const busy = creatingOrder || initializingPayment || checkingPayment || restoring;
 
   if (!cartHydrated || !authHydrated || restoring) {
