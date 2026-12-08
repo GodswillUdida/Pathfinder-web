@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
+import { useAuth } from "@/context/AuthContext";
+import { safeRedirect } from "@/lib/auth-flow";
 import { cn } from "@/lib/utils";
 
 const LENGTH = 6;
@@ -17,11 +19,14 @@ export function VerifyEmailForm() {
   const params = useSearchParams();
   const email = params.get("email") ?? "";
   const next = params.get("next");
+  const { verifyEmail, resendVerificationEmail } = useAuth();
 
   const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(""));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+  const submittingRef = useRef(false);
 
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -67,16 +72,24 @@ export function VerifyEmailForm() {
   };
 
   const submit = async (code: string) => {
+    if (submittingRef.current || pending) return;
+    if (!email) {
+      setError("The email address is missing. Return to registration and request a new verification code.");
+      return;
+    }
+
+    submittingRef.current = true;
     setPending(true);
     setError(null);
     try {
-      // await verifyEmail({ email, code })
+      await verifyEmail(email, code);
       notify.success("Email verified");
-      router.replace(next && next.startsWith("/") ? next : "/dashboard");
+      router.replace(safeRedirect(next) ?? "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid or expired code");
       setDigits(Array(LENGTH).fill(""));
       focus(0);
+      submittingRef.current = false;
       setPending(false);
     }
   };
@@ -167,10 +180,10 @@ export function VerifyEmailForm() {
           <button
             type="button"
             onClick={resend}
-            disabled={resendCooldown > 0}
+            disabled={resendCooldown > 0 || resending || !email}
             className="font-semibold text-foreground underline-offset-2 hover:underline disabled:opacity-50"
           >
-            {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+            {resending ? "Sending…" : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
           </button>
         </p>
 
