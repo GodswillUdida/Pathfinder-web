@@ -1,8 +1,10 @@
 import type { OrderSummary } from "./api";
 
 export type CheckoutOrderStateInput =
-  Pick<OrderSummary, "status" | "isFreeOrder"> &
-  Partial<Pick<OrderSummary, "payments" | "expiresAt">>;
+  Pick<OrderSummary, "status" | "isFreeOrder"> & {
+    payments?: Array<Pick<OrderSummary["payments"][number], "status">>;
+    expiresAt?: OrderSummary["expiresAt"];
+  };
 
 export type CheckoutOrderState =
   | "paid"
