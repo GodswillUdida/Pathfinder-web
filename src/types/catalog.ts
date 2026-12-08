@@ -12,7 +12,7 @@ export interface CourseCatalogItem extends Pick<Course, "id" | "title" | "slug" 
   pricings: CourseCatalogPricing[];
   programs: CourseCatalogProgramRef[];
 }
-export interface ProgramPublicDetail {
+export interface ProgramCatalogItem {\n  id: string; title: string; description: string; slug: string; image: string | null;\n  status: "DRAFT" | "PUBLISHED" | "ARCHIVED"; createdAt: string; _count: { courses: number };\n}\nexport interface ProgramPublicDetail {
   id: string; title: string; slug: string; description: string; image: string | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED"; createdAt: string; updatedAt: string;
   courses: Array<{ position: number; course: {
