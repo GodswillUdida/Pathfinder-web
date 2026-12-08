@@ -101,6 +101,7 @@ export default function CheckoutPage() {
     setRestoring(true);
     void billingApi.getOrder(saved.orderId)
       .then((response) => {
+        if (!response.data) throw new Error("The saved order response was empty.");
         if (!cancelled) setOrder(response.data);
       })
       .catch((err: unknown) => {
@@ -196,7 +197,9 @@ export default function CheckoutPage() {
     setCheckingPayment(true);
     setError(null);
     try {
-      const verification = (await billingApi.verifyPayment(latestPayment.reference)).data;
+      const verificationResponse = await billingApi.verifyPayment(latestPayment.reference);
+      const verification = verificationResponse.data;
+      if (!verification) throw new Error("Payment verification returned an empty response.");
       if (verification.status === "success" && verification.success) {
         router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
         return;
@@ -232,7 +235,9 @@ export default function CheckoutPage() {
       setCheckingPayment(true);
       setError(null);
       try {
-        const verification = (await billingApi.verifyPayment(failedPayment.reference)).data;
+        const verificationResponse = await billingApi.verifyPayment(failedPayment.reference);
+        const verification = verificationResponse.data;
+        if (!verification) throw new Error("Payment verification returned an empty response.");
         if (verification.status === "success" && verification.success) {
           router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
           return;
