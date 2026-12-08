@@ -1,4 +1,4 @@
-export type OrderStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+import type { OrderStatus } from "./api";
 
 export interface CheckoutOrderStateInput {
   status: OrderStatus;
