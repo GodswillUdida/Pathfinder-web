@@ -1,21 +1,15 @@
-
-
-// courses/page.tsx
-
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { CatalogBrowser } from "@/features/catalog/components/CatalogBrowser";
 
 export const metadata: Metadata = {
-  title: "Professional Courses & Programs | Pathfinder",
-  description: "Explore flexible online courses and diploma programs.",
+  title: "Courses",
+  description: "Explore online courses and professional learning at Accountant Pathfinder.",
 };
 
 export default function CoursesPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen py-2">
-      <h1 className="text-4xl font-bold">Courses Page</h1>
-      <p className="mt-4 text-lg ">
-        This is the courses page. You can put information about your courses here.
-      </p>
-    </div>
+    <section className="page-container section-y">
+      <CatalogBrowser kind="courses" />
+    </section>
   );
 }
