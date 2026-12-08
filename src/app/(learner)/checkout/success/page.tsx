@@ -28,12 +28,14 @@ function CheckoutSuccessContent() {
   if (!hydrated || (isAuthenticated && query.isPending)) return <div className="mx-auto max-w-xl animate-pulse py-20 text-center"><div className="mx-auto size-12 rounded-full bg-secondary" /><div className="mx-auto mt-5 h-7 w-56 rounded bg-secondary" /><div className="mx-auto mt-3 h-4 w-72 rounded bg-secondary" /></div>;
   if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href="/login?next=%2Fcheckout%2Fsuccess" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
 
-  const result = query.data?.result;
   const paid = query.data?.kind === "payment"
-    ? result?.status === "success" && result.success
-    : result?.status === "PAID";
+    ? query.data.result?.status === "success" && query.data.result.success
+    : query.data?.kind === "order" && query.data.result?.status === "PAID";
+  const failed = query.data?.kind === "payment" && query.data.result?.status === "failed";
 
   if (query.isError) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t confirm this payment yet.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your payment status has not been confirmed. Check your orders before attempting another payment.</p><Button className="mt-6" onClick={() => void query.refetch()}><RefreshCw className="size-4" /> Check again</Button><p className="mt-5"><Link href="/orders" className="text-sm text-primary hover:underline">View your orders</Link></p></div>;
+
+  if (failed) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Payment was not completed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">No course access has been granted for this order. You can return to your cart and try again.</p><Link href="/cart" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Return to cart</Link></div>;
 
   if (paid) return <div className="mx-auto max-w-xl py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" /></span><p className="pf-eyebrow mt-6">Order confirmed</p><h1 className="mt-2 font-display text-title font-semibold">You’re ready to learn.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your order has been confirmed and course access is being made available to your account.</p><Link href="/dashboard" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Go to my learning</Link></div>;
 
