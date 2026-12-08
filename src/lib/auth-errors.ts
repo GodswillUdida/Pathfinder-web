@@ -44,8 +44,10 @@ export function normaliseAuthError(err: unknown): AuthError {
 
   // 3. Structured API errors (preferred)
   if (typeof err === "object" && err !== null && "message" in err) {
-    const msg = String((err as any).message).toLowerCase();
-    const status = (err as any).status ?? (err as any).statusCode;
+    const record = err as Record<string, unknown>;
+    const message = typeof record.message === "string" ? record.message : raw;
+    const msg = message.toLowerCase();
+    const status = record.status ?? record.statusCode;
 
     if (status === 409 || msg.includes("already exists") || msg.includes("email taken")) {
       return {
@@ -68,7 +70,7 @@ export function normaliseAuthError(err: unknown): AuthError {
       return {
         kind: "validation",
         title: "Please check your details",
-        message: (err as any).message || "Some of the information you entered is invalid.",
+        message: message || "Some of the information you entered is invalid.",
       };
     }
 
