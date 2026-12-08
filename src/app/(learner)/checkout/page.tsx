@@ -250,7 +250,7 @@ export default function CheckoutPage() {
   }
 
   const orderState = order ? getCheckoutOrderState(order) : null;
-  const latestPayment = order?.payments.reduce((latest, payment) =>
+  const latestPayment = order?.payments.reduce<OrderSummary["payments"][number] | undefined>((latest, payment) =>
     !latest || Date.parse(payment.createdAt) > Date.parse(latest.createdAt) ? payment : latest,
   undefined);
   const busy = creatingOrder || initializingPayment || checkingPayment || restoring;
