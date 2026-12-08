@@ -1,5 +1,6 @@
 // src/app/(public)/layout.tsx
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight } from "lucide-react";
 import { cacheLife } from "next/cache";
 import PublicNavbar from "@/components/layout/PublicNavbar";
@@ -130,7 +131,7 @@ export default function PublicLayout({
   return (
     <>
       <PromoBar />
-      <PublicNavbar />
+      <Suspense fallback={<div className="h-16" aria-hidden />}><PublicNavbar /></Suspense>
       {/* id="main" is required by the navbar skip link */}
       <main id="main" className="flex-1">
         {children}
