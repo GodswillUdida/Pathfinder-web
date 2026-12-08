@@ -74,6 +74,7 @@ export default function CheckoutPage() {
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [initializingPayment, setInitializingPayment] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(false);
+  const [verifiedFailedPaymentRef, setVerifiedFailedPaymentRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sessionRef = useRef<CheckoutSession | null>(null);
 
@@ -190,6 +191,29 @@ export default function CheckoutPage() {
     }
   }
 
+  async function verifyClosedOrderPayment() {
+    if (!order || !latestPayment?.reference || checkingPayment) return;
+    setCheckingPayment(true);
+    setError(null);
+    try {
+      const verification = (await billingApi.verifyPayment(latestPayment.reference)).data;
+      if (verification.status === "success" && verification.success) {
+        router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
+        return;
+      }
+      if (verification.status === "pending") {
+        setError("The previous payment is still being checked. Wait for confirmation before creating another order.");
+        return;
+      }
+      setVerifiedFailedPaymentRef(latestPayment.reference);
+      setError("The provider reports that the previous payment failed. You can now create a new order; keep the previous reference if you need support.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't verify the previous payment.");
+    } finally {
+      setCheckingPayment(false);
+    }
+  }
+
   async function continueCheckout() {
     if (!order || initializingPayment || checkingPayment) return;
 
@@ -229,6 +253,7 @@ export default function CheckoutPage() {
   }
 
   const orderState = order ? getCheckoutOrderState(order) : null;
+  const latestPayment = order?.payments.at(-1);
   const busy = creatingOrder || initializingPayment || checkingPayment || restoring;
 
   if (!cartHydrated || !authHydrated || restoring) {
@@ -242,8 +267,6 @@ export default function CheckoutPage() {
   if (!items.length) {
     return <section className="page-container section-y"><div className="mx-auto max-w-xl py-16 text-center"><h1 className="font-display text-title font-semibold">Nothing to checkout</h1><p className="mt-3 text-sm text-muted-foreground">Add a course to your cart first.</p><Link href="/courses" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Browse courses</Link></div></section>;
   }
-
-  const canCreateNewOrder = order?.status === "FAILED" || order?.status === "REFUNDED";
 
   return (
     <section className="page-container section-y">
@@ -289,8 +312,12 @@ export default function CheckoutPage() {
               <p className="mt-5 text-sm leading-6 text-muted-foreground">This order has been refunded and cannot be paid again.</p>
             ) : orderState === "failed" ? (
               <>
-                <p className="mt-5 text-xs leading-5 text-muted-foreground">This order is closed. If a payment was attempted, verify its final status before creating another order.</p>
-                <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void createOrder(true)}>Create a new order</Button>
+                <p className="mt-5 text-xs leading-5 text-muted-foreground">This order is closed. Confirm the previous payment outcome before creating another order.</p>
+                {latestPayment?.reference && verifiedFailedPaymentRef !== latestPayment.reference ? (
+                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void verifyClosedOrderPayment()}>{checkingPayment ? "Checking previous payment…" : "Verify previous payment"}</Button>
+                ) : (
+                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void createOrder(true)}>Create a new order</Button>
+                )}
               </>
             ) : (
               <Button className="mt-6 w-full" disabled={busy} onClick={() => void continueCheckout()}>
