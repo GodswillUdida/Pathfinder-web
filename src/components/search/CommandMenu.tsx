@@ -334,6 +334,7 @@ export function CommandMenu({
             keepOpen: true,
             run: () => {
               setQuery(r);
+              setActive(0);
               inputRef.current?.focus();
             },
           })),
@@ -381,9 +382,6 @@ export function CommandMenu({
 
   const flat = useMemo(() => sections.flatMap((s) => s.items), [sections]);
   const safeActive = flat.length ? Math.min(active, flat.length - 1) : 0;
-
-  /* Reset highlight when the result set changes */
-  useEffect(() => setActive(0), [q, scope, hits]);
 
   /* Keep highlighted row visible + warm its route */
   useEffect(() => {
@@ -457,7 +455,7 @@ export function CommandMenu({
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
             onKeyDown={onKeyDown}
             role="combobox"
             aria-expanded={flat.length > 0}
@@ -478,6 +476,7 @@ export function CommandMenu({
               aria-label="Clear search"
               onClick={() => {
                 setQuery("");
+                setActive(0);
                 inputRef.current?.focus();
               }}
               className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -511,6 +510,7 @@ export function CommandMenu({
               aria-pressed={scope === s.id}
               onClick={() => {
                 setScope(s.id);
+                setActive(0);
                 inputRef.current?.focus();
               }}
               className={cn(
@@ -578,6 +578,7 @@ export function CommandMenu({
                     onClick={() => {
                       setQuery(s);
                       setScope("all");
+                      setActive(0);
                       inputRef.current?.focus();
                     }}
                     className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
