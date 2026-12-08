@@ -9,7 +9,7 @@ import { ArrowRight, BookOpen, Search, GraduationCap, RefreshCw } from "lucide-r
 import { courseApi } from "@/lib/courses";
 import { programApi } from "@/features/catalog/api";
 import type { CourseCatalogItem } from "@/types/catalog";
-import type { ProgramWithCount } from "@/types/domain";
+import type { ProgramCatalogItem } from "@/types/catalog";
 
 type CatalogKind = "programs" | "courses";
 
@@ -29,7 +29,7 @@ function CatalogState({ title, description, action }: { title: string; descripti
   );
 }
 
-function ProgramCard({ program }: { program: ProgramWithCount }) {
+function ProgramCard({ program }: { program: ProgramCatalogItem }) {
   return (
     <Link href={`/programs/${program.slug}`} className="group flex h-full flex-col border-b border-border py-6 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="flex items-start justify-between gap-4">
