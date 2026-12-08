@@ -56,7 +56,7 @@ async function Footer() {
               Learn
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {["Programs", "Courses", "Cohorts", "Certificates"].map((l) => (
+              {["Programs", "Courses", "Cohorts"].map((l) => (
                 <li key={l}>
                   <Link
                     href={`/${l.toLowerCase()}`}
