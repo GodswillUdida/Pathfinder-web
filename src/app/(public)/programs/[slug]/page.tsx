@@ -1,16 +1,14 @@
-"use client";
-// programs/[slug]/page.tsx
-import { useParams } from "next/navigation";
+import type { Metadata } from "next";
+import { ProgramDetailView } from "@/features/catalog/components/ProgramDetailView";
 
-export default function ProgramDetailPage() {
-  const params = useParams();
-  const { slug } = params;
-  return (
-    <div className="flex flex-col items-center justify-center min-h-screen py-2">
-      <h1 className="text-4xl font-bold">Program Detail Page</h1>
-      <p className="mt-4 text-lg text-gray-600">
-        This is the detail page for the program with slug: {slug}
-      </p>
-    </div>
-  );
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: "Programme · " + slug.replace(/-/g, " "), description: "Explore this Accountant Pathfinder learning programme and its courses." };
+}
+
+export default async function ProgramDetailPage({ params }: Props) {
+  const { slug } = await params;
+  return <section className="page-container section-y"><ProgramDetailView slug={slug} /></section>;
 }
