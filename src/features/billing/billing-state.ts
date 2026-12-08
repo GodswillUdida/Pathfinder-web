@@ -28,10 +28,11 @@ export function getCheckoutOrderState(order: CheckoutOrderStateInput, now = Date
   return "payment-required";
 }
 
-export type OrderCourseItem = Partial<Pick<
-  OrderSummary["items"][number],
-  "pricing" | "includesCourseAccess" | "includedCourseIds"
->>;
+export interface OrderCourseItem {
+  pricing?: { course?: { id?: string } } | null;
+  includesCourseAccess?: boolean | null;
+  includedCourseIds?: string[] | null;
+}
 
 export interface EnrollmentAccessRecord {
   courseId: string;
