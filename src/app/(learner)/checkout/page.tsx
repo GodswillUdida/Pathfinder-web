@@ -65,7 +65,7 @@ export default function CheckoutPage() {
             {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">This order contains multiple currencies. Return to your cart and separate them before checkout.</p> : null}
             {invalidQuantities ? <p className="mt-3 text-xs leading-5 text-destructive">A course can only be purchased once per order. Remove the affected item from your cart and add it again.</p> : null}
             {error ? <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-            <Button className="mt-6 w-full" disabled={submitting || mixedCurrencies || invalidQuantities} onClick={() => void startCheckout()}>{submitting ? "Preparing secure checkout…" : "Place order and pay"} <ArrowRight className="size-4" /></Button>
+            <Button className="mt-6 w-full" disabled={submitting || mixedCurrencies || invalidQuantities} onClick={() => void startCheckout()}>{submitting ? "Preparing secure checkout…" : total <= 0 ? "Complete free order" : "Place order and pay"} <ArrowRight className="size-4" /></Button>
             <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />Payments are processed securely by Paystack. Pathfinder confirms course access after server-side payment verification.</p><p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" />Your session is protected by secure cookies.</p>
           </aside>
         </div>
