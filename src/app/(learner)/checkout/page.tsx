@@ -76,6 +76,8 @@ export default function CheckoutPage() {
     if (!cartHydrated) return;
 
     let cancelled = false;
+    // Reset the previous server order when the cart fingerprint changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrder(null);
     setError(null);
     sessionRef.current = null;
