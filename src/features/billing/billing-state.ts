@@ -4,21 +4,24 @@ export interface CheckoutOrderStateInput {
   status: OrderStatus;
   isFreeOrder: boolean;
   payments?: Array<{ status: string }>;
+  expiresAt?: string | null;
 }
 
 export type CheckoutOrderState =
   | "paid"
   | "refunded"
   | "failed"
+  | "expired"
   | "free"
   | "payment-pending"
   | "payment-required";
 
 /** Payment state is derived from the server-created order, never cart totals. */
-export function getCheckoutOrderState(order: CheckoutOrderStateInput): CheckoutOrderState {
+export function getCheckoutOrderState(order: CheckoutOrderStateInput, now = Date.now()): CheckoutOrderState {
   if (order.status === "PAID") return "paid";
   if (order.status === "REFUNDED") return "refunded";
   if (order.status === "FAILED") return "failed";
+  if (order.status === "PENDING" && order.expiresAt && Date.parse(order.expiresAt) <= now) return "expired";
   if (order.isFreeOrder) return "free";
   if (order.payments?.some((payment) => payment.status === "PENDING")) {
     return "payment-pending";
