@@ -17,7 +17,6 @@ export interface InitializePaymentResult {
 export interface VerifyPaymentResult {
   success: boolean;
   status: "success" | "pending" | "failed";
-  message: string;
 }
 
 export const billingApi = {
