@@ -29,9 +29,9 @@ function DashboardCourse({ enrollment }: { enrollment: EnrollmentListItem }) {
 }
 
 export function LearnerDashboard() {
-  const { isAuthenticated, hydrated } = useAuth();
+  const { user, isAuthenticated, hydrated } = useAuth();
   const query = useQuery({
-    queryKey: ["learner", "dashboard-enrollments"],
+    queryKey: ["learner", "dashboard-enrollments", user?.id],
     queryFn: () => enrollmentApi.listMine({ limit: 10, offset: 0 }),
     enabled: hydrated && isAuthenticated,
     staleTime: 30_000,
@@ -49,7 +49,7 @@ export function LearnerDashboard() {
 
   const enrollments = query.data.data ?? [];
   const active = enrollments.filter((enrollment) => enrollment.hasAccess && !enrollment.completedAt);
-  const completed = enrollments.filter((enrollment) => enrollment.hasAccess && enrollment.completedAt);
+  const completed = enrollments.filter((enrollment) => Boolean(enrollment.completedAt));
   const preview = active.slice(0, 3);
 
   return (
@@ -64,7 +64,7 @@ export function LearnerDashboard() {
 
       {preview.length ? (
         <section className="pt-8">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="pf-eyebrow">Pick up where you left off</p><h2 className="mt-2 font-display text-title font-semibold">Active course access</h2></div><Link href="/my-learning" className="text-sm font-semibold text-primary hover:underline">All courses</Link></div>
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="pf-eyebrow">Your active courses</p><h2 className="mt-2 font-display text-title font-semibold">Active course access</h2></div><Link href="/my-learning" className="text-sm font-semibold text-primary hover:underline">All courses</Link></div>
           <div className="mt-3 border-t border-border">{preview.map((enrollment) => <DashboardCourse key={enrollment.id} enrollment={enrollment} />)}</div>
         </section>
       ) : (
