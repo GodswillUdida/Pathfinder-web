@@ -2,7 +2,6 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
 import { useAuthUI } from "./AuthUIContext";
 import { cn } from "@/lib/utils";
 
@@ -11,12 +10,7 @@ const AUTH_IMAGE =
 
 export function AuthMedia() {
   const { hasError } = useAuthUI();
-  const [zoomed, setZoomed] = useState(false);
-
-  // One-way only: once true, stays true for the lifetime of this mount
-  useEffect(() => {
-    if (hasError) setZoomed(true);
-  }, [hasError]);
+  const zoomed = hasError;
 
   return (
     <div className="auth-media absolute inset-y-0 left-0 hidden lg:block">
