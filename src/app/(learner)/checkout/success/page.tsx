@@ -7,13 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { billingApi } from "@/features/billing/api";
-import { useAuth } from "@/context/AuthContext";\nimport { useCart } from "@/store/cart.store";
+import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/store/cart.store";
 
 function CheckoutSuccessContent() {
   const params = useSearchParams();
   const reference = params.get("reference");
   const orderId = params.get("orderId");
-  const { isAuthenticated, hydrated } = useAuth();\n  const clearCart = useCart((state) => state.clearCart);
+  const { isAuthenticated, hydrated } = useAuth();
+  const clearCart = useCart((state) => state.clearCart);
   const nextPath = "/checkout/success" + (params.toString() ? "?" + params.toString() : "");
 
   const query = useQuery({
