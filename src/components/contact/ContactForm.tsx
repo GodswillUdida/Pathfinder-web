@@ -4,7 +4,6 @@
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ChangeEvent,
   type ComponentProps,
@@ -225,8 +224,6 @@ export function ContactForm() {
     email: string;
   } | null>(null);
 
-  const refs = useRef<Partial<Record<FieldKey, HTMLElement | null>>>({});
-
   const intent = INTENTS.find((i) => i.id === values.intent) ?? INTENTS[0];
 
   /* Restore a saved draft (sessionStorage) and honour ?intent=courses */
@@ -236,6 +233,8 @@ export function ContactForm() {
       const draft = raw ? (JSON.parse(raw) as Partial<ContactValues>) : {};
       const q = new URLSearchParams(window.location.search).get("intent");
       const fromUrl = INTENTS.find((i) => i.id === q)?.id;
+      // Restore persisted browser state after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValues((v) => ({ ...v, ...draft, website: "", ...(fromUrl ? { intent: fromUrl } : {}) }));
     } catch {
       /* storage blocked: start fresh */
@@ -278,9 +277,6 @@ export function ContactForm() {
     onBlur: () => setTouched((t) => ({ ...t, [k]: true })),
     "aria-invalid": !!show(k),
     "aria-describedby": show(k) ? `${k}-error` : undefined,
-    ref: (el: HTMLElement | null) => {
-      refs.current[k] = el;
-    },
   });
 
   /* ------------------------------ submission ------------------------------ */
@@ -329,7 +325,7 @@ export function ContactForm() {
     const errs = validate(values);
     const first = FIELD_ORDER.find((k) => errs[k]);
     if (first) {
-      refs.current[first]?.focus();
+      document.getElementById(first)?.focus();
       notify.warning("Please check the highlighted fields", { id: "contact-invalid", duration: 3500 });
       return;
     }
@@ -474,7 +470,7 @@ export function ContactForm() {
                             type="button"
                             onClick={() => {
                               set("subject", s);
-                              refs.current.message?.focus();
+                              document.getElementById("message")?.focus();
                             }}
                             className={cn(
                               "rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground",
