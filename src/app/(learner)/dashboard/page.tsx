@@ -1,5 +1,5 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import { MyLearningDashboard } from "@/features/learning/components/MyLearningDashboard";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export default function DashboardPage() {
+  return <section className="page-container section-y"><MyLearningDashboard /></section>;
 }
