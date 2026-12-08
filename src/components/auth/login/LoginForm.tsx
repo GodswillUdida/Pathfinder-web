@@ -1,7 +1,7 @@
 // src/components/auth/LoginForm.tsx
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Info, KeyRound, Loader2, Mail, Lock, type LucideIcon } from "lucide-react";
@@ -31,6 +31,11 @@ import { cn } from "@/lib/utils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SPRING_EASE = "ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
+function subscribeLastMethod(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
 const METHOD_ICON: Record<AuthMethodId, LucideIcon> = {
   password: Lock,
   magic: Mail,
@@ -52,12 +57,11 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<LoginError | null>(null);
   const [method, setMethod] = useState<AuthMethodId>("password");
-  const [lastUsed, setLastUsed] = useState<LastMethod | null>(null);
+  const lastUsed = useSyncExternalStore(subscribeLastMethod, readLastMethod, () => null as LastMethod | null);
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setLastUsed(readLastMethod()), []);
 
   // Already signed in (e.g. opened /login in a second tab): move along
   useEffect(() => {
