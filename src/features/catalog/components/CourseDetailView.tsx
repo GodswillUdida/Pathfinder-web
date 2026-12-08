@@ -36,7 +36,7 @@ function CourseUnavailable() {
 export function CourseDetailView({ slug }: { slug: string }) {
   const router = useRouter();
   const addItem = useCart((state) => state.addItem);
-  const isInCart = useCart((state) => state.isInCart);
+  const cartItems = useCart((state) => state.items);
   const [selectedPricingId, setSelectedPricingId] = useState("");
 
   const query = useQuery({
@@ -61,7 +61,7 @@ export function CourseDetailView({ slug }: { slug: string }) {
 
   const activePricings = course.pricings.filter((pricing) => pricing.isActive);
   const selectedPricing = activePricings.find((pricing) => pricing.id === selectedPricingId) ?? activePricings[0];
-  const cartContainsCourse = activePricings.some((pricing) => isInCart(pricing.id));
+  const cartContainsCourse = cartItems.some((item) => item.courseId === course.id);
 
   function addSelectedPricing() {
     if (!selectedPricing) return;
