@@ -212,6 +212,8 @@ export function CommandMenu({
   /* Fresh state every time the palette opens */
   useEffect(() => {
     if (!open) return;
+    // Reset transient palette state when the externally controlled dialog opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery("");
     setScope("all");
     setActive(0);
