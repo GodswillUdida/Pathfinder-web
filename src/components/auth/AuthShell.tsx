@@ -148,7 +148,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <footer className="px-6 pb-6 text-center text-xs text-muted-foreground">
-          <span>© 2026 Accountant Pathfinder</span>
+          <span>© {new Date().getFullYear()} Accountant Pathfinder</span>
           <span aria-hidden> · </span>
           <Link href="/legal/privacy" className="underline-offset-2 hover:text-foreground hover:underline">
             Privacy
