@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { PasswordField } from "./login/PasswordField";
 
@@ -15,6 +16,7 @@ const SPRING_EASE = "ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 export function ResetPasswordForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const { resetPassword } = useAuth();
   const token = params.get("token") ?? "";
 
   const [password, setPassword] = useState("");
@@ -29,6 +31,10 @@ export function ResetPasswordForm() {
     e.preventDefault();
     setError(null);
 
+    if (!token) {
+      setError("This reset link is missing or invalid. Request a new password reset link.");
+      return;
+    }
     if (password.length < 8) {
       setError("Use at least 8 characters");
       passwordRef.current?.focus();
@@ -42,7 +48,7 @@ export function ResetPasswordForm() {
 
     setPending(true);
     try {
-      // await resetPassword({ token, password })
+      await resetPassword(token, password);
       notify.success("Password updated");
       router.replace("/login");
     } catch (err) {
