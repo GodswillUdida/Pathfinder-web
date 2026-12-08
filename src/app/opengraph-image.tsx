@@ -44,7 +44,7 @@ export default function OpenGraphImage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #34435D", paddingTop: 22 }}>
-          <span style={{ fontSize: 18, color: "#C5CDDA", letterSpacing: 1 }}>ACCOUNTANTPATHFINDER.COM</span>
+          <span style={{ fontSize: 18, color: "#C5CDDA", letterSpacing: 1 }}>PATHFINDER.NG</span>
           <div style={{ width: 46, height: 8, backgroundColor: "#EAB54B" }} />
         </div>
       </div>
