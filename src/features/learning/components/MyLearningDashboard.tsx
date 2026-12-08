@@ -6,6 +6,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Clock3, GraduationCap, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
+import type { EnrollmentListItem } from "@/features/learning/enrollment-api";
 import { useAuth } from "@/context/AuthContext";
 
 const PAGE_SIZE = 20;
@@ -14,7 +15,7 @@ function dateLabel(value: string): string {
   return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value));
 }
 
-function CourseRow({ enrollment }: { enrollment: import("@/features/learning/enrollment-api").EnrollmentListItem }) {
+function CourseRow({ enrollment }: { enrollment: EnrollmentListItem }) {
   const course = enrollment.course;
   return (
     <article className="grid gap-4 border-b border-border py-5 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:items-center">
@@ -25,12 +26,12 @@ function CourseRow({ enrollment }: { enrollment: import("@/features/learning/enr
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-display text-base font-semibold tracking-tight">{course.title}</h2>
           <span className={enrollment.hasAccess ? "rounded-full bg-success/10 px-2.5 py-1 text-[11px] font-semibold text-success" : "rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"}>
-            {enrollment.hasAccess ? "Access active" : enrollment.status.toLowerCase().replace(/_/g, " ")}
+            {enrollment.hasAccess ? "Access active" : "Access unavailable"}
           </span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><GraduationCap className="size-3.5" />{enrollment.pricing?.name || "Course access"}</span>
-          <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{enrollment.expiresAt ? "Access until " + dateLabel(enrollment.expiresAt) : "No expiry date"}</span>
+          <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{enrollment.expiresAt ? (new Date(enrollment.expiresAt).getTime() < Date.now() ? "Expired on " : "Access until ") + dateLabel(enrollment.expiresAt) : "No expiry date"}</span>
         </div>
       </div>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
