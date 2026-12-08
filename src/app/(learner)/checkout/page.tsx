@@ -3,12 +3,25 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { billingApi, type OrderSummary } from "@/features/billing/api";
-import { buildCreateOrderItems, getCheckoutFingerprint, getCheckoutOrderState, getOrCreateCheckoutSession, type CheckoutSessionKey } from "@/features/billing/billing-state";
+import {
+  buildCreateOrderItems,
+  getCheckoutFingerprint,
+  getCheckoutOrderState,
+  getOrCreateCheckoutSession,
+  type CheckoutSessionKey,
+} from "@/features/billing/billing-state";
 import { useAuth } from "@/context/AuthContext";
 import { useCart, useCartHasHydrated } from "@/store/cart.store";
+
+interface RestoredCheckoutState {
+  fingerprint: string;
+  session: CheckoutSessionKey | null;
+  orderId: string | null;
+}
 
 function sessionStorageKey(fingerprint: string): string {
   return "pathfinder:checkout:" + fingerprint;
@@ -46,7 +59,7 @@ function writeSession(session: CheckoutSessionKey): void {
   try {
     window.sessionStorage.setItem(sessionStorageKey(session.fingerprint), JSON.stringify(session));
   } catch {
-    // The current component still retains the idempotency key in memory.
+    // The in-memory session still protects duplicate clicks during this mount.
   }
 }
 
@@ -63,71 +76,86 @@ export default function CheckoutPage() {
   const mixedCurrencies = currencies.size > 1;
   const invalidQuantities = items.some((item) => item.quantity !== 1);
 
-  const [order, setOrder] = useState<OrderSummary | null>(null);
-  const [restoring, setRestoring] = useState(false);
-  const [creatingOrder, setCreatingOrder] = useState(false);
-  const [initializingPayment, setInitializingPayment] = useState(false);
-  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [restoredState, setRestoredState] = useState<RestoredCheckoutState | null>(null);
+  const [createdOrderState, setCreatedOrderState] = useState<{
+    fingerprint: string;
+    order: OrderSummary;
+  } | null>(null);
   const [verifiedFailedPaymentRef, setVerifiedFailedPaymentRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sessionRef = useRef<CheckoutSessionKey | null>(null);
 
+  const sessionLoaded = restoredState?.fingerprint === fingerprint;
+  const restoredOrderId = sessionLoaded ? restoredState.orderId : null;
+  const createdOrder = createdOrderState?.fingerprint === fingerprint
+    ? createdOrderState.order
+    : null;
+
   useEffect(() => {
     if (!cartHydrated) return;
-
-    let cancelled = false;
-    // Reset the previous server order when the cart fingerprint changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOrder(null);
-    setError(null);
-    sessionRef.current = null;
-
-    if (!fingerprint) {
-      setRestoring(false);
-      return;
-    }
-
-    const saved = readSession(fingerprint);
+    const saved = fingerprint ? readSession(fingerprint) : null;
     sessionRef.current = saved;
-    if (!saved?.orderId) {
-      setRestoring(false);
-      return;
-    }
-
-    setRestoring(true);
-    void billingApi.getOrder(saved.orderId)
-      .then((response) => {
-        if (!response.data) throw new Error("The saved order response was empty.");
-        if (!cancelled) setOrder(response.data);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "We couldn't restore your order.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setRestoring(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    // Restore browser-persisted checkout state after Zustand cart hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRestoredState({
+      fingerprint,
+      session: saved,
+      orderId: saved?.orderId ?? null,
+    });
   }, [cartHydrated, fingerprint]);
 
-  async function createOrder(forceNew = false) {
-    if (!items.length || mixedCurrencies || invalidQuantities || creatingOrder) return;
+  const orderQuery = useQuery({
+    queryKey: ["billing", "order", restoredOrderId],
+    queryFn: async () => {
+      const response = await billingApi.getOrder(restoredOrderId!);
+      if (!response.data) throw new Error("The saved order response was empty.");
+      return response.data;
+    },
+    enabled: Boolean(sessionLoaded && restoredOrderId && !createdOrder),
+    retry: false,
+  });
 
-    setCreatingOrder(true);
+  const order = createdOrder ?? orderQuery.data ?? null;
+
+  const createOrderMutation = useMutation({
+    mutationFn: async (input: { items: ReturnType<typeof buildCreateOrderItems>; idempotencyKey: string }) => {
+      const response = await billingApi.createOrder(input.items, input.idempotencyKey);
+      if (!response.data) throw new Error("Pathfinder returned an empty order response.");
+      return response.data;
+    },
+  });
+
+  const initializePaymentMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await billingApi.initializePaystack(orderId);
+      if (!response.data) throw new Error("Payment initialization returned an empty response.");
+      return response.data;
+    },
+  });
+
+  const verifyPaymentMutation = useMutation({
+    mutationFn: async (reference: string) => {
+      const response = await billingApi.verifyPayment(reference);
+      if (!response.data) throw new Error("Payment verification returned an empty response.");
+      return response.data;
+    },
+  });
+
+  async function createOrder(forceNew = false) {
+    if (!items.length || mixedCurrencies || invalidQuantities || createOrderMutation.isPending) return;
+
     setError(null);
     try {
       if (forceNew) {
         try {
           window.sessionStorage.removeItem(sessionStorageKey(fingerprint));
         } catch {
-          // Continue with a fresh in-memory session.
+          // Continue with a new in-memory checkout session.
         }
         sessionRef.current = null;
-        setOrder(null);
+        setCreatedOrderState(null);
+        setVerifiedFailedPaymentRef(null);
+        setRestoredState({ fingerprint, session: null, orderId: null });
       }
 
       const session = getOrCreateCheckoutSession(
@@ -138,41 +166,35 @@ export default function CheckoutPage() {
       sessionRef.current = session;
       writeSession(session);
 
-      const response = await billingApi.createOrder(
-        buildCreateOrderItems(items.map((item) => item.pricingId)),
-        session.idempotencyKey,
-      );
-      const createdOrder = response.data;
-      if (!createdOrder?.id || !createdOrder.totalAmount || !createdOrder.currency) {
+      const createdOrder = await createOrderMutation.mutateAsync({
+        items: buildCreateOrderItems(items.map((item) => item.pricingId)),
+        idempotencyKey: session.idempotencyKey,
+      });
+      if (!createdOrder.id || createdOrder.totalAmount === undefined || !createdOrder.currency) {
         throw new Error("Pathfinder returned an incomplete order. Please contact support before paying.");
       }
 
       const nextSession = { ...session, orderId: createdOrder.id };
       sessionRef.current = nextSession;
       writeSession(nextSession);
-      setOrder(createdOrder);
+      setCreatedOrderState({ fingerprint, order: createdOrder });
+      setRestoredState({ fingerprint, session: nextSession, orderId: createdOrder.id });
     } catch (err) {
       setError(err instanceof Error ? err.message : "The order could not be created. Please try again.");
-    } finally {
-      setCreatingOrder(false);
     }
   }
 
   async function initializePayment(currentOrder: OrderSummary) {
-    setInitializingPayment(true);
     setError(null);
     try {
-      const response = await billingApi.initializePaystack(currentOrder.id);
-      const payment = response.data;
-      if (!payment) throw new Error("Payment initialization returned an invalid response.");
-
+      const payment = await initializePaymentMutation.mutateAsync(currentOrder.id);
       if (payment.requiresPayment) {
         if (!payment.paymentLink) throw new Error("The payment provider did not return a checkout link.");
         if (payment.reference) {
           try {
             window.sessionStorage.setItem(paymentOrderStorageKey(payment.reference), currentOrder.id);
           } catch {
-            // Payment can still proceed; the callback will show payment status without entitlement confirmation.
+            // Payment can still proceed; entitlement confirmation will require a later order lookup.
           }
         }
         window.location.assign(payment.paymentLink);
@@ -182,18 +204,14 @@ export default function CheckoutPage() {
       router.push("/checkout/success?orderId=" + encodeURIComponent(payment.orderId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Payment could not be initialized. Check the order before retrying.");
-      setInitializingPayment(false);
     }
   }
 
   async function verifyClosedOrderPayment() {
-    if (!order || !latestPayment?.reference || checkingPayment) return;
-    setCheckingPayment(true);
+    if (!order || !latestPayment?.reference || verifyPaymentMutation.isPending) return;
     setError(null);
     try {
-      const verificationResponse = await billingApi.verifyPayment(latestPayment.reference);
-      const verification = verificationResponse.data;
-      if (!verification) throw new Error("Payment verification returned an empty response.");
+      const verification = await verifyPaymentMutation.mutateAsync(latestPayment.reference);
       if (verification.status === "success" && verification.success) {
         router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
         return;
@@ -206,13 +224,11 @@ export default function CheckoutPage() {
       setError("The provider reports that the previous payment failed. You can now create a new order; keep the previous reference if you need support.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't verify the previous payment.");
-    } finally {
-      setCheckingPayment(false);
     }
   }
 
   async function continueCheckout() {
-    if (!order || initializingPayment || checkingPayment) return;
+    if (!order || initializePaymentMutation.isPending || verifyPaymentMutation.isPending) return;
 
     if (order.status === "PAID") {
       router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
@@ -224,14 +240,9 @@ export default function CheckoutPage() {
       return;
     }
 
-    const failedPayment = latestPayment?.status === "FAILED" ? latestPayment : undefined;
-    if (failedPayment) {
-      setCheckingPayment(true);
-      setError(null);
+    if (latestPayment?.status === "FAILED") {
       try {
-        const verificationResponse = await billingApi.verifyPayment(failedPayment.reference);
-        const verification = verificationResponse.data;
-        if (!verification) throw new Error("Payment verification returned an empty response.");
+        const verification = await verifyPaymentMutation.mutateAsync(latestPayment.reference);
         if (verification.status === "success" && verification.success) {
           router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
           return;
@@ -243,8 +254,6 @@ export default function CheckoutPage() {
       } catch (err) {
         setError(err instanceof Error ? err.message : "We couldn't verify the previous payment.");
         return;
-      } finally {
-        setCheckingPayment(false);
       }
     }
 
@@ -252,13 +261,23 @@ export default function CheckoutPage() {
   }
 
   const orderState = order ? getCheckoutOrderState(order) : null;
-  const latestPayment = order?.payments.reduce<OrderSummary["payments"][number] | undefined>((latest, payment) =>
-    !latest || Date.parse(payment.createdAt) > Date.parse(latest.createdAt) ? payment : latest,
-  undefined);
-  const busy = creatingOrder || initializingPayment || checkingPayment || restoring;
+  const latestPayment = order?.payments.reduce<OrderSummary["payments"][number] | undefined>(
+    (latest, payment) => !latest || Date.parse(payment.createdAt) > Date.parse(latest.createdAt)
+      ? payment
+      : latest,
+    undefined,
+  );
+  const busy = createOrderMutation.isPending ||
+    initializePaymentMutation.isPending ||
+    verifyPaymentMutation.isPending ||
+    orderQuery.isFetching;
 
-  if (!cartHydrated || !authHydrated || restoring) {
+  if (!cartHydrated || !authHydrated || !sessionLoaded || (restoredOrderId && orderQuery.isPending)) {
     return <section className="page-container section-y"><div className="mx-auto max-w-3xl animate-pulse"><div className="h-9 w-48 rounded bg-secondary" /><div className="mt-8 h-48 rounded-xl bg-secondary" /></div></section>;
+  }
+
+  if (restoredOrderId && orderQuery.isError && !createdOrder) {
+    return <section className="page-container section-y"><div className="mx-auto max-w-xl py-16 text-center"><h1 className="font-display text-title font-semibold">We couldn’t restore your order.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your previous checkout may still be active. Retry loading it before creating another order or attempting payment.</p><Button className="mt-6" onClick={() => void orderQuery.refetch()} disabled={orderQuery.isFetching}>Retry order lookup</Button><p className="mt-5"><Link href="/cart" className="text-sm text-primary hover:underline">Return to cart</Link></p></div></section>;
   }
 
   if (!isAuthenticated) {
@@ -306,7 +325,7 @@ export default function CheckoutPage() {
             {error ? <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
 
             {!order ? (
-              <Button className="mt-6 w-full" disabled={busy || mixedCurrencies || invalidQuantities} onClick={() => void createOrder()}>{creatingOrder ? "Creating order…" : "Create order and review total"} <ArrowRight className="size-4" /></Button>
+              <Button className="mt-6 w-full" disabled={busy || mixedCurrencies || invalidQuantities} onClick={() => void createOrder()}>{createOrderMutation.isPending ? "Creating order…" : "Create order and review total"} <ArrowRight className="size-4" /></Button>
             ) : orderState === "paid" ? (
               <Button className="mt-6 w-full" onClick={() => router.push("/checkout/success?orderId=" + encodeURIComponent(order.id))}>View order confirmation <ArrowRight className="size-4" /></Button>
             ) : orderState === "refunded" ? (
@@ -315,7 +334,7 @@ export default function CheckoutPage() {
               <>
                 <p className="mt-5 text-xs leading-5 text-muted-foreground">This order is closed. Confirm the previous payment outcome before creating another order.</p>
                 {latestPayment?.reference && verifiedFailedPaymentRef !== latestPayment.reference ? (
-                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void verifyClosedOrderPayment()}>{checkingPayment ? "Checking previous payment…" : "Verify previous payment"}</Button>
+                  <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void verifyClosedOrderPayment()}>{verifyPaymentMutation.isPending ? "Checking previous payment…" : "Verify previous payment"}</Button>
                 ) : (
                   <Button className="mt-4 w-full" variant="outline" disabled={busy} onClick={() => void createOrder(true)}>Create a new order</Button>
                 )}
