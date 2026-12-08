@@ -18,12 +18,12 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
   const currencies = new Set(items.map((item) => item.currency));
-  const mixedCurrencies = currencies.size > 1;
+  const mixedCurrencies = currencies.size > 1;\n  const invalidQuantities = items.some((item) => item.quantity !== 1);
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const currency = items[0]?.currency ?? "NGN";
 
   async function startCheckout() {
-    if (!items.length || mixedCurrencies || submitting) return;
+    if (!items.length || mixedCurrencies || invalidQuantities || submitting) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -61,9 +61,9 @@ export default function CheckoutPage() {
         <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div><p className="pf-eyebrow">Secure checkout</p><h1 className="mt-2 font-display text-display font-semibold tracking-tight">Review your order</h1><p className="mt-3 text-sm text-muted-foreground">Signed in as {user?.email ?? "your Pathfinder account"}.</p><div className="mt-8 divide-y divide-border border-y border-border">{items.map((item) => <div key={item.pricingId} className="flex items-center justify-between gap-4 py-4"><div className="min-w-0"><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">Course access</p></div><p className="shrink-0 text-sm font-semibold">{new Intl.NumberFormat("en-NG", { style: "currency", currency: item.currency, maximumFractionDigits: 0 }).format(item.price)}</p></div>)}</div></div>
           <aside className="h-fit border border-border bg-card p-6"><h2 className="font-display text-lg font-semibold">Payment summary</h2><div className="mt-5 flex items-center justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="font-semibold">{new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(total)}</span></div><div className="mt-4 flex items-center justify-between border-t border-border pt-4"><span className="font-semibold">Total</span><span className="text-lg font-semibold">{new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(total)}</span></div>
-            {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">This order contains multiple currencies. Return to your cart and separate them before checkout.</p> : null}
+            {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">This order contains multiple currencies. Return to your cart and separate them before checkout.</p> : null}\n            {invalidQuantities ? <p className="mt-3 text-xs leading-5 text-destructive">A course can only be purchased once per order. Remove the affected item from your cart and add it again.</p> : null}
             {error ? <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-            <Button className="mt-6 w-full" disabled={submitting || mixedCurrencies} onClick={() => void startCheckout()}>{submitting ? "Preparing secure checkout…" : "Place order and pay"} <ArrowRight className="size-4" /></Button>
+            <Button className="mt-6 w-full" disabled={submitting || mixedCurrencies || invalidQuantities} onClick={() => void startCheckout()}>{submitting ? "Preparing secure checkout…" : "Place order and pay"} <ArrowRight className="size-4" /></Button>
             <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />Payments are processed securely by Paystack. Pathfinder confirms course access after server-side payment verification.</p><p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" />Your session is protected by secure cookies.</p>
           </aside>
         </div>
