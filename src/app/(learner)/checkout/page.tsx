@@ -42,7 +42,7 @@ function readSession(fingerprint: string): CheckoutSessionKey | null {
   }
 }
 
-function writeSession(session: CheckoutSession): void {
+function writeSession(session: CheckoutSessionKey): void {
   try {
     window.sessionStorage.setItem(sessionStorageKey(session.fingerprint), JSON.stringify(session));
   } catch {
