@@ -68,3 +68,24 @@ export function hasExpectedCourseAccess(
 export function getCheckoutFingerprint(pricingIds: readonly string[]): string {
   return [...pricingIds].sort().join(":");
 }
+
+export interface CheckoutSessionKey {
+  fingerprint: string;
+  idempotencyKey: string;
+  orderId?: string;
+}
+
+/** Reuses an idempotency key for the same checkout basket, including refreshes. */
+export function getOrCreateCheckoutSession(
+  existing: CheckoutSessionKey | null,
+  fingerprint: string,
+  createKey: () => string,
+): CheckoutSessionKey {
+  if (existing?.fingerprint === fingerprint) return existing;
+  return { fingerprint, idempotencyKey: createKey() };
+}
+
+/** The current public cart supports one unit per course pricing option. */
+export function buildCreateOrderItems(pricingIds: readonly string[]): Array<{ pricingId: string; quantity: 1 }> {
+  return pricingIds.map((pricingId) => ({ pricingId, quantity: 1 as const }));
+}
