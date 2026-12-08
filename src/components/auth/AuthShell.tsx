@@ -5,10 +5,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cacheLife } from "next/cache";
 import { AppearanceMenu } from "@/components/theme/AppearanceMenu";
 
 // next.config → images.remotePatterns must allow this host,
 // or copy the file into /public and use a local path.
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
 const AUTH_IMAGE =
   "https://accountantss-pathfinder.vercel.app/assets/diploma-Bx0v4kKR.webp";
 
@@ -32,7 +39,8 @@ function Brand({ className }: { className?: string }) {
   );
 }
 
-export function AuthShell({ children }: { children: ReactNode }) {
+export async function AuthShell({ children }: { children: ReactNode }) {
+  const currentYear = await getCurrentYear();
   return (
     <div className="auth-shell relative min-h-dvh bg-background">
       {/* ───────── Desktop media panel (diagonal right edge) ───────── */}
@@ -148,7 +156,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <footer className="px-6 pb-6 text-center text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Accountant Pathfinder</span>
+          <span>© {currentYear} Accountant Pathfinder</span>
           <span aria-hidden> · </span>
           <Link href="/legal/privacy" className="underline-offset-2 hover:text-foreground hover:underline">
             Privacy
