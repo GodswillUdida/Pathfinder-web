@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint:changed": "eslint \"src/features/catalog/api.ts\" \"src/features/catalog/components/CatalogBrowser.tsx\" \"src/features/catalog/components/CourseDetailView.tsx\" \"src/features/catalog/components/ProgramDetailView.tsx\" \"src/features/billing/api.ts\" \"src/app/(public)/cart/page.tsx\" \"src/app/(learner)/checkout/page.tsx\" \"src/app/(learner)/checkout/success/page.tsx\" \"src/app/(auth)/reset-password/page.tsx\" \"src/components/auth/ResetPasswordForm.tsx\" \"src/types/catalog.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
