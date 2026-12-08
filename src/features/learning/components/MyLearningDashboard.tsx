@@ -31,7 +31,7 @@ function CourseRow({ enrollment }: { enrollment: EnrollmentListItem }) {
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><GraduationCap className="size-3.5" />{enrollment.pricing?.name || "Course access"}</span>
-          <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{enrollment.expiresAt ? (new Date(enrollment.expiresAt).getTime() < Date.now() ? "Expired on " : "Access until ") + dateLabel(enrollment.expiresAt) : "No expiry date"}</span>
+          <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{enrollment.expiresAt ? "Expiry date " + dateLabel(enrollment.expiresAt) : "No expiry date"}</span>
         </div>
       </div>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
