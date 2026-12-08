@@ -268,6 +268,16 @@
     });
     const progress = reduce ? scrollYProgress : smooth;
 
+    /* Browser back/forward can change routes without clicking a navbar link. */
+    useEffect(() => {
+      const onPopState = () => {
+        setMobileOpen(false);
+        setHoverKey(null);
+      };
+      window.addEventListener("popstate", onPopState);
+      return () => window.removeEventListener("popstate", onPopState);
+    }, []);
+
     /* Growing past the mobile breakpoint closes the drawer */
     useEffect(() => {
       const mq = window.matchMedia("(min-width: 1024px)");
