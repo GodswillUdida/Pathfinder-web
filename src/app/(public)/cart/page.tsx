@@ -18,7 +18,8 @@ export default function CartPage() {
     return totals;
   }, {});
   const currencies = Object.keys(currencyTotals);
-  const mixedCurrencies = currencies.length > 1;\n  const invalidQuantities = items.some((item) => item.quantity !== 1);
+  const mixedCurrencies = currencies.length > 1;
+  const invalidQuantities = items.some((item) => item.quantity !== 1);
 
   if (!hydrated) return <section className="page-container section-y"><div className="mx-auto max-w-4xl animate-pulse"><div className="h-9 w-48 rounded bg-secondary" /><div className="mt-8 h-32 rounded-xl bg-secondary" /></div></section>;
 
@@ -38,7 +39,8 @@ export default function CartPage() {
           <aside className="h-fit border border-border bg-card p-6">
             <h2 className="font-display text-lg font-semibold">Order summary</h2>
             <div className="mt-5 space-y-3 text-sm">{currencies.map((code) => <div key={code} className="flex items-center justify-between gap-4"><span className="text-muted-foreground">Subtotal ({code})</span><span className="font-semibold tabular-nums">{money(currencyTotals[code], code)}</span></div>)}<div className="flex items-center justify-between border-t border-border pt-4"><span className="font-semibold">Items</span><span className="font-semibold">{items.length}</span></div></div>
-            {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">All items in one order must use the same currency. Remove items until the cart contains a single currency.</p> : null}\n            {invalidQuantities ? <p className="mt-3 text-xs leading-5 text-destructive">A course can only be purchased once per order. Remove this item and add it again to reset its quantity.</p> : null}
+            {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">All items in one order must use the same currency. Remove items until the cart contains a single currency.</p> : null}
+            {invalidQuantities ? <p className="mt-3 text-xs leading-5 text-destructive">A course can only be purchased once per order. Remove this item and add it again to reset its quantity.</p> : null}
             <button type="button" disabled={mixedCurrencies || invalidQuantities} onClick={() => window.location.assign("/checkout")} className="mt-6 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50">Continue to checkout <ArrowRight className="size-4" /></button>
             <p className="mt-4 text-xs leading-5 text-muted-foreground">Course access is granted only after the order is successfully fulfilled. Course purchase does not create registered-student status.</p>
           </aside>
