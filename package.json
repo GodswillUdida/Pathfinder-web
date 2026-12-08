@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "lint:changed": "eslint \"src/features/catalog/api.ts\" \"src/features/catalog/components/CatalogBrowser.tsx\" \"src/features/catalog/components/CourseDetailView.tsx\" \"src/features/catalog/components/ProgramDetailView.tsx\" \"src/features/billing/api.ts\" \"src/app/(public)/cart/page.tsx\" \"src/app/(learner)/checkout/page.tsx\" \"src/app/(learner)/checkout/success/page.tsx\" \"src/app/(auth)/reset-password/page.tsx\" \"src/components/auth/ResetPasswordForm.tsx\" \"src/components/auth/AuthShell.tsx\" \"src/app/(public)/layout.tsx\" \"src/types/catalog.ts\" \"src/components/layout/UnavailableRoute.tsx\" \"src/features/learning/enrollment-api.ts\" \"src/features/learning/components/MyLearningDashboard.tsx\" \"src/app/(learner)/dashboard/page.tsx\""
+    "lint:changed": "eslint \"src/features/catalog/api.ts\" \"src/features/catalog/components/CatalogBrowser.tsx\" \"src/features/catalog/components/CourseDetailView.tsx\" \"src/features/catalog/components/ProgramDetailView.tsx\" \"src/features/billing/api.ts\" \"src/app/(public)/cart/page.tsx\" \"src/app/(learner)/checkout/page.tsx\" \"src/app/(learner)/checkout/success/page.tsx\" \"src/app/(auth)/reset-password/page.tsx\" \"src/components/auth/ResetPasswordForm.tsx\" \"src/components/auth/AuthShell.tsx\" \"src/app/(public)/layout.tsx\" \"src/types/catalog.ts\" \"src/components/layout/UnavailableRoute.tsx\" \"src/features/learning/enrollment-api.ts\" \"src/features/learning/components/MyLearningDashboard.tsx\" \"src/app/(learner)/dashboard/page.tsx\" \"src/app/opengraph-image.tsx\" \"src/app/robots.ts\" \"src/app/sitemap.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
