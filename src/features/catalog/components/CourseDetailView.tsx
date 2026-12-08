@@ -50,6 +50,8 @@ export function CourseDetailView({ slug }: { slug: string }) {
     return <div className="mx-auto max-w-6xl animate-pulse py-16" aria-label="Loading course"><div className="h-3 w-28 rounded bg-secondary" /><div className="mt-6 h-12 max-w-2xl rounded bg-secondary" /><div className="mt-4 h-4 max-w-xl rounded bg-secondary" /><div className="mt-12 grid gap-8 md:grid-cols-[1fr_320px]"><div className="aspect-video rounded-2xl bg-secondary" /><div className="h-64 rounded-2xl bg-secondary" /></div></div>;
   }
   if (query.isError) {
+    const error = query.error as { status?: number; message?: string };
+    if (error.status === 404 || error.message?.toLowerCase().includes("not found")) return <CourseUnavailable />;
     return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t load this course.</h1><p className="mt-3 text-sm text-muted-foreground">Check your connection and try again.</p><Button className="mt-6" onClick={() => void query.refetch()}>Try again</Button></div>;
   }
 
