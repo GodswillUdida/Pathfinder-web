@@ -15,24 +15,23 @@ export function HeroSection() {
           <div className="max-w-2xl">
             <div className="hero-pill text-white/80 dark:white">
               <span className="hero-pulse" />
-              Next cohort · March 2027 intake
+              Accounting education · Online and guided learning
             </div>
 
             <h1 className="mt-7 font-display text-display text-white/50 ">
-              Certification paths
+              Build your accounting
               <span className="mt-1 block text-brand-amber">
-                built for depth
+                career with clarity
               </span>
             </h1>
 
             <p className="mt-6 max-w-lg text-(length:--text-body,1.125rem) leading-relaxed text-muted-foreground">
-              Structured programs, live cohort sessions, and a real community of
-              peers. Not another library of videos you will never finish.
+              Explore accounting programmes and focused online courses, with a clear path from learning the fundamentals to building professional confidence.
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <Link href="/apply" className="pf-cta">
-                Start your application
+                Explore programmes
                 <ArrowRight className="size-4 pf-arrow" />
               </Link>
 
@@ -40,18 +39,18 @@ export function HeroSection() {
                 <span className="hero-play">
                   <Play className="size-3.5 fill-current" />
                 </span>
-                Explore programs
+                Browse courses
               </Link>
             </div>
 
             <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2">
                 <Users className="size-4 opacity-70" />
-                2,400+ active learners
+                ICAN · ATS · SAGE
               </span>
               <span className="inline-flex items-center gap-2">
                 <Award className="size-4 opacity-70" />
-                Industry-recognized pathways
+                Online courses and guided cohorts
               </span>
             </div>
           </div>
@@ -73,7 +72,7 @@ export function HeroSection() {
                         Live session
                       </p>
                       <p className="text-sm font-semibold text-white">
-                        Advanced Risk Modeling
+                        Financial Accounting
                       </p>
                     </div>
                   </div>
@@ -85,7 +84,7 @@ export function HeroSection() {
                       Current module
                     </p>
                     <p className="mt-1 text-sm font-semibold text-white">
-                      Portfolio Construction · Week 4
+                      Module 02 · Adjusting entries
                     </p>
                     <div className="hero-track mt-3">
                       <div className="hero-fill w-[68%]" />
@@ -96,7 +95,7 @@ export function HeroSection() {
                       <Play className="size-3.5 text-white" />
                     </div>
                     <span className="text-sm font-medium text-white">
-                      Resume where you left off
+                      Continue learning
                     </span>
                   </div>
                 </div>
