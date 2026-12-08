@@ -57,6 +57,7 @@ export function CourseDetailView({ slug }: { slug: string }) {
 
   const course = query.data?.data as CoursePublicDetail | undefined;
   if (!course || course.status !== "PUBLISHED") return <CourseUnavailable />;
+  const publishedCourse = course;
 
   const activePricings = course.pricings.filter((pricing) => pricing.isActive);
   const selectedPricing = activePricings.find((pricing) => pricing.id === selectedPricingId) ?? activePricings[0];
@@ -69,13 +70,13 @@ export function CourseDetailView({ slug }: { slug: string }) {
       return;
     }
     addItem({
-      courseId: course.id,
+      courseId: publishedCourse.id,
       pricingId: selectedPricing.id,
-      title: course.title,
-      thumbnail: course.thumbnail,
+      title: publishedCourse.title,
+      thumbnail: publishedCourse.thumbnail,
       price: Number(selectedPricing.price),
       currency: selectedPricing.currency,
-      durationSeconds: course.totalDurationSeconds,
+      durationSeconds: publishedCourse.totalDurationSeconds,
       instructor: null,
     });
     router.push("/cart");
