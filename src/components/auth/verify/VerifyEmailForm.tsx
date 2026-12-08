@@ -95,13 +95,16 @@ export function VerifyEmailForm() {
   };
 
   const resend = async () => {
-    if (resendCooldown > 0) return;
+    if (resendCooldown > 0 || resending || !email) return;
+    setResending(true);
     try {
-      // await resendVerification(email)
+      await resendVerificationEmail(email);
       notify.success("Code sent", { description: "Check your inbox" });
       setResendCooldown(60);
-    } catch {
-      notify.error("Could not resend code");
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Could not resend code");
+    } finally {
+      setResending(false);
     }
   };
 
