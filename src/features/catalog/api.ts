@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/types";
-import type { ProgramPublicDetail } from "@/types/catalog";
+import type { ProgramCatalogItem, ProgramPublicDetail } from "@/types/catalog";
 import { apiClient } from "@/lib/api/client";
 
 export interface ProgramListMeta { total: number; limit: number; offset: number; pages: number; hasMore: boolean; }
