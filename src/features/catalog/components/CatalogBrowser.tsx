@@ -36,7 +36,7 @@ function ProgramCard({ program }: { program: ProgramCatalogItem }) {
         <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-200">
           <GraduationCap className="size-5" aria-hidden />
         </span>
-        <span className="text-xs text-muted-foreground">{program._count.courses} {program._count.courses === 1 ? "course" : "courses"}</span>
+        <span className="text-xs text-muted-foreground">Learning pathway</span>
       </div>
       <h2 className="mt-6 font-display text-xl font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">{program.title}</h2>
       <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{program.description}</p>
