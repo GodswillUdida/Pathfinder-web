@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { useAuthUI } from "./AuthUIContext";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,15 @@ const AUTH_IMAGE =
 
 export function AuthMedia() {
   const { hasError } = useAuthUI();
-  const zoomed = hasError;
+  const [zoomed, setZoomed] = useState(false);
+
+  // Preserve the one-way zoom once the auth form reports an error.
+  useEffect(() => {
+    if (hasError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setZoomed(true);
+    }
+  }, [hasError]);
 
   return (
     <div className="auth-media absolute inset-y-0 left-0 hidden lg:block">
