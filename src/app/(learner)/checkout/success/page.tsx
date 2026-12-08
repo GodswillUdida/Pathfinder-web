@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { billingApi } from "@/features/billing/api";
@@ -14,7 +14,8 @@ function CheckoutSuccessContent() {
   const params = useSearchParams();
   const reference = params.get("reference");
   const orderId = params.get("orderId");
-  const { isAuthenticated, hydrated } = useAuth();
+  const { user, isAuthenticated, hydrated } = useAuth();
+  const queryClient = useQueryClient();
   const clearCart = useCart((state) => state.clearCart);
   const nextPath = "/checkout/success" + (params.toString() ? "?" + params.toString() : "");
 
@@ -36,8 +37,11 @@ function CheckoutSuccessContent() {
     || (query.data?.kind === "order" && ["FAILED", "EXPIRED", "CANCELLED"].includes(query.data.result?.status ?? ""));
 
   useEffect(() => {
-    if (paid) clearCart();
-  }, [paid, clearCart]);
+    if (paid) {
+      clearCart();
+      void queryClient.invalidateQueries({ queryKey: ["learner", "enrollments", user?.id] });
+    }
+  }, [paid, clearCart, queryClient, user?.id]);
 
   if (!hydrated) return <div className="mx-auto max-w-xl py-20 text-center">Checking your session…</div>;
   if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href={"/login?next=" + encodeURIComponent(nextPath)} className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
