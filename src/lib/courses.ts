@@ -73,9 +73,11 @@ export const courseApi = {
     params: ListCoursesParams = {},
   ): Promise<PaginatedResponse<CourseCatalogItem>> {
     const qs = new URLSearchParams();
-    if (params.page) qs.set("page", String(params.page));
-    if (params.perPage) qs.set("perPage", String(params.perPage));
-    if (params.search) qs.set("search", params.search);
+    const limit = params.perPage ?? 20;
+    const offset = params.page ? (params.page - 1) * limit : 0;
+    qs.set("limit", String(limit));
+    qs.set("offset", String(offset));
+    if (params.search) qs.set("q", params.search);
     if (params.programId) qs.set("programId", params.programId);
     if (params.status) qs.set("status", params.status);
     if (params.level) qs.set("level", params.level);
