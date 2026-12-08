@@ -42,6 +42,10 @@ function CheckoutSuccessContent() {
   const failed = (query.data?.kind === "payment" && query.data.result?.status === "failed")
     || (query.data?.kind === "order" && ["FAILED", "EXPIRED", "CANCELLED"].includes(query.data.result?.status ?? ""));
 
+  useEffect(() => {
+    if (paid) clearCart();
+  }, [paid, clearCart]);
+
   if (paid) return <div className="mx-auto max-w-xl py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" /></span><p className="pf-eyebrow mt-6">Order confirmed</p><h1 className="mt-2 font-display text-title font-semibold">Your course access is confirmed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">The payment has been verified by Pathfinder. Your purchased course access is now being made available to your account.</p><Link href="/courses" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Explore more courses</Link></div>;
 
   if (failed) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Payment was not completed.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">No course access has been granted for this order. You can return to your cart and try again.</p><Link href="/cart" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Return to cart</Link></div>;
