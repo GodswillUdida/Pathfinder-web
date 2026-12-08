@@ -4,9 +4,10 @@ import { apiClient } from "@/lib/api/client";
 export interface CreateOrderItem { pricingId: string; quantity: 1; }
 export interface OrderSummary {
   id: string;
-  status: "PENDING" | "PAID" | "FAILED" | "EXPIRED" | string;
+  status: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
   totalAmount: string;
   currency: string;
+  isFreeOrder: boolean;
 }
 export interface InitializePaymentResult {
   requiresPayment: boolean;
