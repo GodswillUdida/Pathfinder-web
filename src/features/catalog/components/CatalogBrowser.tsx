@@ -16,7 +16,7 @@ type CatalogKind = "programs" | "courses";
 const currency = (amount: string | number, code: string) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: code, maximumFractionDigits: 0 }).format(Number(amount));
 
-function CatalogState({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+function CatalogState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center border-y border-border px-6 py-16 text-center">
       <div className="mb-4 grid size-12 place-items-center rounded-full bg-secondary text-muted-foreground">
