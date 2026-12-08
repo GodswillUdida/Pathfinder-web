@@ -22,6 +22,8 @@ function CheckoutSuccessContent() {
 
   useEffect(() => {
     if (queryOrderId) {
+      // The URL may change while this client page remains mounted.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setResolvedOrderId(queryOrderId);
       return;
     }
