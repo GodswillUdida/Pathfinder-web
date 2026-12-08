@@ -330,6 +330,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const API_BASE =
       process.env.NEXT_PUBLIC_API_URL ??
       "https://path-be-real.onrender.com/api/v1";
+    // OAuth requires a full-page redirect to the external backend provider.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = `${API_BASE}/auth/google`;
   }, []);
 
