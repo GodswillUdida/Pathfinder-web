@@ -45,9 +45,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      # Full-repository lint currently has unrelated legacy violations. Keep this gate strict on touched files.
-      - name: Lint changed files
-        run: pnpm lint:changed
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tests
+        run: pnpm test
 
       - name: Production build
         run: pnpm build
