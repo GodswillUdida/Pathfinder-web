@@ -1,11 +1,8 @@
-import type { OrderStatus } from "./api";
+import type { OrderSummary } from "./api";
 
-export interface CheckoutOrderStateInput {
-  status: OrderStatus;
-  isFreeOrder: boolean;
-  payments?: Array<{ status: string }>;
-  expiresAt?: string | null;
-}
+export type CheckoutOrderStateInput =
+  Pick<OrderSummary, "status" | "isFreeOrder"> &
+  Partial<Pick<OrderSummary, "payments" | "expiresAt">>;
 
 export type CheckoutOrderState =
   | "paid"
@@ -29,11 +26,10 @@ export function getCheckoutOrderState(order: CheckoutOrderStateInput, now = Date
   return "payment-required";
 }
 
-export interface OrderCourseItem {
-  pricing?: { course?: { id?: string } } | null;
-  includesCourseAccess?: boolean | null;
-  includedCourseIds?: string[] | null;
-}
+export type OrderCourseItem = Pick<
+  OrderSummary["items"][number],
+  "pricing" | "includesCourseAccess" | "includedCourseIds"
+>;
 
 export interface EnrollmentAccessRecord {
   courseId: string;
