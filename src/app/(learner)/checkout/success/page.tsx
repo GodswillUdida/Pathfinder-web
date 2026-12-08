@@ -14,7 +14,8 @@ function CheckoutSuccessContent() {
   const reference = params.get("reference");
   const orderId = params.get("orderId");
   const { isAuthenticated, hydrated } = useAuth();
-  const nextPath = "/checkout/success" + (params.toString() ? "?" + params.toString() : "");\n  const query = useQuery({
+  const nextPath = "/checkout/success" + (params.toString() ? "?" + params.toString() : "");
+  const query = useQuery({
     queryKey: ["billing", "checkout-confirmation", reference, orderId],
     queryFn: async () => {
       if (reference) return { kind: "payment" as const, result: (await billingApi.verifyPayment(reference)).data };
@@ -26,7 +27,8 @@ function CheckoutSuccessContent() {
   });
 
   if (!hydrated || (isAuthenticated && query.isPending)) return <div className="mx-auto max-w-xl animate-pulse py-20 text-center"><div className="mx-auto size-12 rounded-full bg-secondary" /><div className="mx-auto mt-5 h-7 w-56 rounded bg-secondary" /><div className="mx-auto mt-3 h-4 w-72 rounded bg-secondary" /></div>;
-  if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href={"/login?next=" + encodeURIComponent(nextPath)} className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;\n  if (!reference && !orderId) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">No order to confirm</h1><p className="mt-3 text-sm text-muted-foreground">This page needs a payment reference or order ID to verify the result.</p><Link href="/orders" className="mt-6 inline-block text-sm text-primary hover:underline">View your orders</Link></div>;
+  if (!isAuthenticated) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">Sign in to confirm your order</h1><Link href={"/login?next=" + encodeURIComponent(nextPath)} className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
+  if (!reference && !orderId) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">No order to confirm</h1><p className="mt-3 text-sm text-muted-foreground">This page needs a payment reference or order ID to verify the result.</p><Link href="/orders" className="mt-6 inline-block text-sm text-primary hover:underline">View your orders</Link></div>;
 
   const paid = query.data?.kind === "payment"
     ? query.data.result?.status === "success" && query.data.result.success
