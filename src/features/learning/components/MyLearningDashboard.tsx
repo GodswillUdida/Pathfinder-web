@@ -73,7 +73,7 @@ export function MyLearningDashboard() {
   if (!hydrated) return <div className="mx-auto max-w-5xl animate-pulse py-16"><div className="h-3 w-24 rounded bg-secondary" /><div className="mt-4 h-10 w-64 rounded bg-secondary" /><div className="mt-10 h-24 rounded-xl bg-secondary" /></div>;
 
   if (!isAuthenticated) {
-    return <div className="mx-auto max-w-xl py-20 text-center"><p className="pf-eyebrow">Learner workspace</p><h1 className="mt-3 font-display text-title font-semibold">Sign in to view your learning.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your purchased and assigned course access is linked to your Pathfinder account.</p><Link href="/login?next=%2Fdashboard" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
+    return <div className="mx-auto max-w-xl py-20 text-center"><p className="pf-eyebrow">Learner workspace</p><h1 className="mt-3 font-display text-title font-semibold">Sign in to view your learning.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your purchased and assigned course access is linked to your Pathfinder account.</p><Link href="/login?next=%2Fmy-learning" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link></div>;
   }
 
   if (query.isPending) return <div className="mx-auto max-w-5xl animate-pulse py-16"><div className="h-3 w-24 rounded bg-secondary" /><div className="mt-4 h-10 w-64 rounded bg-secondary" /><div className="mt-10 space-y-4">{[0, 1, 2].map((key) => <div key={key} className="h-28 rounded-xl bg-secondary" />)}</div></div>;
