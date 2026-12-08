@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart, useCartHasHydrated } from "@/store/cart.store";
 
@@ -10,6 +11,7 @@ function money(amount: number, currency: string): string {
 }
 
 export default function CartPage() {
+  const router = useRouter();
   const hydrated = useCartHasHydrated();
   const items = useCart((state) => state.items);
   const removeItem = useCart((state) => state.removeItem);
@@ -41,7 +43,7 @@ export default function CartPage() {
             <div className="mt-5 space-y-3 text-sm">{currencies.map((code) => <div key={code} className="flex items-center justify-between gap-4"><span className="text-muted-foreground">Subtotal ({code})</span><span className="font-semibold tabular-nums">{money(currencyTotals[code], code)}</span></div>)}<div className="flex items-center justify-between border-t border-border pt-4"><span className="font-semibold">Items</span><span className="font-semibold">{items.length}</span></div></div>
             {mixedCurrencies ? <p className="mt-5 text-xs leading-5 text-destructive">All items in one order must use the same currency. Remove items until the cart contains a single currency.</p> : null}
             {invalidQuantities ? <p className="mt-3 text-xs leading-5 text-destructive">A course can only be purchased once per order. Remove this item and add it again to reset its quantity.</p> : null}
-            <button type="button" disabled={mixedCurrencies || invalidQuantities} onClick={() => window.location.assign("/checkout")} className="mt-6 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50">Continue to checkout <ArrowRight className="size-4" /></button>
+            <button type="button" disabled={mixedCurrencies || invalidQuantities} onClick={() => router.push("/checkout")} className="mt-6 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50">Continue to checkout <ArrowRight className="size-4" /></button>
             <p className="mt-4 text-xs leading-5 text-muted-foreground">Course access is granted only after the order is successfully fulfilled. Course purchase does not create registered-student status.</p>
           </aside>
         </div>
