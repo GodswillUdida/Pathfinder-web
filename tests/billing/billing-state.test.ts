@@ -16,6 +16,8 @@ test("server order state distinguishes free, paid, pending, failed and refunded"
   assert.equal(getCheckoutOrderState({ status: "PAID", isFreeOrder: false }), "paid");
   assert.equal(getCheckoutOrderState({ status: "FAILED", isFreeOrder: false }), "failed");
   assert.equal(getCheckoutOrderState({ status: "REFUNDED", isFreeOrder: false }), "refunded");
+  assert.equal(getCheckoutOrderState({ status: "PENDING", isFreeOrder: false, expiresAt: "2026-12-08T10:00:00.000Z" }, Date.parse("2026-12-08T10:01:00.000Z")), "expired");
+  assert.equal(getCheckoutOrderState({ status: "PENDING", isFreeOrder: false, payments: [{ status: "PENDING" }], expiresAt: "2026-12-08T10:00:00.000Z" }, Date.parse("2026-12-08T10:01:00.000Z")), "expired");
 });
 
 test("checkout fingerprint is stable when cart item order changes", () => {
