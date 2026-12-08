@@ -1,7 +1,7 @@
 // src/components/feedback/PfToaster.tsx
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster } from "sonner";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -82,7 +82,9 @@ export function PfToaster() {
         toastOptions={{ unstyled: true }}
         style={{ "--width": "380px" } as CSSProperties}
       />
-      <AmbientToasts />
+      <Suspense fallback={null}>
+        <AmbientToasts />
+      </Suspense>
     </>
   );
 }
