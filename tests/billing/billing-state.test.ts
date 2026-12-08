@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildCreateOrderItems,
   getCheckoutFingerprint,
   getCheckoutOrderState,
+  getOrCreateCheckoutSession,
   getExpectedCourseIds,
   hasExpectedCourseAccess,
 } from "../../src/features/billing/billing-state.ts";
@@ -45,4 +47,20 @@ test("course access requires active enrollment access for every ordered course",
     { courseId: "course-a", hasAccess: true },
   ]), false);
   assert.equal(hasExpectedCourseAccess([], []), false);
+});
+
+test("order creation reuses the same idempotency key for the same basket", () => {
+  const first = getOrCreateCheckoutSession(null, "pricing-a:pricing-b", () => "key-1");
+  const retry = getOrCreateCheckoutSession(first, "pricing-a:pricing-b", () => "key-2");
+  assert.equal(retry.idempotencyKey, "key-1");
+  assert.deepEqual(buildCreateOrderItems(["pricing-a", "pricing-b"]), [
+    { pricingId: "pricing-a", quantity: 1 },
+    { pricingId: "pricing-b", quantity: 1 },
+  ]);
+});
+
+test("a changed basket receives a new idempotency key", () => {
+  const first = getOrCreateCheckoutSession(null, "pricing-a", () => "key-1");
+  const changed = getOrCreateCheckoutSession(first, "pricing-b", () => "key-2");
+  assert.equal(changed.idempotencyKey, "key-2");
 });
