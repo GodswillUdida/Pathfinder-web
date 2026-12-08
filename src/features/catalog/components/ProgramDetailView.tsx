@@ -59,7 +59,7 @@ export function ProgramDetailView({ slug }: { slug: string }) {
           <h1 className="mt-4 max-w-3xl font-display text-display font-semibold tracking-tight">{program.title}</h1>
           <p className="mt-5 max-w-2xl whitespace-pre-line text-base leading-8 text-muted-foreground">{program.description}</p>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-2"><BookOpen className="size-4" />{courses.length} published {courses.length === 1 ? "course" : "courses"}</span>
+            <span className="inline-flex items-center gap-2"><BookOpen className="size-4" />{courses.length} {courses.length === 1 ? "course" : "courses"} shown</span>
             <span className="inline-flex items-center gap-2"><GraduationCap className="size-4" />Structured learning</span>
           </div>
         </div>
