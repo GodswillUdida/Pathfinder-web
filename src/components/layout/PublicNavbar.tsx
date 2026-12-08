@@ -22,7 +22,7 @@
   } from "framer-motion";
   import { ArrowRight, Menu, Search, ShoppingCart, X } from "lucide-react";
   import { cn } from "@/lib/utils";
-  import { useAuth, useOptionalAuth } from "@/context/AuthContext";
+  import { useOptionalAuth } from "@/context/AuthContext";
   import { useCart, useCartHasHydrated } from "@/store/cart.store";
   import { useAppearance } from "@/hooks/use-appearance";
   import { useModalDialog } from "@/hooks/use-modal-dialog";
@@ -260,7 +260,6 @@
     useMotionValueEvent(scrollY, "change", (y) =>
       setScrolled((s) => (s ? y > 4 : y > 16)),
     );
-    useEffect(() => setScrolled(window.scrollY > 16), []);
 
     const smooth = useSpring(scrollYProgress, {
       stiffness: 140,
@@ -268,12 +267,6 @@
       restDelta: 0.001,
     });
     const progress = reduce ? scrollYProgress : smooth;
-
-    /* Route change closes transient UI */
-    useEffect(() => {
-      setMobileOpen(false);
-      setHoverKey(null);
-    }, [pathname]);
 
     /* Growing past the mobile breakpoint closes the drawer */
     useEffect(() => {
@@ -359,6 +352,7 @@
                       key={link.name}
                       href={link.href}
                       aria-current={active ? "page" : undefined}
+                      onClick={() => setHoverKey(null)}
                       onMouseEnter={() => setHoverKey(link.name)}
                       onFocus={() => setHoverKey(link.name)}
                       className={cn(
@@ -464,7 +458,9 @@
 
         {/* Mobile drawer: native modal dialog (focus trap, Esc, inert page) */}
         <dialog
+          // eslint-disable-next-line react-hooks/refs -- native dialog ref is required by the modal hook.
           ref={drawer.ref}
+          // eslint-disable-next-line react-hooks/refs -- modal hook supplies native dialog event props.
           {...drawer.dialogProps}
           aria-label="Navigation menu"
           className="pf-dialog pf-dialog--sheet"
