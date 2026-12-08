@@ -6,15 +6,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { billingApi, type OrderSummary } from "@/features/billing/api";
-import { getCheckoutFingerprint, getCheckoutOrderState } from "@/features/billing/billing-state";
+import { buildCreateOrderItems, getCheckoutFingerprint, getCheckoutOrderState, getOrCreateCheckoutSession, type CheckoutSessionKey } from "@/features/billing/billing-state";
 import { useAuth } from "@/context/AuthContext";
 import { useCart, useCartHasHydrated } from "@/store/cart.store";
-
-interface CheckoutSession {
-  fingerprint: string;
-  idempotencyKey: string;
-  orderId?: string;
-}
 
 function sessionStorageKey(fingerprint: string): string {
   return "pathfinder:checkout:" + fingerprint;
@@ -32,11 +26,11 @@ function money(amount: string | number, currency: string): string {
   }).format(Number(amount));
 }
 
-function readSession(fingerprint: string): CheckoutSession | null {
+function readSession(fingerprint: string): CheckoutSessionKey | null {
   try {
     const raw = window.sessionStorage.getItem(sessionStorageKey(fingerprint));
     if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<CheckoutSession>;
+    const value = JSON.parse(raw) as Partial<CheckoutSessionKey>;
     if (value.fingerprint !== fingerprint || !value.idempotencyKey) return null;
     return {
       fingerprint,
@@ -76,7 +70,7 @@ export default function CheckoutPage() {
   const [checkingPayment, setCheckingPayment] = useState(false);
   const [verifiedFailedPaymentRef, setVerifiedFailedPaymentRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const sessionRef = useRef<CheckoutSession | null>(null);
+  const sessionRef = useRef<CheckoutSessionKey | null>(null);
 
   useEffect(() => {
     if (!cartHydrated) return;
@@ -134,18 +128,16 @@ export default function CheckoutPage() {
         setOrder(null);
       }
 
-      let session = sessionRef.current;
-      if (!session || session.fingerprint !== fingerprint) {
-        session = {
-          fingerprint,
-          idempotencyKey: window.crypto.randomUUID(),
-        };
-        sessionRef.current = session;
-      }
+      const session = getOrCreateCheckoutSession(
+        sessionRef.current,
+        fingerprint,
+        () => window.crypto.randomUUID(),
+      );
+      sessionRef.current = session;
       writeSession(session);
 
       const response = await billingApi.createOrder(
-        items.map((item) => ({ pricingId: item.pricingId, quantity: 1 as const })),
+        buildCreateOrderItems(items.map((item) => item.pricingId)),
         session.idempotencyKey,
       );
       const createdOrder = response.data;
