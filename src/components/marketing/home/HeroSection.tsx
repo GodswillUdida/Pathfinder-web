@@ -30,12 +30,12 @@ export function HeroSection() {
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-3">
-              <Link href="/apply" className="pf-cta">
+              <Link href="/programs" className="pf-cta">
                 Explore programmes
                 <ArrowRight className="size-4 pf-arrow" />
               </Link>
 
-              <Link href="/programs" className="hero-ghost">
+              <Link href="/courses" className="hero-ghost">
                 <span className="hero-play">
                   <Play className="size-3.5 fill-current" />
                 </span>
@@ -69,7 +69,7 @@ export function HeroSection() {
                     </div>
                     <div>
                       <p className="text-xs font-medium text-white/60">
-                        Live session
+                        Course spotlight
                       </p>
                       <p className="text-sm font-semibold text-white">
                         Financial Accounting
@@ -81,14 +81,12 @@ export function HeroSection() {
                 <div className="space-y-3">
                   <div className="hero-glass rounded-xl p-4">
                     <p className="text-xs font-medium text-white/50">
-                      Current module
+                      Course outline
                     </p>
                     <p className="mt-1 text-sm font-semibold text-white">
                       Module 02 · Adjusting entries
                     </p>
-                    <div className="hero-track mt-3">
-                      <div className="hero-fill w-[68%]" />
-                    </div>
+                    
                   </div>
                   <div className="hero-glass flex items-center gap-3 rounded-xl px-4 py-3">
                     <div className="flex size-8 items-center justify-center rounded-full bg-white/10">
