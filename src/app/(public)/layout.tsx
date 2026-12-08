@@ -15,13 +15,13 @@ function PromoBar() {
     <div className="relative z-50 bg-[var(--brand-navy)] text-white">
       <div className="page-container flex h-10 items-center justify-center gap-x-3 text-[13px] font-medium tracking-wide">
         <span className="hidden text-white/70 sm:inline">
-          New cohort intake opens in 9 days
+          Build your next accounting skill
         </span>
         <Link
-          href="/cohorts"
+          href="/programs"
           className="group inline-flex items-center gap-1.5 text-white transition-colors hover:text-[var(--brand-amber)] focus-visible:outline-offset-2"
         >
-          Secure your seat
+          Explore programmes
           <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
         </Link>
       </div>
