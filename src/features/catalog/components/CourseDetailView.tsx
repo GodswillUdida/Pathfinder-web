@@ -36,6 +36,7 @@ function CourseUnavailable() {
 export function CourseDetailView({ slug }: { slug: string }) {
   const router = useRouter();
   const addItem = useCart((state) => state.addItem);
+  const removeItem = useCart((state) => state.removeItem);
   const cartItems = useCart((state) => state.items);
   const [selectedPricingId, setSelectedPricingId] = useState("");
 
@@ -61,14 +62,16 @@ export function CourseDetailView({ slug }: { slug: string }) {
 
   const activePricings = course.pricings.filter((pricing) => pricing.isActive);
   const selectedPricing = activePricings.find((pricing) => pricing.id === selectedPricingId) ?? activePricings[0];
-  const cartContainsCourse = cartItems.some((item) => item.courseId === course.id);
+  const existingCourseItem = cartItems.find((item) => item.courseId === course.id);
+  const cartContainsSelectedPricing = cartItems.some((item) => item.pricingId === selectedPricing?.id);
 
   function addSelectedPricing() {
     if (!selectedPricing) return;
-    if (cartContainsCourse) {
+    if (cartContainsSelectedPricing) {
       router.push("/cart");
       return;
     }
+    if (existingCourseItem) removeItem(existingCourseItem.pricingId);
     addItem({
       courseId: publishedCourse.id,
       pricingId: selectedPricing.id,
@@ -139,7 +142,7 @@ export function CourseDetailView({ slug }: { slug: string }) {
                 ))}
               </fieldset>
             ) : <p className="mt-4 text-sm text-muted-foreground">Pricing is not currently available for this course.</p>}
-            {selectedPricing ? <Button className="mt-6 w-full" onClick={addSelectedPricing}><ShoppingBag className="size-4" />{cartContainsCourse ? "Go to cart" : "Add to cart"}</Button> : null}
+            {selectedPricing ? <Button className="mt-6 w-full" onClick={addSelectedPricing}><ShoppingBag className="size-4" />{cartContainsSelectedPricing ? "Go to cart" : existingCourseItem ? "Update cart option" : "Add to cart"}</Button> : null}
             <p className="mt-4 text-xs leading-5 text-muted-foreground">Your course access is activated after a successful checkout. Buying a course does not automatically register you as a Pathfinder student.</p>
             <div className="mt-6 space-y-3 border-t border-border pt-5 text-xs text-muted-foreground">
               <p className="flex items-center gap-2"><Check className="size-4 text-success" />Learn at your own pace</p>
