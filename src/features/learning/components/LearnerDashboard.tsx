@@ -76,8 +76,7 @@ export function LearnerDashboard() {
         </section>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-        <p className="text-sm text-muted-foreground">{active.length} active course entitlements · {completed.length} completed</p>
+      <div className="mt-8 flex flex-wrap items-center justify-end gap-4 border-t border-border pt-6">
         <Link href="/my-learning" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Manage learning progress <ArrowRight className="size-4" /></Link>
       </div>
     </div>
