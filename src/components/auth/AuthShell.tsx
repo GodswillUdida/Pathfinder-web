@@ -12,11 +12,11 @@ import { AppearanceMenu } from "@/components/theme/AppearanceMenu";
 const AUTH_IMAGE =
   "https://accountantss-pathfinder.vercel.app/assets/diploma-Bx0v4kKR.webp";
 
-// Proof points reuse the claims already on the marketing site
+// Product capabilities are more useful here than unsupported performance claims.
 const PROOF = [
-  { value: "98%", label: "Pass rate" },
-  { value: "500+", label: "Placements" },
-  { value: "24/7", label: "Access" },
+  { value: "Courses", label: "Self-paced learning" },
+  { value: "Programmes", label: "Structured pathways" },
+  { value: "Cohorts", label: "Student community" },
 ];
 
 function Brand({ className }: { className?: string }) {
