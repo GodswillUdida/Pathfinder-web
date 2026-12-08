@@ -1,0 +1,1471 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Matches .dark itself AND everything inside it (so a <footer class="dark"> works). */
+/* stylelint-disable at-rule-no-unknown -- Tailwind CSS v4 directive. */
+@custom-variant dark (&:where(.dark, .dark *));
+/* stylelint-enable at-rule-no-unknown */
+
+/* ==========================================================================
+   1. THEME REGISTRATION  (what Tailwind utilities can see)
+
+   FONTS: load Inter + Poppins with next/font in app/layout.tsx and give them
+   the variable names --font-inter / --font-poppins (see layout snippet).
+   Poppins = display/headings, Inter = body/UI.
+   ========================================================================== */
+/* stylelint-disable at-rule-no-unknown -- Tailwind CSS v4 directive. */
+@theme inline {
+  /* FIXED: `--font-sans: var(--font-sans)` was self-referential (invalid). */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-poppins), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Semantic surface + text tokens (shadcn contract) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Status tokens */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  /* Brand scale (blue) */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+
+  /* Named brand accents */
+  --color-brand-blue: var(--brand-600);
+  --color-brand-amber: var(--brand-amber);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-alabaster: var(--brand-alabaster);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius scale */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 18px);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Fluid type scale.
+   Poppins is wider and heavier than most display faces, so weights step down
+   one notch (700 / 600 / 600) and tracking is slightly looser than before. */
+@theme {
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 5rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+
+  --text-headline: clamp(1.875rem, 1.3rem + 2.6vw, 3.25rem);
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 600;
+
+  --text-title: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 600;
+}
+/* stylelint-enable at-rule-no-unknown */
+
+/* ==========================================================================
+   2. THEME SEEDS + BRAND PALETTE  (hue-driven OKLCH)
+   Two numbers drive the whole brand. Defaults (275 / 75) = your original
+   palette. lib/appearance.ts (or ThemeProvider) overwrites them on <html>.
+   Lightness and chroma never change, so contrast stays as tuned.
+   NOTE: the visible brand blue is derived as (--t-brand-h - 13).
+   ========================================================================== */
+@property --t-brand-h  { syntax: "<number>"; inherits: true; initial-value: 275; }
+@property --t-accent-h { syntax: "<number>"; inherits: true; initial-value: 75; }
+
+/* Smooth colour wash when the theme changes (class toggled by ThemeProvider) */
+html.theme-animating {
+  transition: --t-brand-h 0.6s ease, --t-accent-h 0.6s ease;
+}
+
+:root {
+  /* Seeds */
+  --t-brand-h: 275;
+  --t-accent-h: 75;
+
+  /* Derived hues */
+  --t-blue-h: calc(var(--t-brand-h) - 13);
+  --t-surface-h: calc(var(--t-brand-h) - 20);
+
+  /* Layout + motion tokens (shared by navbar, drawer, palette, dialogs).
+     These MUST live on :root: the mobile drawer renders outside <header>. */
+  --nav-h: clamp(3.5rem, 3.1rem + 0.8vw, 4rem);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Brand Blue scale (primary identity) */
+  --brand-50:  oklch(0.97 0.014 calc(var(--t-brand-h) - 21));
+  --brand-100: oklch(0.94 0.03  calc(var(--t-brand-h) - 21));
+  --brand-200: oklch(0.88 0.06  calc(var(--t-brand-h) - 19));
+  --brand-300: oklch(0.80 0.10  calc(var(--t-brand-h) - 18));
+  --brand-400: oklch(0.70 0.16  calc(var(--t-brand-h) - 16));
+  --brand-500: oklch(0.60 0.20  calc(var(--t-brand-h) - 14));
+  --brand-600: oklch(0.52 0.22  calc(var(--t-brand-h) - 13)); /* core blue, 7:1 on white */
+  --brand-700: oklch(0.45 0.20  calc(var(--t-brand-h) - 12));
+  --brand-800: oklch(0.38 0.16  calc(var(--t-brand-h) - 11));
+  --brand-900: oklch(0.30 0.11  calc(var(--t-brand-h) - 10));
+  --brand-950: oklch(0.22 0.07  calc(var(--t-brand-h) - 9));
+
+  /* Brand navy (#0b1e3a at the default theme) */
+  --brand-navy: oklch(0.18 0.055 var(--t-surface-h));
+
+  /* Amber (premium / draft / highlight) */
+  --brand-amber: oklch(0.82 0.15 var(--t-accent-h));
+
+  /* Indigo (secondary depth / borders / subtle accents) */
+  --brand-indigo: oklch(0.55 0.18 var(--t-brand-h));
+
+  /* White canvas */
+  --brand-alabaster: oklch(0.995 0.002 var(--t-blue-h));
+}
+
+/* ==========================================================================
+   3. LIGHT THEME  (white canvas, blue + amber + indigo accents)
+   (The duplicate neutral shadcn :root block was removed: it was fully
+   overridden here, and --radius was declared twice.)
+   ========================================================================== */
+:root {
+  --radius: 0.75rem;
+
+  --background: var(--brand-alabaster);
+  --foreground: oklch(0.18 0.04 var(--t-blue-h));
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.04 var(--t-blue-h));
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.04 var(--t-blue-h));
+
+  --primary: var(--brand-600);
+  --primary-foreground: oklch(1 0 0);
+
+  --secondary: oklch(0.96 0.014 var(--t-blue-h));
+  --secondary-foreground: oklch(0.30 0.06 var(--t-blue-h));
+
+  --muted: oklch(0.965 0.01 var(--t-blue-h));
+  --muted-foreground: oklch(0.45 0.035 var(--t-blue-h));
+
+  --accent: var(--brand-50);
+  --accent-foreground: var(--brand-700);
+
+  /* Status colours are semantic: they never follow the theme */
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(1 0 0);
+
+  --border: oklch(0.91 0.015 var(--t-blue-h));
+  --input: oklch(0.86 0.02 var(--t-blue-h));
+  --ring: var(--brand-500);
+
+  --success: oklch(0.55 0.14 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: var(--brand-amber);
+  --warning-foreground: oklch(0.25 0.05 75);
+  --info: oklch(0.52 0.12 225);
+  --info-foreground: oklch(1 0 0);
+
+  --chart-1: var(--brand-600);
+  --chart-2: var(--brand-indigo);
+  --chart-3: var(--brand-amber);
+  --chart-4: oklch(0.62 0.15 155);
+  --chart-5: oklch(0.65 0.20 15);
+
+  --sidebar: oklch(0.975 0.008 var(--t-blue-h));
+  --sidebar-foreground: oklch(0.18 0.04 var(--t-blue-h));
+  --sidebar-primary: var(--brand-600);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: var(--brand-50);
+  --sidebar-accent-foreground: var(--brand-700);
+  --sidebar-border: oklch(0.91 0.015 var(--t-blue-h));
+  --sidebar-ring: var(--brand-500);
+}
+
+/* ==========================================================================
+   4. DARK THEME  (navy canvas, #0b1e3a family at the default theme)
+   FIXED: this was neutral grey with a white primary (stock shadcn), which
+   dropped the brand entirely in dark mode. It is now navy-tinted and follows
+   the same hue seeds as light mode. Depth = lighter surfaces, not just darker.
+   ========================================================================== */
+.dark {
+  --background: oklch(0.16 0.045 var(--t-surface-h));
+  --foreground: oklch(0.975 0.006 var(--t-blue-h));
+
+  --card: oklch(0.21 0.05 var(--t-surface-h));
+  --card-foreground: oklch(0.975 0.006 var(--t-blue-h));
+  --popover: oklch(0.235 0.05 var(--t-surface-h));
+  --popover-foreground: oklch(0.975 0.006 var(--t-blue-h));
+
+  /* ≈5:1 against white text; clearly visible against the navy canvas */
+  --primary: oklch(0.58 0.21 var(--t-blue-h));
+  --primary-foreground: oklch(0.99 0.004 var(--t-blue-h));
+
+  --secondary: oklch(0.27 0.05 var(--t-surface-h));
+  --secondary-foreground: oklch(0.975 0.006 var(--t-blue-h));
+
+  --muted: oklch(0.27 0.05 var(--t-surface-h));
+  --muted-foreground: oklch(0.74 0.03 var(--t-blue-h));
+
+  --accent: oklch(0.31 0.07 var(--t-surface-h));
+  --accent-foreground: oklch(0.95 0.02 var(--t-blue-h));
+
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.15 0.035 var(--t-surface-h));
+
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: var(--brand-400);
+
+  --success: oklch(0.72 0.16 155);
+  --success-foreground: oklch(0.20 0.05 155);
+  --warning: var(--brand-amber);
+  --warning-foreground: oklch(0.22 0.05 75);
+  --info: oklch(0.75 0.13 215);
+  --info-foreground: oklch(0.20 0.05 230);
+
+  --chart-1: var(--brand-400);
+  --chart-2: oklch(0.7 0.16 var(--t-brand-h));
+  --chart-3: var(--brand-amber);
+  --chart-4: oklch(0.74 0.15 155);
+  --chart-5: oklch(0.74 0.18 15);
+
+  --sidebar: oklch(0.19 0.05 var(--t-surface-h));
+  --sidebar-foreground: oklch(0.975 0.006 var(--t-blue-h));
+  --sidebar-primary: oklch(0.58 0.21 var(--t-blue-h));
+  --sidebar-primary-foreground: oklch(0.99 0.004 var(--t-blue-h));
+  --sidebar-accent: oklch(0.27 0.06 var(--t-surface-h));
+  --sidebar-accent-foreground: oklch(0.975 0.006 var(--t-blue-h));
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: var(--brand-400);
+}
+
+/* ==========================================================================
+   5. BASE
+   ========================================================================== */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    /* In-page anchors + skip-link target clear the sticky nav */
+    scroll-padding-top: calc(var(--nav-h) + 1rem);
+    /* Dialog scroll-lock no longer shifts layout by the scrollbar width */
+    scrollbar-gutter: stable;
+    @apply font-sans;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+    /* Inter: contextual alternates + slashed-zero-free numerals look best on dashboards */
+    font-feature-settings: "cv11", "ss01", "calt";
+  }
+
+  /* Tabular figures anywhere numbers must align (prices, progress, tables) */
+  .tabular-nums,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display text-balance;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--brand-500) 30%, transparent);
+  }
+
+  :where(a, button, [role="button"], input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+  }
+}
+
+/* ==========================================================================
+   6. SHARED LAYOUT + EFFECT UTILITIES
+   ========================================================================== */
+@layer utilities {
+
+  .text-display {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    letter-spacing: var(--text-display--letter-spacing);
+    font-weight: var(--text-display--font-weight);
+  }
+  .text-headline {
+    font-size: var(--text-headline);
+    line-height: var(--text-headline--line-height);
+    letter-spacing: var(--text-headline--letter-spacing);
+    font-weight: var(--text-headline--font-weight);
+  }
+  .text-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: var(--text-title--font-weight);
+  }
+
+  .focus-ring {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .focus-ring-amber {
+    outline: 2px solid var(--brand-amber);
+    outline-offset: 3px;
+  }
+
+  .page-container {
+    width: 100%;
+    max-width: 88rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 3rem);
+  }
+
+  .section-y {
+    padding-block: clamp(3rem, 8vw, 7rem);
+  }
+
+  .premium-blur-glass {
+    backdrop-filter: blur(16px);
+    background: color-mix(in oklch, var(--card) 75%, transparent);
+    border: 1px solid var(--border);
+  }
+
+  .brand-glow-blue {
+    box-shadow: 0 0 30px color-mix(in oklch, var(--brand-500) 30%, transparent);
+  }
+
+  .brand-glow-amber {
+    box-shadow: 0 0 28px color-mix(in oklch, var(--brand-amber) 28%, transparent);
+  }
+
+  .brand-glow-indigo {
+    box-shadow: 0 0 26px color-mix(in oklch, var(--brand-indigo) 26%, transparent);
+  }
+
+  .ledger-rule {
+    height: 5px;
+    background:
+      linear-gradient(var(--border), var(--border)) top / 100% 1px no-repeat,
+      linear-gradient(var(--border), var(--border)) bottom / 100% 1px no-repeat;
+  }
+
+  .text-gradient-brand {
+    background-image: linear-gradient(120deg, var(--brand-400), var(--brand-amber));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* ==========================================================================
+   7. PATHFINDER COMPONENT LAYER  (pf-*)
+   --pf-* tokens are defined on :root AND .pf-root. :root makes pf-card,
+   pf-social, pf-cta etc. work anywhere (navbar, picker); .pf-root re-resolves
+   them inside any section that sets its own surface (e.g. class="pf-root dark").
+   ========================================================================== */
+:root,
+.pf-root,
+[data-surface],
+.surface-light {
+  --pf-bg: var(--background);
+  --pf-surface: var(--card);
+  --pf-surface-2: var(--secondary);
+  --pf-line: var(--border);
+  --pf-ink: var(--foreground);
+  --pf-muted: color-mix(in oklch, var(--foreground) 78%, var(--card));
+  --pf-accent: var(--brand-amber);
+  --pf-accent-ink: var(--background);
+  --pf-gold: var(--brand-amber);
+  --pf-indigo: var(--brand-indigo);
+  --pf-danger: color-mix(in oklch, var(--destructive) 40%, var(--foreground));
+  --pf-mark: var(--brand-amber); /* decorative amber only: dots, rules, indicators. Never body text. */
+}
+
+@layer components {
+  .pf-root {
+    position: relative;
+    isolation: isolate;
+    background: var(--pf-bg);
+    color: var(--pf-muted);
+  }
+
+  .pf-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  /* ---- Native <dialog> shell (command palette + mobile drawer) ----------
+     Used by hooks/use-modal-dialog.ts. Enter AND exit animate in Chromium;
+     Safari/Firefox animate the enter and close instantly (graceful fallback). */
+  .pf-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .pf-dialog::backdrop {
+    background: color-mix(in oklch, var(--brand-navy) 55%, transparent);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition:
+      opacity 0.3s ease,
+      display 0.3s allow-discrete,
+      overlay 0.3s allow-discrete;
+  }
+  .pf-dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .pf-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Command palette: drops in from above */
+  .pf-dialog--palette {
+    margin: max(10dvh, 3.5rem) auto 0;
+    width: min(640px, calc(100vw - 1.25rem));
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -12px;
+    transition:
+      opacity 0.22s ease,
+      scale 0.35s var(--ease-spring),
+      translate 0.35s var(--ease-spring),
+      display 0.35s allow-discrete,
+      overlay 0.35s allow-discrete;
+  }
+  .pf-dialog--palette[open] {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .pf-dialog--palette[open] {
+      opacity: 0;
+      scale: 0.96;
+      translate: 0 -12px;
+    }
+  }
+
+  /* Mobile drawer: slides from the right edge */
+  .pf-dialog--sheet {
+    margin: 0 0 0 auto;
+    height: 100dvh;
+    width: min(88vw, 380px);
+    translate: 100% 0;
+    transition:
+      translate 0.4s var(--ease-out-expo),
+      display 0.4s allow-discrete,
+      overlay 0.4s allow-discrete;
+  }
+  .pf-dialog--sheet[open] {
+    translate: 0 0;
+  }
+  @starting-style {
+    .pf-dialog--sheet[open] {
+      translate: 100% 0;
+    }
+  }
+
+  .pf-root :where(a, button, input):focus-visible {
+    outline: 2px solid var(--pf-accent);
+    outline-offset: 3px;
+    border-radius: 0.6rem;
+  }
+
+  .pf-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-line);
+    border-radius: clamp(1rem, 2vw, 1.75rem);
+    padding: clamp(1.25rem, 2.6vw, 2.25rem);
+    box-shadow: var(--pf-shadow, none);
+  }
+  .pf-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .pf-card:hover .pf-ring,
+  .pf-card:focus-within .pf-ring {
+    opacity: 1;
+  }
+
+  .pf-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--pf-ink);
+  }
+  .pf-eyebrow i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--pf-mark);
+  }
+
+  .pf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding-block: 0.32rem;
+    font-size: 0.92rem;
+    color: var(--pf-muted);
+    transition: color 0.25s ease, transform 0.45s var(--ease-spring);
+  }
+  .pf-link::before {
+    content: "";
+    width: 0;
+    height: 1px;
+    background: var(--pf-accent);
+    transition: width 0.45s var(--ease-spring);
+  }
+  .pf-link:hover {
+    color: var(--pf-ink);
+    transform: translateX(2px);
+  }
+  .pf-link:hover::before {
+    width: 0.95rem;
+  }
+
+  .pf-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.25rem;
+    border-radius: 999px;
+    font-weight: 600; /* Poppins/Inter read heavier than the old faces: 700 → 600 */
+    font-size: 0.9rem;
+    background: var(--pf-accent);
+    color: var(--pf-accent-ink);
+    transition: box-shadow 0.4s ease, transform 0.45s var(--ease-spring);
+  }
+  .pf-cta:hover {
+    box-shadow: 0 10px 40px -8px color-mix(in oklch, var(--pf-accent) 55%, transparent);
+    transform: translateY(-2px);
+  }
+  .pf-cta:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .pf-cta .pf-arrow {
+    transition: transform 0.4s var(--ease-spring);
+  }
+  .pf-cta:hover .pf-arrow {
+    transform: translate(3px, -3px);
+  }
+
+  .pf-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.85rem;
+    background: var(--pf-surface-2);
+    color: var(--pf-accent);
+    border: 1px solid var(--pf-line);
+    transition: background 0.3s ease, color 0.3s ease, transform 0.45s var(--ease-spring);
+  }
+  .pf-contact:hover .pf-tile {
+    background: var(--pf-accent);
+    color: var(--pf-accent-ink);
+    transform: rotate(-8deg) scale(1.08);
+  }
+  .pf-contact a {
+    transition: color 0.25s ease;
+  }
+  .pf-contact a:hover {
+    color: var(--pf-ink);
+  }
+
+  .pf-social {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.9rem;
+    background: var(--pf-surface-2);
+    color: var(--pf-muted);
+    border: 1px solid var(--pf-line);
+    transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+  .pf-social:hover {
+    background: var(--pf-accent);
+    color: var(--pf-accent-ink);
+    border-color: transparent;
+  }
+
+  .pf-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.95rem 1.1rem;
+    border-radius: 999px;
+    background: var(--pf-bg);
+    color: var(--pf-ink);
+    font-size: 1rem; /* 16px: stops iOS Safari zooming on focus */
+    border: 1px solid color-mix(in oklch, var(--foreground) 32%, var(--card));
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .pf-input::placeholder {
+    color: color-mix(in oklch, var(--foreground) 55%, var(--background));
+  }
+  .pf-input:focus {
+    outline: none;
+    border-color: var(--pf-accent);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--brand-amber) 20%, transparent);
+  }
+  .pf-input[aria-invalid="true"] {
+    border-color: var(--pf-danger);
+  }
+
+  .pf-ledger {
+    height: 5px;
+    background:
+      linear-gradient(var(--pf-line), var(--pf-line)) top / 100% 1px no-repeat,
+      linear-gradient(var(--pf-line), var(--pf-line)) bottom / 100% 1px no-repeat;
+  }
+
+  .pf-wordmark {
+    font-size: clamp(3.5rem, 9vw, 17rem);
+    line-height: 0.78;
+    font-weight: 700;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--brand-amber) 32%, transparent),
+      transparent 85%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pf-root *,
+    .pf-root *::before {
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   8. SECTION COMPONENTS  (Hero · Partners · Promos · Theme picker · Skills)
+   ========================================================================== */
+
+/* ---- Keyframes ---------------------------------------------------------- */
+@keyframes hero-ping {
+  to { transform: scale(3.2); opacity: 0; }
+}
+@keyframes partner-march {
+  to { stroke-dashoffset: -32; }
+}
+@keyframes hero-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hero-drift    { to { transform: translate3d(3%, -4%, 0) rotate(6deg) scale(1.06); } }
+@keyframes hero-marquee  { to { transform: translateX(-50%); } }
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-reverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 34s linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee-reverse 42s linear infinite;
+}
+
+
+/* ---- Hero 2026 ---------------------------------------------------------- */
+.hero-progress {
+  transform-origin: left center;
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Aurora: three soft blobs from your theme seeds, drifting (transform only) */
+.hero-aurora {
+  position: absolute; inset: -20%; z-index: -10; pointer-events: none; will-change: transform;
+  background:
+    radial-gradient(42% 52% at 18% 28%, color-mix(in oklch, var(--brand-500) 40%, transparent), transparent 70%),
+    radial-gradient(38% 46% at 82% 18%, color-mix(in oklch, var(--brand-700) 55%, transparent), transparent 70%),
+    radial-gradient(26% 34% at 62% 88%, color-mix(in oklch, var(--brand-amber) 9%, transparent), transparent 70%);
+  animation: hero-drift 24s ease-in-out infinite alternate;
+}
+.hero-grid {
+  position: absolute; inset: 0; z-index: -10; pointer-events: none; opacity: 0.5;
+  background-image:
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black, transparent 75%);
+}
+.hero-grain {
+  position: absolute; inset: 0; z-index: -9; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Glass surface */
+.hero-glass {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Marquee: two identical lists; -50% = exactly one list */
+.hero-marquee-track { display: flex; width: max-content; animation: hero-marquee 45s linear infinite; }
+.hero-marquee-wrap:hover .hero-marquee-track,
+.hero-marquee-wrap:focus-within .hero-marquee-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aurora { animation: none; }
+  .hero-marquee-track { animation: none; width: auto; flex-wrap: wrap; }
+  .hero-marquee-dup { display: none; }
+}
+
+@layer components {
+  /* ---- Hero ------------------------------------------------------------- */
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--pf-ink);
+    background: color-mix(in oklch, var(--pf-ink) 6%, transparent);
+    border: 1px solid color-mix(in oklch, var(--pf-ink) 14%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .hero-pulse {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--pf-accent);
+  }
+  .hero-pulse::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: hero-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .hero-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 1.1rem 0.55rem 0.55rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--pf-ink);
+    border: 1px solid color-mix(in oklch, var(--pf-ink) 16%, transparent);
+    transition: background 0.25s ease, border-color 0.25s ease;
+  }
+  .hero-ghost:hover {
+    background: color-mix(in oklch, var(--pf-ink) 7%, transparent);
+    border-color: var(--pf-accent);
+  }
+  .hero-ghost:focus-visible,
+  .hero-icon-link:focus-visible {
+    outline: 2px solid var(--pf-accent);
+    outline-offset: 3px;
+  }
+  .hero-play {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--pf-accent);
+    color: var(--pf-bg);
+    transition: transform 0.3s var(--ease-spring);
+  }
+  .hero-ghost:hover .hero-play {
+    transform: scale(1.15) rotate(-8deg);
+  }
+
+  .hero-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in oklch, var(--pf-ink) 9%, transparent);
+  }
+  .hero-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--brand-indigo), var(--pf-accent));
+  }
+
+  .hero-icon-link {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: var(--pf-ink);
+    border: 1px solid color-mix(in oklch, var(--pf-ink) 14%, transparent);
+    transition: transform 0.3s var(--ease-spring), background 0.2s ease;
+  }
+  .hero-icon-link:hover {
+    transform: translate(2px, -2px) rotate(6deg);
+    background: color-mix(in oklch, var(--pf-ink) 8%, transparent);
+  }
+
+  .hero-dot {
+    display: inline-block;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: var(--brand-amber);
+  }
+
+  /* ---- Hero skill strip ------------------------------------------------- */
+  .skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--foreground);
+    border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+    background: color-mix(in oklch, var(--card) 55%, transparent);
+    backdrop-filter: blur(8px);
+    transition: transform 0.3s var(--ease-spring), border-color 0.2s ease, background 0.2s ease;
+  }
+  .skill-chip svg {
+    color: var(--brand-amber);
+    transition: transform 0.3s var(--ease-spring);
+  }
+  .skill-chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--brand-amber);
+    background: color-mix(in oklch, var(--brand-amber) 12%, transparent);
+  }
+  .skill-chip:hover svg {
+    transform: scale(1.15) rotate(-6deg);
+  }
+  .skill-chip:focus-visible {
+    outline: 2px solid var(--brand-amber);
+    outline-offset: 2px;
+  }
+
+  .skill-marquee {
+    mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  }
+  .skill-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: hero-marquee 60s linear infinite;
+  }
+  .skill-marquee:hover .skill-marquee-track,
+  .skill-marquee:focus-within .skill-marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* ---- Partners --------------------------------------------------------- */
+  /* Alabaster plate: logos stay legible on a dark surface (fixed, not themed) */
+  .partner-plate {
+    background: oklch(0.975 0.008 90);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, black 6%, transparent);
+  }
+  .partner-plate img {
+    filter: grayscale(1) contrast(0.9);
+    opacity: 0.72;
+    transition: filter 0.5s ease, opacity 0.5s ease, transform 0.5s ease;
+  }
+  .group:hover .partner-plate img,
+  .group:focus-within .partner-plate img {
+    filter: none;
+    opacity: 1;
+  }
+  .partner-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      color-mix(in oklch, white 75%, transparent) 50%,
+      transparent 65%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .group:hover .partner-sheen {
+    transform: translateX(120%);
+  }
+
+  /* Open slot: marching dashed border */
+  .partner-slot {
+    background: color-mix(in oklch, var(--pf-ink) 3%, transparent);
+    transition: background 0.3s ease;
+  }
+  .partner-slot:hover {
+    background: color-mix(in oklch, var(--pf-accent) 7%, transparent);
+  }
+  .partner-dash rect {
+    fill: none;
+    stroke: color-mix(in oklch, var(--pf-accent) 55%, transparent);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 9;
+    animation: partner-march 1.6s linear infinite;
+  }
+
+  /* ---- Promo bar -------------------------------------------------------- */
+  .promo-bar {
+    /* The bar sits above the page, outside any surface, so it carries its own tokens */
+    --pf-ink: oklch(0.99 0.004 var(--t-blue-h));
+    --pf-muted: oklch(0.93 0.03 var(--t-blue-h));
+    --pf-accent: var(--brand-amber);
+    --pf-mark: var(--brand-amber);
+    color: var(--pf-muted);
+    background: linear-gradient(90deg, oklch(0.4 0.19 var(--t-blue-h)), oklch(0.46 0.2 var(--t-blue-h)));
+    border-bottom: 1px solid color-mix(in oklch, var(--brand-amber) 40%, transparent);
+  }
+  .promo-bar .pf-link { color: var(--brand-amber); font-weight: 600; }
+  .promo-bar .pf-link:hover { color: var(--pf-ink); }
+  .promo-timer {
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--brand-950);
+    background: var(--brand-amber);
+  }
+  .promo-x {
+    position: absolute;
+    right: clamp(0.5rem, 2vw, 1rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: var(--pf-ink);
+    transition: background 0.2s ease, transform 0.3s var(--ease-spring);
+  }
+  .promo-x:hover {
+    background: color-mix(in oklch, var(--pf-ink) 12%, transparent);
+    transform: translateY(-50%) rotate(90deg);
+  }
+  .promo-x:focus-visible {
+    outline: 2px solid var(--brand-amber);
+    outline-offset: 2px;
+  }
+
+  /* ---- Theme picker (hue slider) ---------------------------------------- */
+  /* Track previews the colour the whole site becomes at that hue */
+  .theme-hue {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      oklch(0.6 0.19 0), oklch(0.6 0.19 60), oklch(0.6 0.19 120), oklch(0.6 0.19 180),
+      oklch(0.6 0.19 240), oklch(0.6 0.19 300), oklch(0.6 0.19 360)
+    );
+  }
+  .theme-hue::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--brand-500);
+    border: 3px solid var(--card);
+    box-shadow: 0 0 0 2px var(--brand-500);
+    transition: transform 0.25s var(--ease-spring);
+  }
+  .theme-hue::-moz-range-thumb {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--brand-500);
+    border: 3px solid var(--card);
+    box-shadow: 0 0 0 2px var(--brand-500);
+  }
+  .theme-hue:active::-webkit-slider-thumb {
+    transform: scale(1.25);
+  }
+  .theme-hue:focus-visible {
+    outline: 2px solid var(--brand-amber);
+    outline-offset: 6px;
+  }
+
+  .theme-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--pf-ink);
+    border: 1px solid color-mix(in oklch, var(--pf-ink) 14%, transparent);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.25s var(--ease-spring);
+  }
+  .theme-chip:hover {
+    transform: translateY(-2px);
+    background: color-mix(in oklch, var(--pf-ink) 7%, transparent);
+  }
+  .theme-chip[aria-pressed="true"] {
+    border-color: var(--brand-amber);
+    background: color-mix(in oklch, var(--brand-amber) 12%, transparent);
+  }
+  .theme-chip:focus-visible {
+    outline: 2px solid var(--brand-amber);
+    outline-offset: 3px;
+  }
+
+  /* ---- Reduced motion for all of the above ------------------------------ */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pulse::after,
+    .partner-dash rect {
+      animation: none;
+    }
+    .skill-marquee { overflow-x: auto; }
+    .skill-marquee-track { animation: none; }
+    .skill-marquee-dup { display: none; }
+    .partner-sheen,
+    .hero-play,
+    .hero-icon-link,
+    .promo-x,
+    .theme-chip,
+    .theme-hue::-webkit-slider-thumb {
+      transition-duration: 0.01ms !important;
+    }
+    html.theme-animating {
+      transition: none;
+    }
+  }
+}
+
+/* ==========================================================================
+   9. SURFACES  (section rhythm: put data-surface on a <section>)
+   ink   : immersive navy bookend (always dark): hero, footer
+   paper : airy reading canvas
+   wash  : brand-tinted band that separates content
+   sun   : warm, human sections; follows the accent hue
+   brand : saturated colour band (always saturated): the main CTA
+   ========================================================================== */
+[data-surface] {
+  --sheet: clamp(1.5rem, 4vw, 3rem);
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+  color: var(--pf-muted);
+}
+[data-surface]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Stacked-sheet edge: each section slides over the previous one */
+[data-surface][data-sheet] {
+  margin-top: calc(var(--sheet) * -1);
+  border-start-start-radius: var(--sheet);
+  border-start-end-radius: var(--sheet);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+
+/* ---- PAPER ---------------------------------------------------------------- */
+[data-surface="paper"] {
+  /* Amber text fails contrast on white, so the accent becomes brand blue here */
+  --pf-accent: var(--brand-600);
+  --pf-accent-ink: oklch(1 0 0);
+  --pf-shadow:
+    0 1px 2px color-mix(in oklch, var(--brand-navy) 8%, transparent),
+    0 18px 36px -18px color-mix(in oklch, var(--brand-navy) 24%, transparent);
+}
+[data-surface="paper"]::before {
+  background: radial-gradient(60% 40% at 50% 0%, color-mix(in oklch, var(--brand-500) 9%, transparent), transparent 70%);
+}
+.dark [data-surface="paper"] {
+  --pf-accent: var(--brand-amber);
+  --pf-accent-ink: var(--background);
+  --pf-shadow: none;
+}
+
+/* ---- WASH ----------------------------------------------------------------- */
+[data-surface="wash"] {
+  --background: oklch(0.967 0.012 var(--t-blue-h));
+  --secondary: oklch(0.945 0.016 var(--t-blue-h));
+  --border: oklch(0.9 0.015 var(--t-blue-h));
+  --card: oklch(1 0 0);
+  --pf-accent: var(--brand-600);
+  --pf-accent-ink: oklch(1 0 0);
+  --pf-shadow:
+    0 1px 2px color-mix(in oklch, var(--brand-navy) 8%, transparent),
+    0 18px 36px -18px color-mix(in oklch, var(--brand-navy) 22%, transparent);
+}
+[data-surface="wash"]::before {
+  background-image: radial-gradient(color-mix(in oklch, var(--brand-500) 16%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, black, transparent 80%);
+  -webkit-mask-image: linear-gradient(180deg, black, transparent 80%);
+}
+.dark [data-surface="wash"] {
+  /* Dark-mode depth = lighter, not just darker */
+  --background: oklch(0.235 0.06 var(--t-surface-h));
+  --card: oklch(0.29 0.06 var(--t-surface-h));
+  --secondary: oklch(0.33 0.06 var(--t-surface-h));
+  --border: oklch(1 0 0 / 12%);
+  --pf-accent: var(--brand-amber);
+  --pf-accent-ink: var(--background);
+  --pf-shadow: none;
+}
+
+/* ---- SUN (warm) ----------------------------------------------------------- */
+[data-surface="sun"] {
+  --background: oklch(0.972 0.032 var(--t-accent-h));
+  --card: oklch(1 0 0);
+  --secondary: oklch(0.95 0.045 var(--t-accent-h));
+  --border: oklch(0.9 0.05 var(--t-accent-h));
+  --pf-accent: var(--brand-600);
+  --pf-accent-ink: oklch(1 0 0);
+  --pf-shadow:
+    0 1px 2px color-mix(in oklch, var(--brand-navy) 8%, transparent),
+    0 18px 36px -18px color-mix(in oklch, var(--brand-amber) 55%, transparent);
+}
+[data-surface="sun"]::before {
+  background:
+    radial-gradient(60% 80% at 100% 0%, color-mix(in oklch, var(--brand-amber) 32%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 0% 100%, color-mix(in oklch, var(--brand-amber) 16%, transparent), transparent 70%);
+}
+.dark [data-surface="sun"] {
+  --background: oklch(0.21 0.038 var(--t-accent-h));
+  --card: oklch(0.265 0.04 var(--t-accent-h));
+  --secondary: oklch(0.3 0.042 var(--t-accent-h));
+  --border: oklch(1 0 0 / 12%);
+  --pf-accent: var(--brand-amber);
+  --pf-accent-ink: var(--background);
+  --pf-shadow: none;
+}
+
+/* ---- INK (always dark; the Section component also adds .dark) -------------- */
+[data-surface="ink"] {
+  --background: oklch(0.145 0.05 var(--t-surface-h));
+  --card: oklch(0.2 0.05 var(--t-surface-h));
+  --secondary: oklch(0.25 0.05 var(--t-surface-h));
+  --pf-shadow: none;
+}
+[data-surface="ink"]::before {
+  background:
+    radial-gradient(50% 60% at 15% 0%, color-mix(in oklch, var(--brand-500) 22%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 90% 30%, color-mix(in oklch, var(--brand-700) 30%, transparent), transparent 70%);
+}
+
+/* ---- BRAND (saturated band) ----------------------------------------------- */
+[data-surface="brand"] {
+  --band: oklch(0.4 0.19 var(--t-blue-h));
+  --background: var(--band);
+  --foreground: oklch(0.99 0.004 var(--t-blue-h));
+  --card: color-mix(in oklch, white 10%, var(--band));
+  --card-foreground: var(--foreground);
+  --secondary: color-mix(in oklch, white 16%, var(--band));
+  --muted-foreground: oklch(0.9 0.04 var(--t-blue-h));
+  --border: oklch(1 0 0 / 22%);
+  --primary: oklch(0.98 0.005 var(--t-blue-h));
+  --primary-foreground: var(--brand-800);
+  --ring: oklch(1 0 0);
+  --pf-accent: var(--brand-amber);
+  --pf-accent-ink: var(--brand-950);
+  --pf-shadow: none;
+  background: linear-gradient(135deg, oklch(0.36 0.18 var(--t-blue-h)), oklch(0.44 0.2 var(--t-brand-h)));
+}
+[data-surface="brand"]::before {
+  background:
+    radial-gradient(50% 70% at 85% 10%, color-mix(in oklch, var(--brand-amber) 28%, transparent), transparent 70%),
+    radial-gradient(45% 60% at 8% 100%, color-mix(in oklch, var(--brand-indigo) 55%, transparent), transparent 70%),
+    linear-gradient(to right, oklch(1 0 0 / 7%) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(to bottom, oklch(1 0 0 / 7%) 1px, transparent 1px) 0 0 / 56px 56px;
+}
+
+/* ---- SURFACE-LIGHT (light card that stays light inside a dark section) ---- */
+.surface-light {
+  --background: var(--brand-alabaster);
+  --foreground: oklch(0.18 0.04 var(--t-blue-h));
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --secondary: oklch(0.96 0.014 var(--t-blue-h));
+  --muted-foreground: oklch(0.48 0.035 var(--t-blue-h));
+  --border: oklch(0.9 0.02 var(--t-blue-h));
+  --primary: var(--brand-600);
+  --primary-foreground: oklch(1 0 0);
+  --ring: var(--brand-500);
+  --pf-accent: var(--brand-600);
+  --pf-accent-ink: oklch(1 0 0);
+  --pf-shadow:
+    0 1px 2px color-mix(in oklch, var(--brand-navy) 8%, transparent),
+    0 18px 36px -18px color-mix(in oklch, var(--brand-navy) 24%, transparent);
+  color: var(--foreground);
+}
+
+/* ==========================================================================
+   10. APPEARANCE SYSTEM HOOKS  (lib/appearance.ts sets data-motion on <html>)
+   "Reduce motion" in the Appearance menu behaves like the OS setting.
+   ========================================================================== */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Theme-switch cross-fade (document.startViewTransition in use-appearance) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+:root[data-motion="reduced"]::view-transition-group(*),
+:root[data-motion="reduced"]::view-transition-old(*),
+:root[data-motion="reduced"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* ==========================================================================
+   11. TOASTS  (components/feedback/PfToast.tsx)
+   Sonner owns stacking/swipe/timers; these rules only animate our content.
+   ========================================================================== */
+@keyframes pf-draw      { to { stroke-dashoffset: 0; } }
+@keyframes pf-toast-bar { to { transform: scaleX(0); } }
+
+/* Success tick draws itself (pathLength=1 → dasharray 1 works for any path) */
+.pf-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pf-draw 0.45s var(--ease-out-expo) 0.08s forwards;
+}
+.pf-draw--late { animation-delay: 0.3s; }
+
+/* Timer hairline: same duration as the toast, so it ends when the toast does */
+.pf-toast-bar {
+  transform-origin: left center;
+  animation: pf-toast-bar var(--pf-toast-ms, 4000ms) linear forwards;
+}
+/* Sonner pauses its timer while the stack is hovered/expanded: mirror that */
+[data-sonner-toaster]:hover .pf-toast-bar,
+[data-sonner-toast][data-expanded="true"] .pf-toast-bar,
+.pf-toast[data-paused] .pf-toast-bar {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-toast-bar { display: none; }
+  .pf-draw { animation: none; stroke-dashoffset: 0; }
+}
+:root[data-motion="reduced"] .pf-toast-bar { display: none; }
+:root[data-motion="reduced"] .pf-draw { animation: none; stroke-dashoffset: 0; }
+
+/* ==========================================================================
+   12. FEATURES SHOWCASE  (components/sections/Features.tsx)
+   Auto-play timer: onAnimationEnd advances the tab. Never run this under
+   data-motion="reduced" (durations collapse to ~0ms); the component skips it.
+   ========================================================================== */
+@keyframes feat-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.feat-timer {
+  transform-origin: left center;
+  animation: feat-timer var(--feat-ms, 7000ms) linear forwards;
+}
+
+/* ==========================================================================
+   13. AUTH SHELL  (components/auth/AuthShell.tsx + app/(auth)/template.tsx)
+   Image panel: a diagonal "blade" wipes in from the LEFT while the photo
+   settles (Ken Burns). Form column: children slide in from the RIGHT, staggered.
+   Opposite directions meet at the diagonal. Under reduced motion the global
+   rules collapse every duration, so the final state shows immediately.
+   ========================================================================== */
+.auth-shell {
+  --auth-split: 52%;
+  --auth-slant: clamp(2.5rem, 6vw, 6.5rem);
+}
+
+@keyframes auth-blade {
+  from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+  to   { clip-path: polygon(0 0, 100% 0, calc(100% - var(--auth-slant)) 100%, 0 100%); }
+}
+@keyframes auth-kenburns {
+  from { transform: scale(1.18) translateX(-2.5%); }
+  to   { transform: scale(1) translateX(0); }
+}
+@keyframes auth-in-right {
+  from { opacity: 0; transform: translateX(56px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes auth-banner {
+  from { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.75rem), 0 100%); }
+}
+
+.auth-media {
+  width: calc(var(--auth-split) + var(--auth-slant));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--auth-slant)) 100%, 0 100%);
+  animation: auth-blade 1.1s var(--ease-out-expo) both;
+}
+.auth-kenburns { animation: auth-kenburns 2.4s var(--ease-out-expo) both; }
+.auth-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pf-draw 1.1s var(--ease-out-expo) 0.55s forwards;
+}
+.auth-banner {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.75rem), 0 100%);
+  animation: auth-banner 0.8s var(--ease-out-expo) both;
+}
+
+/* Staggered entrance for every direct child of the form column */
+.auth-in > * { animation: auth-in-right 0.8s var(--ease-out-expo) both; }
+.auth-in > :nth-child(1) { animation-delay: 0.14s; }
+.auth-in > :nth-child(2) { animation-delay: 0.2s; }
+.auth-in > :nth-child(3) { animation-delay: 0.26s; }
+.auth-in > :nth-child(4) { animation-delay: 0.32s; }
+.auth-in > :nth-child(5) { animation-delay: 0.38s; }
+.auth-in > :nth-child(6) { animation-delay: 0.44s; }
+.auth-in > :nth-child(7) { animation-delay: 0.5s; }
+.auth-in > :nth-child(8) { animation-delay: 0.56s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-media, .auth-banner, .auth-kenburns, .auth-in > * { animation: none; }
+  .auth-line { animation: none; stroke-dashoffset: 0; }
+}
+:root[data-motion="reduced"] .auth-media,
+:root[data-motion="reduced"] .auth-banner,
+:root[data-motion="reduced"] .auth-kenburns,
+:root[data-motion="reduced"] .auth-in > * { animation: none; }
+:root[data-motion="reduced"] .auth-line { animation: none; stroke-dashoffset: 0; }
