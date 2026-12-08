@@ -260,6 +260,13 @@
     useMotionValueEvent(scrollY, "change", (y) =>
       setScrolled((s) => (s ? y > 4 : y > 16)),
     );
+    useEffect(() => {
+      if (window.scrollY > 16) {
+        // Restore the compact header when a page is loaded at a scrolled position.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setScrolled(true);
+      }
+    }, []);
 
     const smooth = useSpring(scrollYProgress, {
       stiffness: 140,
