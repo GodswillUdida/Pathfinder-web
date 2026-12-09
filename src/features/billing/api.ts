@@ -4,6 +4,8 @@ import type {
   CreateOrderResponse,
   OrderDetailApiResponse,
   OrderDetailResponse,
+  OrderListResponse,
+  OrderListItemResponse,
 } from "@/types/api";
 import type { PaymentStatus } from "@/types/domain";
 import { apiClient } from "@/lib/api/client";
@@ -12,6 +14,11 @@ import { apiClient } from "@/lib/api/client";
 export type CreateOrderItem = CreateOrderItemRequest;
 export type OrderStatus = PaymentStatus;
 export type OrderSummary = OrderDetailResponse;
+
+export interface ListMyOrdersParams {
+  limit?: number;
+  offset?: number;
+}
 
 export interface InitializePaymentResult {
   requiresPayment: boolean;
@@ -27,6 +34,17 @@ export interface VerifyPaymentResult {
 }
 
 export const billingApi = {
+  listMine(params: ListMyOrdersParams = {}): Promise<OrderListResponse> {
+    const query = new URLSearchParams({
+      limit: String(params.limit ?? 20),
+      offset: String(params.offset ?? 0),
+    });
+
+    return apiClient.get<OrderListItemResponse[]>(
+      "/orders?" + query.toString(),
+    ) as Promise<OrderListResponse>;
+  },
+
   createOrder(
     items: CreateOrderItem[],
     idempotencyKey: string,
