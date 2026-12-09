@@ -8,9 +8,9 @@ export interface AuthTokens {
   accessToken: string;
 }
   
+/** POST /auth/login returns the session user; tokens are set as HttpOnly cookies. */
 export interface LoginResponse {
   success: boolean;
-  accessToken: string;
   user: User;
 }
 
