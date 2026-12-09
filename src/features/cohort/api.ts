@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import type { CohortDiscoveryResponse } from "@/types/catalog";
+import type { CohortDiscoveryResponse, CohortOfferPublicDetail } from "@/types/catalog";
 import type { LearningMode } from "@/types/domain";
 
 export interface DiscoverCohortsParams {
@@ -10,6 +10,10 @@ export interface DiscoverCohortsParams {
 }
 
 export const cohortApi = {
+  getOffer(offerId: string) {
+    return apiClient.get<CohortOfferPublicDetail>("/cohorts/offers/" + encodeURIComponent(offerId));
+  },
+
   discover(params: DiscoverCohortsParams = {}): Promise<CohortDiscoveryResponse> {
     const query = new URLSearchParams({
       page: String(params.page ?? 1),

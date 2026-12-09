@@ -132,3 +132,25 @@ export interface CohortDiscoveryResponse {
   data: CohortDiscoveryItem[];
   meta: { total: number; page: number; limit: number; pages: number; hasMore: boolean };
 }
+
+
+export interface CohortOfferPublicDetail {
+  id: string;
+  name: string;
+  price: string;
+  currency: string;
+  includesCourseAccess: boolean;
+  bonusDays: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  isActive: boolean;
+  cohort: {
+    id: string;
+    name: string;
+    status: import("./domain").CohortStatus;
+    learningMode: import("./domain").LearningMode;
+    centre: string | null;
+    startsAt: string | null;
+    endsAt: string | null;
+  };
+}
