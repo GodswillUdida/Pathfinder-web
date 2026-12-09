@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, GraduationCap, MapPin, MonitorPlay, Users } from "lucide-react";
@@ -94,7 +94,7 @@ function dateLabel(value: string | null) {
   return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value));
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
       <Label className="text-sm font-medium">{label}</Label>
@@ -106,7 +106,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 export function ApplyForm() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, hydrated: authHydrated } = useAuth();
   const [values, setValues] = useState<FormValues>(initialValues);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -254,6 +254,10 @@ export function ApplyForm() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!authHydrated) {
+    return <section className="page-container section-y"><div className="mx-auto h-[34rem] max-w-6xl animate-pulse rounded-xl bg-secondary" /></section>;
   }
 
   if (submitted) {

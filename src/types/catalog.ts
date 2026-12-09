@@ -106,6 +106,12 @@ export type CourseListItem = CourseCatalogItem;
 export type CourseDetailResponse = CoursePublicDetail;
 
 
+export interface CohortDiscoveryOffer extends Omit<CohortOfferCatalogItem, "cohort"> {
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CohortDiscoveryItem {
   id: string;
   name: string;
@@ -117,7 +123,7 @@ export interface CohortDiscoveryItem {
   startsAt: string | null;
   endsAt: string | null;
   capacity: number | null;
-  offers: CohortOfferCatalogItem[];
+  offers: CohortDiscoveryOffer[];
   courses: Array<{ courseId: string; title: string; slug: string }>;
 }
 
