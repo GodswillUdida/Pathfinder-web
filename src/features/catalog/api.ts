@@ -1,18 +1,6 @@
-import type { ApiResponse } from "@/types";
 import type { ProgramCatalogItem, ProgramPublicDetail } from "@/types/catalog";
+import type { ProgramBySlugResponse, ProgramListResponse } from "@/types/api";
 import { apiClient } from "@/lib/api/client";
-
-export interface ProgramListMeta {
-  total: number;
-  limit: number;
-  offset: number;
-  pages: number;
-  hasMore: boolean;
-}
-
-export type ProgramListResponse = ApiResponse<ProgramCatalogItem[]> & {
-  meta: ProgramListMeta;
-};
 
 export interface ListProgramsParams {
   page?: number;
@@ -30,12 +18,15 @@ export const programApi = {
       offset: String(offset),
     });
     if (params.search?.trim()) query.set("q", params.search.trim());
-    return apiClient.get("/programs?" + query.toString()) as Promise<ProgramListResponse>;
+
+    return apiClient.get<ProgramCatalogItem[]>(
+      "/programs?" + query.toString(),
+    ) as Promise<ProgramListResponse>;
   },
 
-  getBySlug(slug: string): Promise<ApiResponse<ProgramPublicDetail>> {
+  getBySlug(slug: string): Promise<ProgramBySlugResponse> {
     return apiClient.get<ProgramPublicDetail>(
       "/programs/by-slug/" + encodeURIComponent(slug),
-    );
+    ) as Promise<ProgramBySlugResponse>;
   },
 } as const;
