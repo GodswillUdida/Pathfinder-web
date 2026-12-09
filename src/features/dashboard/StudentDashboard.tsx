@@ -10,7 +10,7 @@ import { enrollmentApi, type EnrollmentListItem } from "@/features/learning/enro
 import { ActionTile, Panel, PageHeader, ProgressRing, Reveal, Stat } from "./parts";
 
 // Flip to `/learn/${slug}` once the course player route ships.
-const courseHref = (slug: string) => `/courses/${slug}`;
+const courseHref = (slug: string) => `/dashboard/explore/${slug}`;
 
 function greeting() {
   const h = new Date().getHours();
@@ -111,7 +111,7 @@ export function StudentDashboard() {
                 <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
                   {done.length ? "Find your next certification route." : "Courses you buy or are assigned appear here once access is active."}
                 </p>
-                <Link href="/courses" className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Browse courses <ArrowRight className="size-4" /></Link>
+                <Link href="/dashboard/explore" className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Browse courses <ArrowRight className="size-4" /></Link>
               </div>
             </Panel>
           )}
@@ -152,7 +152,7 @@ export function StudentDashboard() {
         <ActionTile href="/my-learning" label="My learning" hint="All courses" icon={BookOpen} />
         <ActionTile href="/certificates" label="Certificates" hint="Earned awards" icon={Award} ready={false} />
         <ActionTile href="/orders" label="Orders" hint="Receipts & status" icon={Receipt} ready={false} />
-        <ActionTile href="/dashboard/explore" label="Explore" hint="Find a course" icon={Compass} ready={false} />
+        <ActionTile href="/dashboard/explore" label="Explore" hint="Find a course" icon={Compass} />
       </Reveal>
     </div>
   );
