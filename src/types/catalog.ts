@@ -94,3 +94,16 @@ export interface CohortOfferCatalogItem {
   isActive: boolean;
   cohort: { id: string; name: string; slug: string };
 }
+
+
+/** Public GET /programs list projection (PROGRAM_SUMMARY_SELECT). */
+export type ProgramSummary = ProgramCatalogItem;
+
+/** Public GET /programs/:id and /programs/by-slug/:slug projection. */
+export type ProgramDetailResponse = ProgramPublicDetail;
+
+/** Course GET list projection from COURSE_LIST_SELECT. */
+export type CourseListItem = CourseCatalogItem;
+
+/** Course GET detail projection from COURSE_DETAIL_SELECT. */
+export type CourseDetailResponse = CoursePublicDetail;
