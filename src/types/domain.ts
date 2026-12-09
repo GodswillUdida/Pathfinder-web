@@ -95,7 +95,6 @@ export interface SessionUser {
   role: Role;
   emailVerified: boolean;
   profileImage: string | null;
-  phone?: string | null;
   studentProfile?: { status: StudentStatus | "PENDING" | "REJECTED" } | null;
 }
 
@@ -367,7 +366,7 @@ export interface EnrollmentWithCourse extends EnrollmentWithAccess {
 }
 
 export interface EnrollmentWithProgress extends EnrollmentWithCourse {
-  certificate: Certificate | null;
+  certificate: Certificate[];
   progressRecords: Progress[];
 }
 
