@@ -1,12 +1,7 @@
-export type User = {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
-  phone?: string;
-  role: string | "student" | "admin" | "instructor" | "superadmin";
-  emailVerified?: boolean;
-};
+import type { Role, SessionUser } from "./domain";
+
+/** @deprecated Use SessionUser. Kept for existing UI imports. */
+export type User = SessionUser & { avatar?: string };
 
 export interface AuthTokens {
   accessToken: string;
@@ -44,3 +39,6 @@ export interface ApiError {
 
 // Canonical backend-aligned domain models and enums.
 export type * from "./domain";
+
+export type * from "./api";
+export type * from "./intake";
