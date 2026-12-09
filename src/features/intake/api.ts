@@ -3,6 +3,7 @@ import { apiClient } from "@/lib/api/client";
 import type {
   ApplicantListResponse,
   ApplicantResponse,
+  ApplicantStatusUpdateResponse,
   CreateApplicantRequest,
   ListApplicantsParams,
   PendingApplicantVerification,
@@ -80,8 +81,8 @@ export const intakeApi = {
   updateApplicantStatus(
     id: string,
     data: UpdateApplicantStatusRequest,
-  ): Promise<ApiResponse<ApplicantResponse>> {
-    return apiClient.patch<ApplicantResponse>(
+  ): Promise<ApiResponse<ApplicantStatusUpdateResponse>> {
+    return apiClient.patch<ApplicantStatusUpdateResponse>(
       `/intake/${encodeURIComponent(id)}/status`,
       { ...data },
     );
