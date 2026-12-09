@@ -1,5 +1,5 @@
 // Public catalogue payloads mirror backend select shapes; keep these narrower than admin models.
-import type { Course } from "./domain";
+import type { Course, CoursePricing } from "./domain";
 
 export interface CourseCatalogProgramRef {
   position: number;
