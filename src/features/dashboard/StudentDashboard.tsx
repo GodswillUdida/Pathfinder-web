@@ -129,6 +129,7 @@ function contextualDescription(
 
 export function StudentDashboard() {
   const { user, hydrated } = useAuth();
+
   const q = useQuery({
     queryKey: ["learner", "dashboard", user?.id],
     queryFn: () => enrollmentApi.listMine({ limit: 50, offset: 0 }),

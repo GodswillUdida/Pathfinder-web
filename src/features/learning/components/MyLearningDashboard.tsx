@@ -7,8 +7,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Clock3, GraduationCap, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
-import type { EnrollmentListItem } from "@/features/learning/enrollment-api";
 import { useAuth } from "@/context/AuthContext";
+import { EnrollmentListItem } from "@/types";
 
 const PAGE_SIZE = 20;
 type LearningFilter = "all" | "in-progress" | "completed";
@@ -65,7 +65,10 @@ export function MyLearningDashboard() {
     queryKey: ["learner", "enrollments", user?.id],
     queryFn: ({ pageParam }) => enrollmentApi.listMine({ limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage) => lastPage.meta.hasMore ? lastPage.meta.offset + lastPage.meta.limit : undefined,
+    getNextPageParam: (lastPage) => {
+      const meta = lastPage.meta;
+      return meta?.hasMore ? meta.offset + meta.limit : undefined;
+    },
     enabled: hydrated && isAuthenticated,
     staleTime: 30_000,
   });
@@ -81,7 +84,7 @@ export function MyLearningDashboard() {
   if (query.isError) return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t load your courses.</h1><p className="mt-3 text-sm text-muted-foreground">Check your connection and try again.</p><Button className="mt-6" onClick={() => void query.refetch()}><RefreshCw className="size-4" /> Try again</Button></div>;
 
   const enrollments = query.data.pages.flatMap((page) => page.data ?? []);
-  const total = query.data.pages[0]?.meta.total ?? enrollments.length;
+  const total = query.data.pages[0]?.meta?.total ?? enrollments.length;
   const filteredEnrollments = enrollments.filter((enrollment) => {
     if (filter === "completed") return Boolean(enrollment.completedAt);
     if (filter === "in-progress") return enrollment.hasAccess && !enrollment.completedAt && enrollment.progressPercentage > 0;

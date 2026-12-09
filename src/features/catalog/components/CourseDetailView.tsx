@@ -22,7 +22,7 @@ function formatPrice(price: string, currency: string): string {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(price));
 }
 
-function CourseUnavailable() {
+function CourseUnavailable({ basePath }: { basePath: string }) {
   return (
     <div className="mx-auto max-w-xl py-20 text-center">
       <p className="pf-eyebrow">Course unavailable</p>
@@ -52,12 +52,12 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
   }
   if (query.isError) {
     const error = query.error as { status?: number; message?: string };
-    if (error.status === 404 || error.message?.toLowerCase().includes("not found")) return <CourseUnavailable />;
+    if (error.status === 404 || error.message?.toLowerCase().includes("not found")) return <CourseUnavailable basePath={basePath} />;
     return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t load this course.</h1><p className="mt-3 text-sm text-muted-foreground">Check your connection and try again.</p><Button className="mt-6" onClick={() => void query.refetch()}>Try again</Button></div>;
   }
 
   const course = query.data?.data as CoursePublicDetail | undefined;
-  if (!course || course.status !== "PUBLISHED") return <CourseUnavailable />;
+  if (!course || course.status !== "PUBLISHED") return <CourseUnavailable basePath={basePath} />;
   const publishedCourse = course;
 
   const activePricings = course.pricings.filter((pricing) => pricing.isActive);

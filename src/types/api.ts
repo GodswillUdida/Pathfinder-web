@@ -43,11 +43,12 @@ export interface PagePaginationMeta {
   pages: number;
 }
 
-export interface OffsetPaginatedResponse<T>
-  extends ApiSuccessResponse<T[], OffsetPaginationMeta> {}
+export type OffsetPaginatedResponse<T> = ApiSuccessResponse<T[], OffsetPaginationMeta>;
 
-export interface NestedPagePaginatedResponse<T>
-  extends ApiSuccessResponse<T[], { pagination: PagePaginationMeta }> {}
+export type NestedPagePaginatedResponse<T> = ApiSuccessResponse<
+  T[],
+  { pagination: PagePaginationMeta }
+>;
 
 export type MyEnrollmentListItem = EnrollmentListItem;
 export type MyEnrollmentsResponse = OffsetPaginatedResponse<MyEnrollmentListItem>;

@@ -4,15 +4,33 @@
 // Colours come only from globals.css tokens (sidebar-*, brand-*, border, ring).
 
 import {
-  useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowLeftRight, Check, ChevronsUpDown, LogOut, Menu, PanelLeftClose,
-  PanelLeftOpen, Search, ShieldCheck, X,
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronsUpDown,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -20,8 +38,12 @@ import { AppearanceMenu } from "@/components/theme/AppearanceMenu";
 import { CommandMenu, useIsMac } from "@/components/search/CommandMenu";
 import type { Role } from "@/types/domain";
 import {
-  ROLE_LABEL, WORKSPACE_HOME, WORKSPACE_META,
-  hasAdminPrivileges, rememberWorkspace, workspacesFor, type Workspace,
+  WORKSPACE_HOME,
+  WORKSPACE_META,
+  hasAdminPrivileges,
+  rememberWorkspace,
+  workspacesFor,
+  type Workspace,
 } from "@/lib/roles";
 import { isActive, navFor, type NavItem } from "./nav";
 
@@ -36,10 +58,21 @@ export interface ShellUser {
 /* ------------------------------ small helpers ------------------------------ */
 
 function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "P";
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "P"
+  );
 }
 
-function useDismiss(ref: React.RefObject<HTMLElement | null>, open: boolean, close: () => void) {
+function useDismiss(
+  ref: React.RefObject<HTMLElement | null>,
+  open: boolean,
+  close: () => void,
+) {
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: PointerEvent) => {
@@ -60,16 +93,27 @@ function useDismiss(ref: React.RefObject<HTMLElement | null>, open: boolean, clo
 const COLLAPSE_KEY = "pf:sidebar-collapsed";
 const subscribers = new Set<() => void>();
 const readCollapsed = () => {
-  try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; }
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
 };
 function useCollapsed() {
   const collapsed = useSyncExternalStore(
-    (cb) => { subscribers.add(cb); return () => subscribers.delete(cb); },
+    (cb) => {
+      subscribers.add(cb);
+      return () => subscribers.delete(cb);
+    },
     readCollapsed,
     () => false,
   );
   const toggle = useCallback(() => {
-    try { localStorage.setItem(COLLAPSE_KEY, readCollapsed() ? "0" : "1"); } catch { /* private mode */ }
+    try {
+      localStorage.setItem(COLLAPSE_KEY, readCollapsed() ? "0" : "1");
+    } catch {
+      /* private mode */
+    }
     subscribers.forEach((cb) => cb());
   }, []);
   return [collapsed, toggle] as const;
@@ -77,14 +121,27 @@ function useCollapsed() {
 
 /* --------------------------------- logo ----------------------------------- */
 
-function Brand({ collapsed, workspace }: { collapsed: boolean; workspace: Workspace }) {
+function Brand({
+  collapsed,
+  workspace,
+}: {
+  collapsed: boolean;
+  workspace: Workspace;
+}) {
   return (
     <Link
       href={WORKSPACE_HOME[workspace]}
       aria-label="Pathfinder home"
       className="flex h-10 items-center gap-2.5 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
     >
-      <Image src="/AP-Logo-5-1.svg" alt="" width={32} height={32} className="size-8 shrink-0" priority />
+      <Image
+        src="/AP-Logo-5-1.svg"
+        alt=""
+        width={32}
+        height={32}
+        className="size-8 shrink-0"
+        priority
+      />
       {!collapsed && (
         <span className="font-display text-[0.95rem] font-semibold tracking-tight text-sidebar-foreground">
           Pathfinder
@@ -97,8 +154,14 @@ function Brand({ collapsed, workspace }: { collapsed: boolean; workspace: Worksp
 /* ---------------------------- workspace switcher --------------------------- */
 
 function WorkspaceSwitcher({
-  role, workspace, collapsed,
-}: { role: Role; workspace: Workspace; collapsed: boolean }) {
+  role,
+  workspace,
+  collapsed,
+}: {
+  role: Role;
+  workspace: Workspace;
+  collapsed: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -123,15 +186,25 @@ function WorkspaceSwitcher({
       </span>
       {!collapsed && (
         <span className="min-w-0 flex-1 text-left">
-          <span className="block truncate text-sm font-semibold text-sidebar-foreground">{meta.label}</span>
-          <span className="block truncate text-xs text-sidebar-foreground/60">{meta.blurb}</span>
+          <span className="block truncate text-sm font-semibold text-sidebar-foreground">
+            {meta.label}
+          </span>
+          <span className="block truncate text-xs text-sidebar-foreground/60">
+            {meta.blurb}
+          </span>
         </span>
       )}
-      {!collapsed && switchable && <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground/50" aria-hidden />}
+      {!collapsed && switchable && (
+        <ChevronsUpDown
+          className="size-4 shrink-0 text-sidebar-foreground/50"
+          aria-hidden
+        />
+      )}
     </>
   );
 
-  const shell = "flex w-full items-center gap-2.5 rounded-xl border border-sidebar-border bg-sidebar p-2 outline-none";
+  const shell =
+    "flex w-full items-center gap-2.5 rounded-xl border border-sidebar-border bg-sidebar p-2 outline-none";
 
   if (!switchable) return <div className={shell}>{face}</div>;
 
@@ -143,7 +216,10 @@ function WorkspaceSwitcher({
         aria-expanded={open}
         aria-label={`Workspace: ${meta.label}. Switch workspace`}
         onClick={() => setOpen((v) => !v)}
-        className={cn(shell, "transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring")}
+        className={cn(
+          shell,
+          "transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        )}
       >
         {face}
       </button>
@@ -169,10 +245,16 @@ function WorkspaceSwitcher({
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{WORKSPACE_META[ws].label}</span>
-                  <span className="block text-xs text-muted-foreground">{WORKSPACE_META[ws].blurb}</span>
+                  <span className="block text-sm font-medium">
+                    {WORKSPACE_META[ws].label}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {WORKSPACE_META[ws].blurb}
+                  </span>
                 </span>
-                {ws === workspace && <Check className="size-4 text-primary" aria-hidden />}
+                {ws === workspace && (
+                  <Check className="size-4 text-primary" aria-hidden />
+                )}
               </button>
             ))}
             {hasAdminPrivileges(role) && (
@@ -191,8 +273,18 @@ function WorkspaceSwitcher({
 /* ------------------------------- nav link --------------------------------- */
 
 function NavLink({
-  item, active, collapsed, onNavigate, layoutKey,
-}: { item: NavItem; active: boolean; collapsed: boolean; onNavigate?: () => void; layoutKey: string }) {
+  item,
+  active,
+  collapsed,
+  onNavigate,
+  layoutKey,
+}: {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  layoutKey: string;
+}) {
   const reduce = useReducedMotion();
   const Icon = item.icon;
   const base =
@@ -205,12 +297,29 @@ function NavLink({
           layoutId={layoutKey}
           aria-hidden
           className="absolute inset-0 rounded-lg bg-sidebar-accent"
-          transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 38 }}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 480, damping: 38 }
+          }
         />
       )}
-      {active && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-sidebar-primary" />}
-      <Icon className={cn("relative size-[1.15rem] shrink-0", active && "text-sidebar-primary")} aria-hidden />
-      {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
+      {active && (
+        <span
+          aria-hidden
+          className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-sidebar-primary"
+        />
+      )}
+      <Icon
+        className={cn(
+          "relative size-[1.15rem] shrink-0",
+          active && "text-sidebar-primary",
+        )}
+        aria-hidden
+      />
+      {!collapsed && (
+        <span className="relative flex-1 truncate">{item.label}</span>
+      )}
       {!collapsed && !item.ready && (
         <span className="relative rounded-full border border-sidebar-border px-1.5 py-px text-[0.62rem] font-semibold uppercase tracking-wide text-sidebar-foreground/55">
           Soon
@@ -251,7 +360,13 @@ function NavLink({
 
 /* ------------------------------- user card -------------------------------- */
 
-function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) {
+function UserCard({
+  user,
+  collapsed,
+}: {
+  user: ShellUser;
+  collapsed: boolean;
+}) {
   const { logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -272,22 +387,44 @@ function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        aria-label={collapsed ? `Open account menu for ${user.name}` : undefined}
+        aria-label={
+          collapsed ? `Open account menu for ${user.name}` : undefined
+        }
         className={cn(
           "flex w-full items-center gap-2.5 rounded-xl border border-sidebar-border bg-sidebar p-2.5 text-left outline-none transition-colors hover:border-sidebar-ring/50 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
           collapsed && "justify-center px-2",
         )}
       >
         <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
-          {user.avatar ? <Image src={user.avatar} alt="" fill sizes="36px" unoptimized className="object-cover" /> : initials(user.name)}
+          {user.avatar ? (
+            <Image
+              src={user.avatar}
+              alt=""
+              fill
+              sizes="36px"
+              unoptimized
+              className="object-cover"
+            />
+          ) : (
+            initials(user.name)
+          )}
         </span>
         {!collapsed && (
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-sidebar-foreground">{user.name}</span>
-            <span className="block truncate text-xs text-sidebar-foreground/60">{user.email}</span>
+            <span className="block truncate text-sm font-semibold text-sidebar-foreground">
+              {user.name}
+            </span>
+            <span className="block truncate text-xs text-sidebar-foreground/60">
+              {user.email}
+            </span>
           </span>
         )}
-        {!collapsed && <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground/45" aria-hidden />}
+        {!collapsed && (
+          <ChevronsUpDown
+            className="size-4 shrink-0 text-sidebar-foreground/45"
+            aria-hidden
+          />
+        )}
       </button>
       <AnimatePresence>
         {open && (
@@ -301,7 +438,9 @@ function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) 
           >
             <div className="px-2.5 py-2">
               <p className="truncate text-sm font-semibold">{user.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </p>
             </div>
             <button
               role="menuitem"
@@ -320,8 +459,16 @@ function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) 
 /* -------------------------------- sidebar --------------------------------- */
 
 function SidebarBody({
-  user, workspace, collapsed, onNavigate,
-}: { user: ShellUser; workspace: Workspace; collapsed: boolean; onNavigate?: () => void }) {
+  user,
+  workspace,
+  collapsed,
+  onNavigate,
+}: {
+  user: ShellUser;
+  workspace: Workspace;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const groups = navFor(workspace, user.role);
   const layoutKey = `nav-active-${onNavigate ? "m" : "d"}`;
@@ -329,9 +476,16 @@ function SidebarBody({
   return (
     <div className="flex h-full flex-col gap-4 p-3">
       <Brand collapsed={collapsed} workspace={workspace} />
-      <WorkspaceSwitcher role={user.role} workspace={workspace} collapsed={collapsed} />
+      <WorkspaceSwitcher
+        role={user.role}
+        workspace={workspace}
+        collapsed={collapsed}
+      />
 
-      <nav aria-label={`${WORKSPACE_META[workspace].label} navigation`} className="-mx-1 flex-1 space-y-5 overflow-y-auto px-1">
+      <nav
+        aria-label={`${WORKSPACE_META[workspace].label} navigation`}
+        className="-mx-1 flex-1 space-y-5 overflow-y-auto px-1"
+      >
         <LayoutGroup id={layoutKey}>
           {groups.map((g, i) => (
             <div key={g.label ?? i}>
@@ -366,7 +520,13 @@ function SidebarBody({
               </p>
             )}
             <NavLink
-              item={{ label: "Back to administration", href: "/admin", icon: ShieldCheck, ready: true, exact: true }}
+              item={{
+                label: "Back to administration",
+                href: "/admin",
+                icon: ShieldCheck,
+                ready: true,
+                exact: true,
+              }}
               active={false}
               collapsed={collapsed}
               onNavigate={onNavigate}
@@ -386,8 +546,14 @@ function SidebarBody({
 /* --------------------------------- shell ---------------------------------- */
 
 export function AppShell({
-  user, workspace, children,
-}: { user: ShellUser; workspace: Workspace; children: ReactNode }) {
+  user,
+  workspace,
+  children,
+}: {
+  user: ShellUser;
+  workspace: Workspace;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
   const isMac = useIsMac();
@@ -398,7 +564,10 @@ export function AppShell({
 
   // Close the drawer on navigation (state reset keyed to the path).
   const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) { setLastPath(pathname); setDrawer(false); }
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setDrawer(false);
+  }
 
   useEffect(() => {
     if (!drawer) return;
@@ -407,17 +576,27 @@ export function AppShell({
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
     document.addEventListener("keydown", onKey);
     drawerRef.current?.querySelector<HTMLElement>("a,button")?.focus();
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [drawer]);
 
   const groups = navFor(workspace, user.role);
-  const current = groups.flatMap((g) => g.items).find((i) => isActive(i, pathname));
-  const teachingAsAdmin = workspace === "instructor" && hasAdminPrivileges(user.role);
+  const current = groups
+    .flatMap((g) => g.items)
+    .find((i) => isActive(i, pathname));
+  const teachingAsAdmin =
+    workspace === "instructor" && hasAdminPrivileges(user.role);
 
   return (
     <div
       className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[var(--pf-sb)_minmax(0,1fr)] lg:transition-[grid-template-columns] lg:duration-300"
-      style={{ ["--pf-sb" as string]: collapsed ? "4.75rem" : "clamp(15.5rem, 18vw, 17.5rem)" }}
+      style={{
+        ["--pf-sb" as string]: collapsed
+          ? "4.75rem"
+          : "clamp(15.5rem, 18vw, 17.5rem)",
+      }}
     >
       <a
         href="#main"
@@ -440,7 +619,9 @@ export function AppShell({
           <div className="fixed inset-0 z-50 lg:hidden">
             <motion.div
               className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setDrawer(false)}
             />
             <motion.div
@@ -449,8 +630,14 @@ export function AppShell({
               aria-modal="true"
               aria-label="Navigation"
               className="absolute inset-y-0 left-0 w-[min(20rem,88vw)] border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl"
-              initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
-              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 40 }}
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 420, damping: 40 }
+              }
             >
               <button
                 onClick={() => setDrawer(false)}
@@ -459,19 +646,34 @@ export function AppShell({
               >
                 <X className="size-4" />
               </button>
-              <SidebarBody user={user} workspace={workspace} collapsed={false} onNavigate={() => setDrawer(false)} />
+              <SidebarBody
+                user={user}
+                workspace={workspace}
+                collapsed={false}
+                onNavigate={() => setDrawer(false)}
+              />
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      <div className="flex min-h-dvh min-w-0 flex-col" style={{ contain: "layout" }}>
+      <div
+        className="flex min-h-dvh min-w-0 flex-col"
+        style={{ contain: "layout" }}
+      >
         {teachingAsAdmin && (
-          <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border bg-brand-50 px-4 py-1.5 text-xs text-brand-800 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground">
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border bg-brand-50 px-4 py-1.5 text-xs text-brand-800 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
+          >
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <ShieldCheck className="size-3.5" aria-hidden /> Teaching view · your admin privileges stay active
+              <ShieldCheck className="size-3.5" aria-hidden /> Teaching view ·
+              your admin privileges stay active
             </span>
-            <Link href="/admin" className="font-semibold underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link
+              href="/admin"
+              className="font-semibold underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Back to administration
             </Link>
           </div>
@@ -491,7 +693,11 @@ export function AppShell({
             aria-pressed={collapsed}
             className="hidden size-9 place-items-center rounded-lg outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring lg:grid"
           >
-            {collapsed ? <PanelLeftOpen className="size-[1.1rem]" /> : <PanelLeftClose className="size-[1.1rem]" />}
+            {collapsed ? (
+              <PanelLeftOpen className="size-[1.1rem]" />
+            ) : (
+              <PanelLeftClose className="size-[1.1rem]" />
+            )}
           </button>
 
           <p className="min-w-0 flex-1 truncate font-display text-sm font-semibold tracking-tight">
@@ -512,7 +718,11 @@ export function AppShell({
           <AppearanceMenu />
         </header>
 
-        <main id="main" tabIndex={-1} className="flex-1 px-[clamp(1rem,3vw,2.5rem)] py-[clamp(1.25rem,3vw,2.5rem)] outline-none">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 px-[clamp(1rem,3vw,2.5rem)] py-[clamp(1.25rem,3vw,2.5rem)] outline-none"
+        >
           {children}
         </main>
       </div>
@@ -524,15 +734,28 @@ export function AppShell({
 
 export function ShellSkeleton() {
   return (
-    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15.5rem,18vw,17.5rem)_minmax(0,1fr)]" aria-busy="true">
+    <div
+      className="min-h-dvh bg-background lg:grid lg:grid-cols-[clamp(15.5rem,18vw,17.5rem)_minmax(0,1fr)]"
+      aria-busy="true"
+    >
       <div className="hidden border-r border-sidebar-border bg-sidebar p-3 lg:block">
         <div className="h-10 w-36 animate-pulse rounded-lg bg-sidebar-accent" />
         <div className="mt-4 h-14 animate-pulse rounded-xl bg-sidebar-accent" />
-        <div className="mt-6 space-y-2">{[0, 1, 2, 3, 4].map((k) => <div key={k} className="h-10 animate-pulse rounded-lg bg-sidebar-accent/70" />)}</div>
+        <div className="mt-6 space-y-2">
+          {[0, 1, 2, 3, 4].map((k) => (
+            <div
+              key={k}
+              className="h-10 animate-pulse rounded-lg bg-sidebar-accent/70"
+            />
+          ))}
+        </div>
       </div>
       <div>
         <div className="h-14 border-b border-border" />
-        <div className="space-y-4 p-8"><div className="h-9 w-64 animate-pulse rounded-lg bg-secondary" /><div className="h-40 animate-pulse rounded-2xl bg-secondary" /></div>
+        <div className="space-y-4 p-8">
+          <div className="h-9 w-64 animate-pulse rounded-lg bg-secondary" />
+          <div className="h-40 animate-pulse rounded-2xl bg-secondary" />
+        </div>
       </div>
     </div>
   );

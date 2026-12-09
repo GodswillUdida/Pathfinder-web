@@ -6,8 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
-import type { EnrollmentListItem } from "@/features/learning/enrollment-api";
 import { useAuth } from "@/context/AuthContext";
+import type { EnrollmentListItem } from "@/types";
 
 function DashboardCourse({ enrollment }: { enrollment: EnrollmentListItem }) {
   const progress = Math.min(100, Math.max(0, enrollment.progressPercentage));
