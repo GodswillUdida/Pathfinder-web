@@ -1,7 +1,8 @@
 // types/domain.ts
-// SINGLE SOURCE OF TRUTH for backend domain shapes (schema v3).
-// Forms / admin / catalog narrow from here — never redeclare models.
-//
+// Canonical frontend domain entities aligned to the backend schema.
+// Endpoint-specific JSON projections live in api.ts, catalog.ts, and intake.ts.
+// Keep domain entities distinct from request DTOs and route-specific response shapes.
+
 // Serialization: Decimal → string, BigInt → string, DateTime → ISO string.
 
 // ============================================================
