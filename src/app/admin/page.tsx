@@ -1,5 +1,8 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { StaffDashboard } from "@/features/dashboard/StaffDashboard";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Admin overview" };
+
+export default function AdminPage() {
+  return <StaffDashboard scope="admin" />;
 }

@@ -1,4 +1,5 @@
-// src/proxy.ts   (Next 15 — this is the middleware entry)
+// src/proxy.ts — Next 16 request proxy (replaces middleware.ts).
+// Must live beside `app/`, NOT inside it.
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
@@ -42,6 +43,7 @@ const PROTECTED_PREFIXES = [
   "/learn",
   "/community",
   "/admin",
+  "/instructor",
 ] as const;
 
 const AUTH_ROUTES = [

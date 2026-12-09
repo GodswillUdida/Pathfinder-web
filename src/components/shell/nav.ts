@@ -1,0 +1,119 @@
+// src/components/shell/nav.ts
+import {
+  Award, Bell, BookOpen, CalendarClock, Compass, CreditCard, FolderKanban,
+  GraduationCap, Layers, LayoutDashboard, Library, Megaphone, MessagesSquare,
+  Receipt, Settings, ShieldCheck, Star, Users, UsersRound, Video,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@/types/domain";
+import type { Workspace } from "@/lib/roles";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Only the dashboard-level routes are built today; the rest render as "Soon". */
+  ready?: boolean;
+  exact?: boolean;
+  /** Restrict to these roles (default: everyone who can see the workspace). */
+  roles?: readonly Role[];
+}
+export interface NavGroup {
+  label?: string;
+  items: readonly NavItem[];
+}
+
+export const NAV: Record<Workspace, readonly NavGroup[]> = {
+  student: [
+    {
+      items: [
+        { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, ready: true, exact: true },
+        { label: "My learning", href: "/my-learning", icon: BookOpen, ready: true },
+        { label: "Explore courses", href: "/dashboard/explore", icon: Compass },
+      ],
+    },
+    {
+      label: "Community",
+      items: [
+        { label: "Cohorts & chat", href: "/community", icon: MessagesSquare },
+        { label: "Certificates", href: "/certificates", icon: Award },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
+        { label: "Orders", href: "/orders", icon: Receipt },
+        { label: "Notifications", href: "/notifications", icon: Bell },
+        { label: "Settings", href: "/settings", icon: Settings },
+      ],
+    },
+  ],
+  instructor: [
+    {
+      items: [
+        { label: "Overview", href: "/instructor", icon: LayoutDashboard, ready: true, exact: true },
+        { label: "My courses", href: "/instructor/courses", icon: Library },
+        { label: "Learners", href: "/instructor/learners", icon: GraduationCap },
+      ],
+    },
+    {
+      label: "Teaching",
+      items: [
+        { label: "Live sessions", href: "/instructor/sessions", icon: Video },
+        { label: "Q&A inbox", href: "/instructor/questions", icon: MessagesSquare },
+        { label: "Reviews", href: "/instructor/reviews", icon: Star },
+      ],
+    },
+    {
+      label: "Account",
+      items: [{ label: "Settings", href: "/instructor/settings", icon: Settings }],
+    },
+  ],
+  admin: [
+    {
+      items: [{ label: "Overview", href: "/admin", icon: LayoutDashboard, ready: true, exact: true }],
+    },
+    {
+      label: "Catalog",
+      items: [
+        { label: "Programs", href: "/admin/programs", icon: FolderKanban },
+        { label: "Courses", href: "/admin/courses", icon: Layers },
+        { label: "Cohorts", href: "/admin/cohorts", icon: CalendarClock },
+      ],
+    },
+    {
+      label: "People",
+      items: [
+        { label: "Students", href: "/admin/students", icon: GraduationCap },
+        { label: "Enrollments", href: "/admin/enrollments", icon: Users },
+        { label: "Team", href: "/admin/team", icon: UsersRound, roles: ["superadmin"] },
+      ],
+    },
+    {
+      label: "Revenue",
+      items: [
+        { label: "Payments", href: "/admin/payments", icon: CreditCard },
+        { label: "Promotions", href: "/admin/promotions", icon: Megaphone },
+      ],
+    },
+    {
+      label: "System",
+      items: [
+        { label: "Meeting accounts", href: "/admin/meeting-accounts", icon: Video },
+        { label: "Settings", href: "/admin/settings", icon: ShieldCheck },
+      ],
+    },
+  ],
+};
+
+export function navFor(ws: Workspace, role: Role): NavGroup[] {
+  return NAV[ws]
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+export function isActive(item: NavItem, pathname: string): boolean {
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(item.href + "/");
+}

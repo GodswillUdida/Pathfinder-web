@@ -4,7 +4,7 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
 import { AuthProvider } from "@/context/AuthContext";
-// import { ThemeScript } from "@/components/theme/ThemeScript";
+import { ThemeScript } from "@/components/theme/ThemeScript";
 import { PfToaster } from "@/components/feedback/PfToaster";
 
 // Variable names MUST match globals.css (--font-inter / --font-poppins)
@@ -58,7 +58,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* <ThemeScript /> */}
+        <ThemeScript />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground">
         <ReactQueryProvider>
