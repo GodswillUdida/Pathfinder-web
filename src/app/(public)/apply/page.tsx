@@ -1,12 +1,21 @@
-// apply.page.tsx
+import type { Metadata } from "next";
+import { ApplicantApplicationForm } from "@/features/intake/components/ApplicantApplicationForm";
 
-export default function ApplyPage() {
+export const metadata: Metadata = {
+  title: "Apply",
+  description: "Apply to an Accountant Pathfinder programme and select your courses.",
+};
+
+type Props = {
+  searchParams: Promise<{ programId?: string }>;
+};
+
+export default async function ApplyPage({ searchParams }: Props) {
+  const { programId } = await searchParams;
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen py-2">
-      <h1 className="text-4xl font-bold">Apply Page</h1>
-      <p className="mt-4 text-lg text-gray-600">
-        This is the apply page. You can put your application form here.
-      </p>
-    </div>
+    <section className="page-container section-y">
+      <ApplicantApplicationForm initialProgramId={programId} />
+    </section>
   );
 }
