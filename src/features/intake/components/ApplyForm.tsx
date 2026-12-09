@@ -95,10 +95,10 @@ function dateLabel(value: string | null) {
   return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value));
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({ id, label, hint, children }: { id?: string; label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <Label className="text-sm font-medium">{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
       {children}
       {hint ? <p className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
     </div>
@@ -443,10 +443,10 @@ export function ApplyForm() {
 
             {step === 1 ? (
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Full name"><Input autoComplete="name" value={values.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="Your full name" /></Field>
-                <Field label="Email address"><Input type="email" autoComplete="email" value={values.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" /></Field>
-                <Field label="Phone number"><Input type="tel" autoComplete="tel" value={values.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+234..." /></Field>
-                <Field label="Residential address"><Input autoComplete="street-address" value={values.address} onChange={(e) => update("address", e.target.value)} placeholder="Street, area and city" /></Field>
+                <Field id="applicant-full-name" label="Full name"><Input id="applicant-full-name" autoComplete="name" value={values.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="Your full name" /></Field>
+                <Field id="applicant-email" label="Email address"><Input id="applicant-email" type="email" autoComplete="email" value={values.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" /></Field>
+                <Field id="applicant-phone" label="Phone number"><Input id="applicant-phone" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+234..." /></Field>
+                <Field id="applicant-address" label="Residential address"><Input id="applicant-address" autoComplete="street-address" value={values.address} onChange={(e) => update("address", e.target.value)} placeholder="Street, area and city" /></Field>
                 <div className="sm:col-span-2">
                   <Field label="Are you new to Pathfinder?">
                     <div className="flex gap-3">
@@ -456,37 +456,37 @@ export function ApplyForm() {
                     </div>
                   </Field>
                 </div>
-                {!values.isNewStudent ? <div className="sm:col-span-2"><Field label="Previous learning centre"><Input value={values.previousCenter} onChange={(e) => update("previousCenter", e.target.value)} placeholder="Where did you previously study?" /></Field></div> : null}
-                {values.learningMode !== "ONLINE" && !selectedOffer ? <div className="sm:col-span-2"><Field label="Preferred lecture centre" hint="You can update this later if your preferred location changes."><Input value={values.lectureCenter} onChange={(e) => update("lectureCenter", e.target.value)} placeholder="e.g. Ikeja learning centre" /></Field></div> : null}
+                {!values.isNewStudent ? <div className="sm:col-span-2"><Field id="previous-centre" label="Previous learning centre"><Input id="previous-centre" value={values.previousCenter} onChange={(e) => update("previousCenter", e.target.value)} placeholder="Where did you previously study?" /></Field></div> : null}
+                {values.learningMode !== "ONLINE" && !selectedOffer ? <div className="sm:col-span-2"><Field id="lecture-centre" label="Preferred lecture centre" hint="You can update this later if your preferred location changes."><Input id="lecture-centre" value={values.lectureCenter} onChange={(e) => update("lectureCenter", e.target.value)} placeholder="e.g. Ikeja learning centre" /></Field></div> : null}
               </div>
             ) : null}
 
             {step === 2 ? (
               <div className="space-y-7">
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Current academic level" hint="Optional"><Input value={values.level} onChange={(e) => update("level", e.target.value)} placeholder="e.g. ATS 1, ATS 2, Foundation" /></Field>
-                  <Field label="How did you hear about Pathfinder?" hint="Optional"><Input value={values.referredBy} onChange={(e) => update("referredBy", e.target.value)} placeholder="Referral, social media, etc." /></Field>
+                  <Field id="applicant-level" label="Current academic level" hint="Optional"><Input id="applicant-level" value={values.level} onChange={(e) => update("level", e.target.value)} placeholder="e.g. ATS 1, ATS 2, Foundation" /></Field>
+                  <Field id="applicant-referral" label="How did you hear about Pathfinder?" hint="Optional"><Input id="applicant-referral" value={values.referredBy} onChange={(e) => update("referredBy", e.target.value)} placeholder="Referral, social media, etc." /></Field>
                 </div>
                 <div className="space-y-3 border-t border-border pt-6">
                   <div><h3 className="text-sm font-semibold">Employment information</h3><p className="mt-1 text-xs text-muted-foreground">Optional — helps us understand your learning context.</p></div>
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="Place of work"><Input value={values.placeOfWork} onChange={(e) => update("placeOfWork", e.target.value)} placeholder="Organisation" /></Field>
-                    <Field label="Position"><Input value={values.position} onChange={(e) => update("position", e.target.value)} placeholder="Your role" /></Field>
+                    <Field id="applicant-workplace" label="Place of work"><Input id="applicant-workplace" value={values.placeOfWork} onChange={(e) => update("placeOfWork", e.target.value)} placeholder="Organisation" /></Field>
+                    <Field id="applicant-position" label="Position"><Input id="applicant-position" value={values.position} onChange={(e) => update("position", e.target.value)} placeholder="Your role" /></Field>
                   </div>
                 </div>
                 <div className="space-y-3 border-t border-border pt-6">
                   <div><h3 className="text-sm font-semibold">Sponsor information</h3><p className="mt-1 text-xs text-muted-foreground">If someone is sponsoring your studies, you can provide their details.</p></div>
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="Sponsor name"><Input value={values.sponsorName} onChange={(e) => update("sponsorName", e.target.value)} placeholder="Full name" /></Field>
-                    <Field label="Sponsor phone"><Input value={values.sponsorPhone} onChange={(e) => update("sponsorPhone", e.target.value)} placeholder="Phone number" /></Field>
-                    <Field label="Sponsor email"><Input type="email" value={values.sponsorEmail} onChange={(e) => update("sponsorEmail", e.target.value)} placeholder="Email address" /></Field>
-                    <Field label="Sponsor location"><Input value={values.sponsorLocation} onChange={(e) => update("sponsorLocation", e.target.value)} placeholder="City or area" /></Field>
-                    <div className="sm:col-span-2"><Field label="Sponsor workplace"><Input value={values.sponsorWorkplace} onChange={(e) => update("sponsorWorkplace", e.target.value)} placeholder="Organisation (optional)" /></Field></div>
+                    <Field id="sponsor-name" label="Sponsor name"><Input id="sponsor-name" value={values.sponsorName} onChange={(e) => update("sponsorName", e.target.value)} placeholder="Full name" /></Field>
+                    <Field id="sponsor-phone" label="Sponsor phone"><Input id="sponsor-phone" value={values.sponsorPhone} onChange={(e) => update("sponsorPhone", e.target.value)} placeholder="Phone number" /></Field>
+                    <Field id="sponsor-email" label="Sponsor email"><Input id="sponsor-email" type="email" value={values.sponsorEmail} onChange={(e) => update("sponsorEmail", e.target.value)} placeholder="Email address" /></Field>
+                    <Field id="sponsor-location" label="Sponsor location"><Input id="sponsor-location" value={values.sponsorLocation} onChange={(e) => update("sponsorLocation", e.target.value)} placeholder="City or area" /></Field>
+                    <div className="sm:col-span-2"><Field id="sponsor-workplace" label="Sponsor workplace"><Input id="sponsor-workplace" value={values.sponsorWorkplace} onChange={(e) => update("sponsorWorkplace", e.target.value)} placeholder="Organisation (optional)" /></Field></div>
                   </div>
                 </div>
                 <div className="border-t border-border pt-6">
-                  <Field label="What would you like us to know about your learning or career goals?" hint="Optional. Maximum 500 characters.">
-                    <textarea maxLength={500} rows={4} value={values.careerChallenges} onChange={(e) => update("careerChallenges", e.target.value)} placeholder="Share any challenges, goals or support you may need..." className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  <Field id="career-challenges" label="What would you like us to know about your learning or career goals?" hint="Optional. Maximum 500 characters.">
+                    <textarea maxLength={500} id="career-challenges" rows={4} value={values.careerChallenges} onChange={(e) => update("careerChallenges", e.target.value)} placeholder="Share any challenges, goals or support you may need..." className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                   </Field>
                 </div>
               </div>
@@ -508,8 +508,8 @@ export function ApplyForm() {
                   <div className="space-y-4">
                     <div><h3 className="text-sm font-semibold">Create your Pathfinder account</h3><p className="mt-1 text-sm text-muted-foreground">We’ll verify your email before creating your account and student profile.</p></div>
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <Field label="Password"><Input type="password" autoComplete="new-password" value={values.password} onChange={(e) => update("password", e.target.value)} placeholder="At least 8 characters" /></Field>
-                      <Field label="Confirm password"><Input type="password" autoComplete="new-password" value={values.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} placeholder="Enter it again" /></Field>
+                      <Field id="applicant-password" label="Password"><Input id="applicant-password" type="password" autoComplete="new-password" value={values.password} onChange={(e) => update("password", e.target.value)} placeholder="At least 8 characters" /></Field>
+                      <Field id="confirm-applicant-password" label="Confirm password"><Input id="confirm-applicant-password" type="password" autoComplete="new-password" value={values.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} placeholder="Enter it again" /></Field>
                     </div>
                   </div>
                 ) : (

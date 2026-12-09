@@ -84,6 +84,9 @@ function CohortCheckoutContent() {
       if (!payment.success || !payment.data) throw new Error(payment.message || "Payment could not be initialized.");
       if (payment.data.requiresPayment) {
         if (!payment.data.paymentLink) throw new Error("The payment provider did not return a checkout link.");
+        if (payment.data.reference) {
+          window.sessionStorage.setItem("pathfinder:payment-order:" + payment.data.reference, activeOrder.id);
+        }
         window.location.assign(payment.data.paymentLink);
         return;
       }
