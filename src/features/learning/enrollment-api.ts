@@ -1,6 +1,8 @@
 import type {
   MyEnrollmentListItem,
   MyEnrollmentsResponse,
+  EnrollmentDetailApiResponse,
+  EnrollmentDetailResponse,
 } from "@/types/api";
 import { apiClient } from "@/lib/api/client";
 
@@ -19,5 +21,11 @@ export const enrollmentApi = {
     return apiClient.get<MyEnrollmentListItem[]>(
       "/enrollments?" + query.toString(),
     ) as Promise<MyEnrollmentsResponse>;
+  },
+
+  getOne(id: string): Promise<EnrollmentDetailApiResponse> {
+    return apiClient.get<EnrollmentDetailResponse>(
+      "/enrollments/" + encodeURIComponent(id),
+    ) as Promise<EnrollmentDetailApiResponse>;
   },
 } as const;
