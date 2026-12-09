@@ -13,5 +13,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LearnerCourseDetailPage({ params }: Props) {
   const { slug } = await params;
-  return <section className="mx-auto w-full max-w-6xl"><CourseDetailView slug={slug} /></section>;
+  return <section className="mx-auto w-full max-w-6xl"><CourseDetailView slug={slug} basePath="/dashboard/explore" /></section>;
 }
