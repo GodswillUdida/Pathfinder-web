@@ -67,3 +67,19 @@ export interface EnrollmentAccessSummary {
   expiresAt: string | null;
   hasAccess: boolean;
 }
+
+/** POST /orders — exactly one product reference per line. */
+export type CreateOrderItemRequest =
+  | { pricingId: string; cohortOfferId?: never; quantity?: 1 }
+  | { cohortOfferId: string; pricingId?: never; quantity?: 1 };
+
+export interface CreateOrderRequest {
+  items: CreateOrderItemRequest[];
+  phone?: string;
+}
+
+export type CreateOrderResponse = ApiSuccessResponse<{
+  order: import("./domain").Order;
+  checkoutUrl?: string | null;
+  paymentReference?: string | null;
+}>;
