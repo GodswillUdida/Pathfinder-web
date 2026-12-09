@@ -14,10 +14,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import {
-  enrollmentApi,
-  type EnrollmentListItem,
-} from "@/features/learning/enrollment-api";
+import { enrollmentApi } from "@/features/learning/enrollment-api";
+import type { EnrollmentListItem } from "@/types/domain";
 import {
   ActionTile,
   Panel,
@@ -326,7 +324,7 @@ export function StudentDashboard() {
         </Reveal>
       )}
 
-      {/* Completed strip — only when there are completed courses and room to celebrate */}
+      {/* Completed strip — only when there are completed courses and no active ones */}
       {done.length > 0 && live.length === 0 && (
         <Reveal i={3}>
           <Panel
@@ -366,7 +364,7 @@ export function StudentDashboard() {
         </Reveal>
       )}
 
-      {/* Quick actions — ready destinations only in the primary row */}
+      {/* Quick actions */}
       <Reveal i={4} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <ActionTile
           href="/my-learning"
@@ -396,7 +394,6 @@ export function StudentDashboard() {
         />
       </Reveal>
 
-      {/* Quiet nudge for brand-new learners only */}
       {isEmpty && (
         <Reveal i={5}>
           <p className="text-center text-xs text-muted-foreground">
