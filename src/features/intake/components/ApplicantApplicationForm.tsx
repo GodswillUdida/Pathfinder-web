@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
@@ -46,7 +46,7 @@ function FormField({
   id: string;
   label: string;
   required?: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="min-w-0">
@@ -168,9 +168,9 @@ export function ApplicantApplicationForm() {
         <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-muted-foreground">
           Your application has been submitted. You can sign in to continue using your Pathfinder account.
         </p>
-        <Button asChild className="mt-7 rounded-full">
-          <a href="/dashboard">Continue to Pathfinder <ArrowRight className="ml-2 size-4" /></a>
-        </Button>
+        <a href="/dashboard" className="mt-7 inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+          Continue to Pathfinder <ArrowRight className="ml-2 size-4" />
+        </a>
       </section>
     );
   }
