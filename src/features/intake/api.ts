@@ -32,7 +32,7 @@ export const intakeApi = {
   register(data: CreateApplicantRequest): Promise<RegisterApplicantResponse> {
     return apiClient.post<
       ApplicantResponse | PendingApplicantVerification
-    >("/intake/register", data) as Promise<RegisterApplicantResponse>;
+    >("/intake/register", { ...data }) as Promise<RegisterApplicantResponse>;
   },
 
   /** Creates the account and applicant only after the email code is verified. */
@@ -41,7 +41,7 @@ export const intakeApi = {
   ): Promise<VerifyApplicantRegistrationResponse> {
     return apiClient.post<{ user: import("@/types/domain").SessionUser }>(
       "/intake/register/verify",
-      data,
+      { ...data },
     ) as Promise<VerifyApplicantRegistrationResponse>;
   },
 
@@ -50,7 +50,7 @@ export const intakeApi = {
   ): Promise<ResendApplicantRegistrationResponse> {
     return apiClient.post<
       { resendAvailableAt: string; codeExpiresAt: string } | null
-    >("/intake/register/resend", data) as Promise<ResendApplicantRegistrationResponse>;
+    >("/intake/register/resend", { ...data }) as Promise<ResendApplicantRegistrationResponse>;
   },
 
   listApplicants(
@@ -73,7 +73,7 @@ export const intakeApi = {
   ): Promise<ApiResponse<ApplicantResponse>> {
     return apiClient.put<ApplicantResponse>(
       `/intake/${encodeURIComponent(id)}`,
-      data,
+      { ...data },
     );
   },
 
@@ -83,7 +83,7 @@ export const intakeApi = {
   ): Promise<ApiResponse<ApplicantResponse>> {
     return apiClient.patch<ApplicantResponse>(
       `/intake/${encodeURIComponent(id)}/status`,
-      data,
+      { ...data },
     );
   },
 
