@@ -1,4 +1,5 @@
-import type { Role, SessionUser } from "./domain";
+import type { SessionUser } from "./domain";
+import type { ApiResponse } from "./api";
 
 /** @deprecated Use SessionUser. Kept for existing UI imports. */
 export type User = SessionUser & { avatar?: string };
