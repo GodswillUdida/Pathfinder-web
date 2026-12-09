@@ -60,6 +60,8 @@ function CheckoutSuccessContent() {
     () => order ? getExpectedCourseIds(order.items) : [],
     [order],
   );
+  const containsCohortSeat = Boolean(order?.items.some((item) => item.cohortOfferId));
+  const cohortOnlyOrder = containsCohortSeat && expectedCourseIds.length === 0;
 
   const enrollmentQuery = useQuery({
     queryKey: ["learner", "checkout-entitlement", resolvedOrderId],
@@ -94,6 +96,10 @@ function CheckoutSuccessContent() {
 
   if (paymentQuery.isError || orderQuery.isError) {
     return <div className="mx-auto max-w-xl py-20 text-center"><h1 className="font-display text-title font-semibold">We couldn’t confirm this order yet.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">The verification service did not return a final result. Check again before attempting another payment.</p><Button className="mt-6" onClick={() => { void paymentQuery.refetch(); void orderQuery.refetch(); }}><RefreshCw className="size-4" /> Check again</Button></div>;
+  }
+
+  if (paid && cohortOnlyOrder) {
+    return <div className="mx-auto max-w-xl py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" /></span><p className="pf-eyebrow mt-6">Payment confirmed</p><h1 className="mt-2 font-display text-title font-semibold">Your cohort seat payment was received.</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Pathfinder is finalizing your cohort membership. Check your learner dashboard shortly. Do not submit another payment while this order is being processed.</p><Link href="/dashboard" className="mt-7 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Go to learner dashboard</Link></div>;
   }
 
   if (paid && entitlementVerified) {
