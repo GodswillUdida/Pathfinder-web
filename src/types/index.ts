@@ -7,13 +7,6 @@ export interface AuthTokens {
   accessToken: string;
 }
   
-export interface ApiResponse<T = unknown> {
-  success: boolean;
-  data?:    T;
-  message?: string;
-  meta?:   Record<string, unknown>;
-}
-
 export interface LoginResponse {
   success: boolean;
   accessToken: string;
