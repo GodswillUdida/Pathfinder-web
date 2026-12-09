@@ -120,3 +120,16 @@ export type ResendApplicantRegistrationResponse = ApiSuccessResponse<{
   resendAvailableAt: string;
   codeExpiresAt: string;
 } | null>;
+
+export interface ListApplicantsParams {
+  page?: number;
+  limit?: number;
+  status?: ApplicantStatus;
+  search?: string;
+  sortBy?: "createdAt" | "fullName";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface UpdateApplicantStatusRequest {
+  status: Exclude<ApplicantStatus, "PENDING">;
+}
