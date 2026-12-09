@@ -1,28 +1,8 @@
-import type { PaginatedResponse } from "@/types";
+import type {
+  MyEnrollmentListItem,
+  MyEnrollmentsResponse,
+} from "@/types/api";
 import { apiClient } from "@/lib/api/client";
-
-export interface EnrollmentListItem {
-  id: string;
-  courseId: string;
-  source: string;
-  status: string;
-  startedAt: string;
-  expiresAt: string | null;
-  completedAt: string | null;
-  progressPercentage: number;
-  hasAccess: boolean;
-  course: {
-    id: string;
-    title: string;
-    slug: string;
-    thumbnail: string | null;
-  };
-  pricing: {
-    id: string;
-    name: string | null;
-    accessDurationDays: number | null;
-  } | null;
-}
 
 export interface ListMyEnrollmentsParams {
   limit?: number;
@@ -30,11 +10,14 @@ export interface ListMyEnrollmentsParams {
 }
 
 export const enrollmentApi = {
-  listMine(params: ListMyEnrollmentsParams = {}): Promise<PaginatedResponse<EnrollmentListItem>> {
+  listMine(params: ListMyEnrollmentsParams = {}): Promise<MyEnrollmentsResponse> {
     const query = new URLSearchParams({
       limit: String(params.limit ?? 20),
       offset: String(params.offset ?? 0),
     });
-    return apiClient.get<EnrollmentListItem[]>("/enrollments?" + query.toString()) as Promise<PaginatedResponse<EnrollmentListItem>>;
+
+    return apiClient.get<MyEnrollmentListItem[]>(
+      "/enrollments?" + query.toString(),
+    ) as Promise<MyEnrollmentsResponse>;
   },
 } as const;
