@@ -126,52 +126,35 @@ export function Stat({
   );
 }
 
+/** Ready destinations only — do not pass unfinished routes. */
 export function ActionTile({
   href,
   label,
   hint,
   icon: Icon,
-  ready = true,
 }: {
   href: string;
   label: string;
   hint: string;
   icon: React.ComponentType<{ className?: string }>;
-  ready?: boolean;
 }) {
-  const body = (
-    <>
+  return (
+    <Link
+      href={href}
+      className="group relative block rounded-xl border border-border bg-card p-3.5 outline-none transition-all hover:-translate-y-0.5 hover:border-ring/40 focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0"
+    >
       <span className="grid size-9 place-items-center rounded-lg bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
         <Icon className="size-4" />
       </span>
-      <span className="mt-2.5 block text-sm font-semibold text-foreground">{label}</span>
-      <span className="mt-0.5 block text-xs text-muted-foreground">
-        {ready ? hint : "Coming soon"}
+      <span className="mt-2.5 block text-sm font-semibold text-foreground">
+        {label}
       </span>
-      {ready && (
-        <ArrowUpRight
-          className="absolute right-3 top-3 size-3.5 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-          aria-hidden
-        />
-      )}
-    </>
-  );
-  const cls =
-    "group relative block rounded-xl border border-border bg-card p-3.5 outline-none transition-all";
-  return ready ? (
-    <Link
-      href={href}
-      className={cn(
-        cls,
-        "hover:-translate-y-0.5 hover:border-ring/40 focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0",
-      )}
-    >
-      {body}
+      <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>
+      <ArrowUpRight
+        className="absolute right-3 top-3 size-3.5 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+        aria-hidden
+      />
     </Link>
-  ) : (
-    <div aria-disabled="true" className={cn(cls, "cursor-not-allowed opacity-55")}>
-      {body}
-    </div>
   );
 }
 

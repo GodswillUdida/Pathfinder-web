@@ -8,9 +8,9 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Clock,
   Compass,
   RefreshCw,
-  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -28,9 +28,32 @@ import {
 // Flip to `/learn/${slug}` once the course player route ships.
 const courseHref = (slug: string) => `/dashboard/explore/${slug}`;
 
+const EXPIRY_WARN_DAYS = 14;
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** Whole calendar days remaining until expiresAt. Negative if already past. */
+function daysUntilExpiry(expiresAt: string): number {
+  const end = new Date(expiresAt).getTime();
+  if (Number.isNaN(end)) return Number.POSITIVE_INFINITY;
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.ceil((end - Date.now()) / msPerDay);
+}
+
+function isAccessStillValid(e: EnrollmentListItem): boolean {
+  if (!e.hasAccess) return false;
+  if (!e.expiresAt) return true; // lifetime
+  return daysUntilExpiry(e.expiresAt) > 0;
+}
+
+function expiryLabel(expiresAt: string): string | null {
+  const days = daysUntilExpiry(expiresAt);
+  if (days <= 0 || days > EXPIRY_WARN_DAYS) return null;
+  if (days === 1) return "Access ends tomorrow";
+  return `Access ends in ${days} days`;
 }
 
 function Thumb({
@@ -57,6 +80,17 @@ function Thumb({
         </div>
       )}
     </div>
+  );
+}
+
+function ExpiryBadge({ expiresAt }: { expiresAt: string }) {
+  const label = expiryLabel(expiresAt);
+  if (!label) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/15 px-2.5 py-0.5 text-xs font-medium text-warning-foreground">
+      <Clock className="size-3 shrink-0" aria-hidden />
+      {label}
+    </span>
   );
 }
 
@@ -123,7 +157,10 @@ export function StudentDashboard() {
   }
 
   const all = q.data.data ?? [];
-  const live = all.filter((e) => e.hasAccess && !e.completedAt);
+  // Active = hasAccess, not completed, and expiresAt not in the past.
+  const live = all.filter(
+    (e) => isAccessStillValid(e) && !e.completedAt,
+  );
   const done = all.filter((e) => e.completedAt);
   // Resume the active course with the highest progress.
   const resume = [...live].sort(
@@ -146,8 +183,7 @@ export function StudentDashboard() {
           eyebrow="Learning"
           title={
             <>
-              {greeting()},{" "}
-              <span className="text-gradient-brand">{first}</span>.
+              {greeting()}, <span className="text-foreground">{first}</span>.
             </>
           }
           description={contextualDescription(
@@ -190,11 +226,16 @@ export function StudentDashboard() {
                   <h2 className="mt-2 font-display text-[clamp(1.05rem,0.95rem+0.45vw,1.25rem)] font-semibold tracking-tight text-foreground">
                     {resume.course.title}
                   </h2>
-                  {resume.pricing?.name && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {resume.pricing.name}
-                    </p>
-                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {resume.pricing?.name && (
+                      <p className="text-xs text-muted-foreground">
+                        {resume.pricing.name}
+                      </p>
+                    )}
+                    {resume.expiresAt && (
+                      <ExpiryBadge expiresAt={resume.expiresAt} />
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <ProgressRing value={resume.progressPercentage} />
@@ -252,11 +293,9 @@ export function StudentDashboard() {
                 hint="across active"
               />
             )}
-            {/* Only show total when it adds information beyond active+completed */}
             {all.length > live.length + done.length && (
               <Stat label="Total enrolled" value={String(all.length)} />
             )}
-            {/* Fill grid when we only have one metric so layout stays balanced */}
             {live.length === 0 && done.length > 0 && (
               <Stat
                 label="Next step"
@@ -297,6 +336,11 @@ export function StudentDashboard() {
                       <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
                         {e.course.title}
                       </p>
+                      {e.expiresAt && expiryLabel(e.expiresAt) && (
+                        <p className="mt-0.5 text-xs text-warning-foreground">
+                          {expiryLabel(e.expiresAt)}
+                        </p>
+                      )}
                       <div
                         className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
                         role="progressbar"
@@ -324,9 +368,9 @@ export function StudentDashboard() {
         </Reveal>
       )}
 
-      {/* Completed strip — only when there are completed courses and no active ones */}
-      {done.length > 0 && live.length === 0 && (
-        <Reveal i={3}>
+      {/* Completed — always visible when the learner has completions */}
+      {done.length > 0 && (
+        <Reveal i={4}>
           <Panel
             title="Completed"
             action={
@@ -355,7 +399,10 @@ export function StudentDashboard() {
                       </p>
                       <p className="text-xs text-muted-foreground">Completed</p>
                     </div>
-                    <Award className="size-4 shrink-0 text-brand-amber" aria-hidden />
+                    <Award
+                      className="size-4 shrink-0 text-brand-amber"
+                      aria-hidden
+                    />
                   </Link>
                 </li>
               ))}
@@ -364,8 +411,8 @@ export function StudentDashboard() {
         </Reveal>
       )}
 
-      {/* Quick actions */}
-      <Reveal i={4} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Quick actions — only ready destinations */}
+      <Reveal i={5} className="grid grid-cols-2 gap-3 sm:max-w-md">
         <ActionTile
           href="/my-learning"
           label="My learning"
@@ -378,24 +425,10 @@ export function StudentDashboard() {
           hint="Find a course"
           icon={Compass}
         />
-        <ActionTile
-          href="/certificates"
-          label="Certificates"
-          hint="Earned awards"
-          icon={Award}
-          ready={false}
-        />
-        <ActionTile
-          href="/orders"
-          label="Orders"
-          hint="Receipts & status"
-          icon={Receipt}
-          ready={false}
-        />
       </Reveal>
 
       {isEmpty && (
-        <Reveal i={5}>
+        <Reveal i={6}>
           <p className="text-center text-xs text-muted-foreground">
             Pathfinder is built for serious accounting education — start with a
             course that matches your level.
