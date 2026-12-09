@@ -41,3 +41,6 @@ export interface ApiError {
   errors?: Record<string, string[]>;
   status?: number;
 }
+
+// Canonical backend-aligned domain models and enums.
+export type * from "./domain";
