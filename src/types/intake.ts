@@ -133,3 +133,10 @@ export interface ListApplicantsParams {
 export interface UpdateApplicantStatusRequest {
   status: Exclude<ApplicantStatus, "PENDING">;
 }
+
+export interface ApplicantStatusUpdateResponse {
+  id: string;
+  email: string;
+  status: Exclude<ApplicantStatus, "PENDING">;
+  updatedAt: string;
+}
