@@ -112,7 +112,6 @@ export type RegisterApplicantResponse =
   | ApiSuccessResponse<PendingApplicantVerification>;
 
 export type VerifyApplicantRegistrationResponse = ApiSuccessResponse<{
-  accessToken: string;
   user: SessionUser;
 }>;
 
