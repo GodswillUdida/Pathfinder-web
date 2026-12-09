@@ -52,7 +52,7 @@ function CourseRow({ enrollment }: { enrollment: EnrollmentListItem }) {
       </div>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <span className="text-xs text-muted-foreground">Added {dateLabel(enrollment.startedAt)}</span>
-        <Link href={"/courses/" + course.slug} aria-label={"View details for " + course.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted"><ArrowRight className="size-4" /></Link>
+        <Link href={"/dashboard/explore/" + course.slug} aria-label={"View details for " + course.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted"><ArrowRight className="size-4" /></Link>
       </div>
     </article>
   );
@@ -99,12 +99,12 @@ export function MyLearningDashboard() {
         <p className="pf-eyebrow">Learner workspace</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div><h1 className="font-display text-display font-semibold tracking-tight">My learning</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Your purchased and assigned course entitlements and progress.</p></div>
-          <Link href="/courses" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Browse courses <ArrowRight className="size-4" /></Link>
+          <Link href="/dashboard/explore" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Browse courses <ArrowRight className="size-4" /></Link>
         </div>
       </header>
 
       {enrollments.length === 0 ? (
-        <div className="py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-secondary text-muted-foreground"><BookOpen className="size-6" /></span><h2 className="mt-5 font-display text-title font-semibold">Your learning starts here.</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Once you purchase a course or receive a course assignment, it will appear here.</p><Link href="/courses" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Explore courses</Link></div>
+        <div className="py-20 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-secondary text-muted-foreground"><BookOpen className="size-6" /></span><h2 className="mt-5 font-display text-title font-semibold">Your learning starts here.</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Once you purchase a course or receive a course assignment, it will appear here.</p><Link href="/dashboard/explore" className="mt-6 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Explore courses</Link></div>
       ) : (
         <section className="pt-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
