@@ -1,5 +1,8 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { CatalogBrowser } from "@/features/catalog/components/CatalogBrowser";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Explore courses" };
+
+export default function ExploreCoursesPage() {
+  return <CatalogBrowser kind="courses" basePath="/dashboard/explore" />;
 }
