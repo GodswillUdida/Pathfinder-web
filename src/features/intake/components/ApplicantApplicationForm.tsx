@@ -70,7 +70,7 @@ export function ApplicantApplicationForm({ initialProgramId = "" }: { initialPro
 
   const programsQuery = useQuery({
     queryKey: ["application", "published-programs"],
-    queryFn: () => programApi.list({ perPage: 100 }),
+    queryFn: () => programApi.list({ perPage: 50 }),
     staleTime: 5 * 60_000,
   });
 
