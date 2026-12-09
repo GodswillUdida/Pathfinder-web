@@ -29,8 +29,6 @@ export interface CreateApplicantRequest {
     location?: string;
     workplace?: string;
   };
-  /** Password is submitted only during email verification. */
-  password?: string;
   cohortOfferId?: string;
 }
 
@@ -117,3 +115,8 @@ export type VerifyApplicantRegistrationResponse = ApiSuccessResponse<{
 
 export type ApplicantListResponse =
   NestedPagePaginatedResponse<ApplicantResponse>;
+
+export type ResendApplicantRegistrationResponse = ApiSuccessResponse<{
+  resendAvailableAt: string;
+  codeExpiresAt: string;
+} | null>;
