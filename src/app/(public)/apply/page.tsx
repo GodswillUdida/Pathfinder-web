@@ -1,12 +1,11 @@
-// apply.page.tsx
+import type { Metadata } from "next";
+import { ApplyForm } from "@/features/intake/components/ApplyForm";
+
+export const metadata: Metadata = {
+  title: "Apply to Pathfinder",
+  description: "Choose your programme, courses and preferred learning path with Accountant Pathfinder.",
+};
 
 export default function ApplyPage() {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-screen py-2">
-      <h1 className="text-4xl font-bold">Apply Page</h1>
-      <p className="mt-4 text-lg text-gray-600">
-        This is the apply page. You can put your application form here.
-      </p>
-    </div>
-  );
+  return <ApplyForm />;
 }
