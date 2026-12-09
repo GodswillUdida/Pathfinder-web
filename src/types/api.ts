@@ -1,4 +1,5 @@
 import type { EnrollmentListItem, EnrollmentSource, EnrollmentStatus } from "./domain";
+import type { CourseDetailResponse, CourseListItem, ProgramDetailResponse, ProgramSummary } from "./catalog";
 
 /** Shared HTTP response envelopes. */
 export interface ApiResponse<T = unknown, M = Record<string, unknown>> {
@@ -130,3 +131,101 @@ export interface OrderDetailResponse {
 }
 
 export type CreateOrderResponse = ApiSuccessResponse<OrderDetailResponse>;
+
+export type ProgramListResponse = OffsetPaginatedResponse<ProgramSummary>;
+export type ProgramByIdResponse = ApiSuccessResponse<ProgramDetailResponse>;
+export type ProgramBySlugResponse = ApiSuccessResponse<ProgramDetailResponse>;
+
+export type CourseListResponse = OffsetPaginatedResponse<CourseListItem>;
+export type CourseDetailApiResponse = ApiSuccessResponse<CourseDetailResponse>;
+
+export interface EnrollmentDetailResponse {
+  id: string;
+  courseId: string;
+  pricingId: string | null;
+  orderItemId: string | null;
+  orderId: string | null;
+  source: EnrollmentSource;
+  status: EnrollmentStatus;
+  startedAt: string;
+  expiresAt: string | null;
+  completedAt: string | null;
+  progressPercentage: number;
+  hasAccess: boolean;
+  course: {
+    id: string;
+    title: string;
+    slug: string;
+    thumbnail: string | null;
+    level: import("./domain").CourseLevel;
+    issuesCertificate: boolean;
+    modules: Array<{
+      id: string;
+      title: string;
+      position: number;
+      totalDurationSeconds: number;
+      topics: Array<{
+        id: string;
+        title: string;
+        position: number;
+        durationSeconds: number;
+        videoAsset: {
+          status: import("./domain").VideoStatus;
+          thumbnailUrl: string | null;
+          durationSeconds: number | null;
+        } | null;
+      }>;
+    }>;
+  };
+  pricing: {
+    id: string;
+    name: string | null;
+    price: string;
+    currency: string;
+    isFree: boolean;
+    accessDurationDays: number | null;
+  } | null;
+  progressRecords: Array<{
+    id: string;
+    topicId: string;
+    completed: boolean;
+    watchedSeconds: number | null;
+    lastWatchedAt: string | null;
+  }>;
+  certificate: Array<{
+    id: string;
+    issuedAt: string;
+    url: string;
+    verification: string;
+  }>;
+  order: { id: string; status: import("./domain").PaymentStatus; createdAt: string } | null;
+  orderItem: { id: string; unitPrice: string; createdAt: string } | null;
+}
+
+export type EnrollmentDetailApiResponse = ApiSuccessResponse<EnrollmentDetailResponse>;
+
+export interface OrderListItemResponse {
+  id: string;
+  totalAmount: string;
+  isFreeOrder: boolean;
+  currency: string;
+  status: import("./domain").PaymentStatus;
+  createdAt: string;
+  expiresAt: string | null;
+  items: Array<{
+    id: string;
+    unitPrice: string;
+    quantity: number;
+    pricing: {
+      name: string | null;
+      course: { id: string; title: string; slug: string };
+    } | null;
+    cohortOffer: {
+      name: string;
+      cohort: { id: string; name: string };
+    } | null;
+  }>;
+}
+
+export type OrderListResponse = OffsetPaginatedResponse<OrderListItemResponse>;
+export type OrderDetailApiResponse = ApiSuccessResponse<OrderDetailResponse>;
