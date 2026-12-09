@@ -73,8 +73,29 @@ export type LiveSessionProvider =
   | "OTHER";
 
 export type LiveSessionStatus = "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
+export type LiveSessionDeliveryMode = "ONLINE" | "PHYSICAL" | "HYBRID";
 export type RecordingSource = "ZOOM_IMPORT" | "LIVEKIT_EGRESS" | "MANUAL_UPLOAD";
 export type ChatMessageType = "TEXT" | "IMAGE" | "SYSTEM";
+
+export type AttendanceOutcome =
+  | "PRESENT"
+  | "LATE"
+  | "LEFT_EARLY"
+  | "ABSENT"
+  | "EXCUSED"
+  | "UNVERIFIED";
+export type AttendanceRecordState = "PROVISIONAL" | "FINALIZED" | "REOPENED";
+export type AttendanceEventType =
+  | "CHECK_IN"
+  | "CHECK_OUT"
+  | "PROVIDER_JOIN"
+  | "PROVIDER_LEAVE"
+  | "MANUAL_PRESENT"
+  | "MANUAL_ABSENT"
+  | "AUTOMATED_RECONCILIATION"
+  | "ADMIN_CORRECTION";
+export type AttendanceEvidenceSource = "QR" | "MANUAL_SHEET" | "PROVIDER" | "SYSTEM" | "ADMIN";
+export type AttendanceRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
 
 // ============================================================
 // IDENTITY / SESSION
@@ -666,6 +687,9 @@ export interface LiveSession {
   roomName: string | null;
   meetingAccountId: string | null;
   listedPublicly: boolean;
+  deliveryMode: LiveSessionDeliveryMode;
+  attendanceEnabled: boolean;
+  qrAttendanceEnabled: boolean;
   status: LiveSessionStatus;
   cancelledReason: string | null;
   recordingUrl: string | null;
@@ -693,9 +717,98 @@ export interface LiveSessionRecording {
   durationSeconds: number | null;
   fileSizeBytes: string | null;
   thumbnailUrl: string | null;
+  providerData: Record<string, unknown> | null;
+  retryCount: number;
+  lastError: string | null;
   readyAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+
+/** Computed/finalized attendance row for one learner and live session. */
+export interface LiveSessionAttendance {
+  id: string;
+  sessionId: string;
+  userId: string;
+  cohortId: string | null;
+  outcome: AttendanceOutcome;
+  state: AttendanceRecordState;
+  attendedSeconds: number;
+  requiredSeconds: number | null;
+  firstCheckInAt: string | null;
+  lastCheckOutAt: string | null;
+  lateBySeconds: number | null;
+  leftEarlySeconds: number | null;
+  evidenceSource: AttendanceEvidenceSource | null;
+  calculationMeta: Record<string, unknown> | null;
+  finalizedAt: string | null;
+  finalizedById: string | null;
+  overrideReason: string | null;
+  overrideById: string | null;
+  overrideAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LiveSessionAttendanceEvent {
+  id: string;
+  sessionId: string;
+  attendanceId: string | null;
+  userId: string;
+  type: AttendanceEventType;
+  source: AttendanceEvidenceSource;
+  occurredAt: string;
+  externalEventId: string | null;
+  meta: Record<string, unknown> | null;
+  recordedById: string | null;
+  createdAt: string;
+}
+
+export interface AttendanceExcuseRequest {
+  id: string;
+  sessionId: string;
+  userId: string;
+  attendanceId: string | null;
+  timing: string;
+  reasonCategory: string;
+  explanation: string | null;
+  evidenceUrl: string | null;
+  status: AttendanceRequestStatus;
+  reviewedById: string | null;
+  reviewReason: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceCorrectionRequest {
+  id: string;
+  attendanceId: string;
+  userId: string;
+  explanation: string;
+  evidenceUrl: string | null;
+  status: AttendanceRequestStatus;
+  reviewedById: string | null;
+  reviewReason: string | null;
+  reviewedAt: string | null;
+  previousOutcome: AttendanceOutcome | null;
+  newOutcome: AttendanceOutcome | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceAuditLog {
+  id: string;
+  attendanceId: string | null;
+  sessionId: string | null;
+  userId: string | null;
+  actorId: string;
+  action: string;
+  reason: string | null;
+  before: unknown;
+  after: unknown;
+  createdAt: string;
 }
 
 // ============================================================
