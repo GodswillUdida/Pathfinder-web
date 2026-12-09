@@ -57,27 +57,51 @@ function CohortCheckoutContent() {
     setBusy(true);
     setError(null);
     try {
+      const orderStorageKey = "pathfinder:cohort-order:" + offerId;
+      const idempotencyStorageKey = "pathfinder:cohort-idempotency:" + offerId;
       let activeOrder = currentOrder;
-      if (!activeOrder) {
-        const storageKey = "pathfinder:cohort-idempotency:" + offerId;
-        let idempotencyKey = window.sessionStorage.getItem(storageKey);
-        if (!idempotencyKey) {
-          idempotencyKey = window.crypto.randomUUID();
-          window.sessionStorage.setItem(storageKey, idempotencyKey);
-        }
-        const response = await billingApi.createOrder([{ cohortOfferId: offerId }], idempotencyKey);
-        if (!response.success) throw new Error(response.message || "The cohort order could not be created.");
-        activeOrder = response.data;
-        window.sessionStorage.setItem("pathfinder:cohort-order:" + offerId, activeOrder.id);
-        setOrderId(activeOrder.id);
-      }
 
-      if (activeOrder.status === "PAID") {
+      if (activeOrder?.status === "PAID") {
         router.push("/checkout/success?orderId=" + encodeURIComponent(activeOrder.id));
         return;
       }
-      if (activeOrder.status !== "PENDING") {
-        throw new Error("This cohort order is no longer payable. Contact Pathfinder support before creating another order.");
+
+      const orderExpired = Boolean(activeOrder?.expiresAt && Date.parse(activeOrder.expiresAt) <= Date.now());
+      if (activeOrder && (activeOrder.status !== "PENDING" || orderExpired)) {
+        if (activeOrder.status === "REFUNDED") {
+          throw new Error("This cohort order was refunded. Contact Pathfinder support before trying again.");
+        }
+        const latestPayment = activeOrder.payments.at(-1);
+        if (latestPayment) {
+          const verification = await billingApi.verifyPayment(latestPayment.reference);
+          if (!verification.success || !verification.data) {
+            throw new Error(verification.message || "The previous payment could not be verified. Do not pay again yet.");
+          }
+          if (verification.data.status === "success" && verification.data.success) {
+            router.push("/checkout/success?orderId=" + encodeURIComponent(activeOrder.id));
+            return;
+          }
+          if (verification.data.status === "pending") {
+            throw new Error("The previous payment is still processing. Wait for confirmation before starting another payment.");
+          }
+        }
+        window.sessionStorage.removeItem(orderStorageKey);
+        window.sessionStorage.removeItem(idempotencyStorageKey);
+        setOrderId(null);
+        activeOrder = undefined;
+      }
+
+      if (!activeOrder) {
+        let idempotencyKey = window.sessionStorage.getItem(idempotencyStorageKey);
+        if (!idempotencyKey) {
+          idempotencyKey = window.crypto.randomUUID();
+          window.sessionStorage.setItem(idempotencyStorageKey, idempotencyKey);
+        }
+        const response = await billingApi.createOrder([{ cohortOfferId: offerId }], idempotencyKey);
+        if (!response.success || !response.data) throw new Error(response.message || "The cohort order could not be created.");
+        activeOrder = response.data;
+        window.sessionStorage.setItem(orderStorageKey, activeOrder.id);
+        setOrderId(activeOrder.id);
       }
 
       const payment = await billingApi.initializePaystack(activeOrder.id);
