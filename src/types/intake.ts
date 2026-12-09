@@ -97,6 +97,7 @@ export interface ApplicantResponse {
     registrationSource: StudentRegistrationSource;
     userId: string;
   } | null;
+  emailVerificationRequired?: boolean;
 }
 
 export interface PendingApplicantVerification {
