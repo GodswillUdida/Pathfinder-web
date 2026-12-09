@@ -7,11 +7,11 @@
 // instructor workspace keeps every admin privilege.
 import type { Role } from "@/types/domain";
 
-export type Workspace = "student" | "instructor" | "admin";
+export type Workspace = "student" | "instructor" | "admin" | "support";
 
 export const WORKSPACE_COOKIE = "pf_workspace";
 
-const ROLES: readonly Role[] = ["student", "instructor", "admin", "superadmin"];
+const ROLES: readonly Role[] = ["student", "instructor", "admin", "superadmin", "support"];
 
 /** Unknown / missing roles collapse to the least-privileged one. */
 export function normalizeRole(raw: string | null | undefined): Role {
@@ -21,9 +21,9 @@ export function normalizeRole(raw: string | null | undefined): Role {
 const WORKSPACES_BY_ROLE: Record<Role, readonly Workspace[]> = {
   student: ["student"],
   instructor: ["instructor"],
-  admin: ["admin"],
-  // Superadmin owns the whole platform and may teach, so both are open.
-  superadmin: ["admin", "instructor"],
+  admin: ["admin", "instructor"],
+  superadmin: ["admin", "instructor", "support"],
+  support: ["support"],
 };
 
 export function workspacesFor(role: Role): readonly Workspace[] {
@@ -43,10 +43,11 @@ export const WORKSPACE_HOME: Record<Workspace, string> = {
   student: "/dashboard",
   instructor: "/instructor",
   admin: "/admin",
+  support: "/support",
 };
 
 export function isWorkspace(v: string | null | undefined): v is Workspace {
-  return v === "student" || v === "instructor" || v === "admin";
+  return v === "student" || v === "instructor" || v === "admin" || v === "support";
 }
 
 /** Last-used workspace if still allowed, otherwise the role's first one. */
@@ -58,6 +59,7 @@ export function defaultWorkspace(role: Role, last?: string | null): Workspace {
 export function workspaceFromPath(pathname: string): Workspace {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
   if (pathname === "/instructor" || pathname.startsWith("/instructor/")) return "instructor";
+  if (pathname === "/support" || pathname.startsWith("/support/")) return "support";
   return "student";
 }
 
@@ -66,12 +68,14 @@ export const ROLE_LABEL: Record<Role, string> = {
   instructor: "Instructor",
   admin: "Admin",
   superadmin: "Super admin",
+  support: "Support",
 };
 
 export const WORKSPACE_META: Record<Workspace, { label: string; blurb: string }> = {
   student: { label: "Learning", blurb: "Courses, progress, community" },
   instructor: { label: "Teaching", blurb: "Your courses and learners" },
   admin: { label: "Administration", blurb: "Catalog, people, revenue" },
+  support: { label: "Support", blurb: "Assistance and troubleshooting" },
 };
 
 /** Client-only: remember the last workspace so the next sign-in lands there. */

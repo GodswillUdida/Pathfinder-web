@@ -1,8 +1,8 @@
 // src/components/shell/nav.ts
 import {
   Award, Bell, BookOpen, CalendarClock, Compass, CreditCard, FolderKanban,
-  GraduationCap, Layers, LayoutDashboard, Library, Megaphone, MessagesSquare,
-  Receipt, Settings, ShieldCheck, Star, Users, UsersRound, Video,
+  GraduationCap, Layers, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
+  Receipt, Settings, ShieldCheck, Star, Ticket, Users, UsersRound, Video,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/domain";
@@ -104,6 +104,41 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       ],
     },
   ],
+  support: [
+  {
+    items: [
+      {
+        label: "Overview",
+        href: "/support",
+        icon: LayoutDashboard,
+        ready: true,
+        exact: true,
+      },
+    ],
+  },
+  {
+    label: "Support",
+    items: [
+      { label: "Tickets", href: "/support/tickets", icon: Ticket },
+      { label: "Learning issues", href: "/support/learning-issues", icon: BookOpen },
+      { label: "Escalations", href: "/support/escalations", icon: LifeBuoy  },
+    ],
+  },
+  {
+    label: "People & transactions",
+    items: [
+      { label: "Applicants & students", href: "/support/people", icon: Users },
+      { label: "Orders & payments", href: "/support/orders", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { label: "Notifications", href: "/support/notifications", icon: Bell },
+      { label: "Settings", href: "/support/settings", icon: Settings },
+    ],
+  },
+],
 };
 
 export function navFor(ws: Workspace, role: Role): NavGroup[] {
