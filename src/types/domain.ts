@@ -13,7 +13,7 @@ export type CourseStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type CourseLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "PROFESSIONAL";
 
 /** Lowercase on the backend — do not uppercase. */
-export type Role = "student" | "instructor" | "admin" | "superadmin";
+export type Role = "student" | "instructor" | "admin" | "superadmin" | "support";
 
 export type VideoProvider = "BUNNY" | "AWS" | "CLOUDFLARE" | "MUX";
 export type VideoStatus = "QUEUED" | "PROCESSING" | "UPLOADED" | "READY" | "FAILED";
