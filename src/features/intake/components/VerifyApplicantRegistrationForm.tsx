@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { intakeApi } from "@/features/intake/api";
@@ -10,7 +10,6 @@ import { intakeApi } from "@/features/intake/api";
 const CODE_LENGTH = 6;
 
 export function VerifyApplicantRegistrationForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const pendingId = params.get("pending") ?? "";
   const offerId = params.get("offerId");
@@ -20,18 +19,21 @@ export function VerifyApplicantRegistrationForm() {
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resendAt, setResendAt] = useState<number>(resendParam ? Date.parse(resendParam) : Date.now() + 60_000);
+  const [resendAt, setResendAt] = useState<number>(resendParam ? Date.parse(resendParam) : 0);
   const [expiresAt, setExpiresAt] = useState<number | null>(expiresParam ? Date.parse(expiresParam) : null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitting = useRef(false);
 
   useEffect(() => {
+    // Read the wall clock only after mount; render remains deterministic.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const resendSeconds = now ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
   const expired = expiresAt !== null && now >= expiresAt;
 
   function setDigit(index: number, value: string) {

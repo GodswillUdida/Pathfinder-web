@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, GraduationCap, MapPin, MonitorPlay, Users } from "lucide-react";
@@ -142,13 +143,9 @@ export function ApplyForm() {
     [programQuery.data],
   );
 
-  const selectedOffer = useMemo(() => {
-    for (const cohort of cohortsQuery.data ?? []) {
-      const offer = cohort.offers.find((item) => item.id === values.cohortOfferId);
-      if (offer) return { cohort, offer };
-    }
-    return null;
-  }, [cohortsQuery.data, values.cohortOfferId]);
+  const selectedOffer = (cohortsQuery.data ?? [])
+    .flatMap((cohort) => cohort.offers.map((offer) => ({ cohort, offer })))
+    .find((item) => item.offer.id === values.cohortOfferId) ?? null;
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -520,7 +517,7 @@ export function ApplyForm() {
                 )}
                 <label className="flex items-start gap-3 border-t border-border pt-5 text-sm leading-6">
                   <input type="checkbox" checked={values.consent} onChange={(e) => update("consent", e.target.checked)} className="mt-1 size-4 accent-[var(--brand-600)]" />
-                  <span>I confirm that the information provided is accurate and agree to Pathfinder processing it to manage my application. Read the <a href="/legal/privacy" className="font-semibold text-primary underline-offset-2 hover:underline">Privacy Notice</a>.</span>
+                  <span>I confirm that the information provided is accurate and agree to Pathfinder processing it to manage my application. Read the <Link href="/legal/privacy" className="font-semibold text-primary underline-offset-2 hover:underline">Privacy Notice</Link>.</span>
                 </label>
               </div>
             ) : null}

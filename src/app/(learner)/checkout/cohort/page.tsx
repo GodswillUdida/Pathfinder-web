@@ -81,7 +81,7 @@ function CohortCheckoutContent() {
       }
 
       const payment = await billingApi.initializePaystack(activeOrder.id);
-      if (!payment.success) throw new Error(payment.message || "Payment could not be initialized.");
+      if (!payment.success || !payment.data) throw new Error(payment.message || "Payment could not be initialized.");
       if (payment.data.requiresPayment) {
         if (!payment.data.paymentLink) throw new Error("The payment provider did not return a checkout link.");
         window.location.assign(payment.data.paymentLink);
