@@ -71,7 +71,7 @@ function CohortCheckoutContent() {
         if (activeOrder.status === "REFUNDED") {
           throw new Error("This cohort order was refunded. Contact Pathfinder support before trying again.");
         }
-        const latestPayment = activeOrder.payments.at(-1);
+        const latestPayment = activeOrder.payments[activeOrder.payments.length - 1];
         if (latestPayment) {
           const verification = await billingApi.verifyPayment(latestPayment.reference);
           if (!verification.success || !verification.data) {
