@@ -95,7 +95,7 @@ function CohortCheckoutContent() {
     }
   }
 
-  if (!hydrated || offerQuery.isPending || (orderId && orderQuery.isPending)) {
+  if (!hydrated || (Boolean(offerId) && offerQuery.isPending) || (orderId && orderQuery.isPending)) {
     return <div className="mx-auto max-w-3xl animate-pulse py-20"><div className="h-8 w-48 rounded bg-secondary" /><div className="mt-6 h-64 rounded-xl bg-secondary" /></div>;
   }
 
