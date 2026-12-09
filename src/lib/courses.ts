@@ -1,6 +1,7 @@
 // lib/api/course.ts
 import { apiClient } from "@/lib/api/client";
-import { ApiResponse, PaginatedResponse } from "@/types";
+import type { ApiResponse } from "@/types";
+import type { CourseListResponse } from "@/types/api";
 import {
   CourseAnalytics,
   CourseFormInput,
@@ -71,7 +72,7 @@ export const courseApi = {
    */
   list(
     params: ListCoursesParams = {},
-  ): Promise<PaginatedResponse<CourseCatalogItem>> {
+  ): Promise<CourseListResponse> {
     const qs = new URLSearchParams();
     const limit = params.perPage ?? 20;
     const offset = params.page ? (params.page - 1) * limit : 0;
@@ -83,9 +84,9 @@ export const courseApi = {
     if (params.level) qs.set("level", params.level);
 
     const query = qs.toString();
-    return apiClient.get(`/courses${query ? `?${query}` : ""}`) as Promise<
-      PaginatedResponse<CourseCatalogItem>
-    >;
+    return apiClient.get<CourseCatalogItem[]>(
+      `/courses${query ? `?${query}` : ""}`,
+    ) as Promise<CourseListResponse>;
   },
 
   /** GET /courses/:id */
