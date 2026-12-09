@@ -157,7 +157,8 @@ export interface ProgramCourse {
   };
 }
 
-export interface ProgramDetail extends ProgramWithCount {
+export interface ProgramDetail
+  extends Pick<Program, "id" | "title" | "slug" | "description" | "image" | "status" | "createdAt" | "updatedAt"> {
   courses: ProgramCourse[];
 }
 
@@ -392,7 +393,7 @@ export interface Progress {
   attemptId: string | null;
   completed: boolean;
   watchedSeconds: number | null;
-  watchedRanges: WatchedRange[];
+  watchedRanges: WatchedRange[] | null;
   lastWatchedAt: string | null;
   duration: number | null;
   updatedAt: string;
