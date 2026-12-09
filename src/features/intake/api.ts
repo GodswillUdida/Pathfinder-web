@@ -42,7 +42,7 @@ export interface PendingRegistrationVerification {
 
 export const intakeApi = {
   register(payload: ApplicantApplicationPayload): Promise<ApiResponse<ApplicantRegistrationResult>> {
-    return apiClient.post<ApplicantRegistrationResult>("/intake/register", payload);
+    return apiClient.post<ApplicantRegistrationResult>("/intake/register", { ...payload });
   },
 
   verify(payload: PendingRegistrationVerification): Promise<ApiResponse<unknown>> {
@@ -50,6 +50,9 @@ export const intakeApi = {
   },
 
   resend(pendingId: string): Promise<ApiResponse<{ codeExpiresAt: string; resendAvailableAt: string } | null>> {
-    return apiClient.post("/intake/register/resend", { pendingId });
+    return apiClient.post<{ codeExpiresAt: string; resendAvailableAt: string } | null>(
+      "/intake/register/resend",
+      { pendingId },
+    );
   },
 } as const;
