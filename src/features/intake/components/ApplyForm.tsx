@@ -171,6 +171,12 @@ export function ApplyForm() {
       if (courses.length === 0) return "This programme has no published courses available for application yet.";
       if (values.papers.length === 0) return "Select at least one course or paper.";
       if (values.cohortOfferId && !selectedOffer) return "The selected cohort offer is no longer available. Choose another or continue without one.";
+      if (selectedOffer?.offer.includesCourseAccess) {
+        const cohortCourseIds = new Set(selectedOffer.cohort.courses.map((course) => course.courseId));
+        if (!values.papers.every((courseId) => cohortCourseIds.has(courseId))) {
+          return "This cohort offer includes course access. Select only courses assigned to this cohort, or choose another offer.";
+        }
+      }
     }
     if (step === 1) {
       if (values.fullName.trim().length < 2) return "Enter your full name.";
