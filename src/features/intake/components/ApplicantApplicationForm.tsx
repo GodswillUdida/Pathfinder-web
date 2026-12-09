@@ -58,10 +58,10 @@ function FormField({
   );
 }
 
-export function ApplicantApplicationForm() {
+export function ApplicantApplicationForm({ initialProgramId = "" }: { initialProgramId?: string }) {
   const router = useRouter();
   const [values, setValues] = useState(initialValues);
-  const [programId, setProgramId] = useState("");
+  const [programId, setProgramId] = useState(initialProgramId);
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
