@@ -78,8 +78,55 @@ export interface CreateOrderRequest {
   phone?: string;
 }
 
-export type CreateOrderResponse = ApiSuccessResponse<{
-  order: import("./domain").Order;
-  checkoutUrl?: string | null;
-  paymentReference?: string | null;
-}>;
+export interface OrderDetailResponse {
+  id: string;
+  userId: string;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+  totalAmount: string;
+  isFreeOrder: boolean;
+  currency: string;
+  status: import("./domain").PaymentStatus;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+  items: Array<{
+    id: string;
+    pricingId: string | null;
+    cohortOfferId: string | null;
+    unitPrice: string;
+    quantity: number;
+    bonusDays: number;
+    createdAt: string;
+    includesCourseAccess: boolean | null;
+    includedCourseIds: string[];
+    cohortEndsAt: string | null;
+    pricing: {
+      id: string;
+      name: string | null;
+      accessDurationDays: number | null;
+      course: { id: string; title: string; slug: string };
+    } | null;
+    cohortOffer: {
+      id: string;
+      name: string;
+      cohort: {
+        id: string;
+        name: string;
+        startsAt: string | null;
+        endsAt: string | null;
+      };
+    } | null;
+  }>;
+  payments: Array<{
+    id: string;
+    reference: string;
+    status: import("./domain").PaymentStatus;
+    gateway: import("./domain").PaymentGateway;
+    amount: string;
+    createdAt: string;
+  }>;
+}
+
+export type CreateOrderResponse = ApiSuccessResponse<OrderDetailResponse>;
