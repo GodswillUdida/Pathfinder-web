@@ -62,6 +62,14 @@ export function ProgramDetailView({ slug }: { slug: string }) {
             <span className="inline-flex items-center gap-2"><BookOpen className="size-4" />{courses.length} {courses.length === 1 ? "course" : "courses"} shown</span>
             <span className="inline-flex items-center gap-2"><GraduationCap className="size-4" />Structured learning</span>
           </div>
+          <div className="mt-8">
+            <Link
+              href={"/apply?programId=" + encodeURIComponent(program.id)}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Apply to this programme <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
         </div>
         <div className="relative aspect-[5/4] overflow-hidden rounded-2xl bg-secondary">
           {program.image ? <Image src={program.image} alt="" fill sizes="(max-width: 768px) 100vw, 40vw" unoptimized className="object-cover" /> : <div className="absolute inset-0 grid place-items-center text-brand-600"><GraduationCap className="size-16" strokeWidth={1.2} /></div>}
