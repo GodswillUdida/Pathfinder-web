@@ -18,7 +18,8 @@ export type Role = "student" | "instructor" | "admin" | "superadmin" | "support"
 export type VideoProvider = "BUNNY" | "AWS" | "CLOUDFLARE" | "MUX";
 export type VideoStatus = "QUEUED" | "PROCESSING" | "UPLOADED" | "READY" | "FAILED";
 export type ResourceType = "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
-export type TopicResourceStatus = "QUEUED" | "PROCESSING" | "READY" | "FAILED";
+export type ResourceStatus = "QUEUED" | "PROCESSING" | "READY" | "FAILED";
+export type TopicResourceStatus = ResourceStatus;
 export type CohortCompletionPolicy = "READ_ONLY" | "ACTIVE" | "CLOSED";
 export type LearningAttemptStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ABANDONED";
 
@@ -482,6 +483,7 @@ export interface Order {
   id: string;
   /** Required — no guest checkout. */
   userId: string;
+  idempotencyKey: string | null;
   email: string | null;
   name: string | null;
   phone: string | null;
