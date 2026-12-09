@@ -19,8 +19,10 @@ export type VideoProvider = "BUNNY" | "AWS" | "CLOUDFLARE" | "MUX";
 export type VideoStatus = "QUEUED" | "PROCESSING" | "UPLOADED" | "READY" | "FAILED";
 export type ResourceType = "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
 export type TopicResourceStatus = "QUEUED" | "PROCESSING" | "READY" | "FAILED";
+export type CohortCompletionPolicy = "READ_ONLY" | "ACTIVE" | "CLOSED";
+export type LearningAttemptStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ABANDONED";
 
-export type EnrollmentStatus = "ACTIVE" | "EXPIRED" | "REVOKED";
+export type EnrollmentStatus = "ACTIVE" | "EXPIRED" | "SUSPENDED" | "REVOKED";
 /** How the enrollment was CREATED. Renewals do not change this. */
 export type EnrollmentSource = "PURCHASE" | "ADMIN_GRANT" | "COHORT_SEAT";
 
@@ -30,8 +32,8 @@ export type PaymentGateway = "PAYSTACK" | "FLUTTERWAVE" | "STRIPE";
 export type StudentStatus = "ACTIVE" | "SUSPENDED" | "ALUMNI" | "WITHDRAWN";
 export type StudentRegistrationSource = "MANUAL" | "CSV_IMPORT" | "APPLICATION";
 
-export type CohortStatus = "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
-export type CohortMemberStatus = "ACTIVE" | "REMOVED" | "COMPLETED";
+export type CohortStatus = "DRAFT" | "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED" | "CANCELLED";
+export type CohortMemberStatus = "ACTIVE" | "SUSPENDED" | "EXPIRED" | "REMOVED" | "COMPLETED";
 export type CohortMemberSource = "PURCHASE" | "ADMIN" | "IMPORT";
 
 export type ApplicantStatus = "PENDING" | "REVIEWED" | "APPROVED" | "REJECTED";
@@ -94,7 +96,7 @@ export interface SessionUser {
   emailVerified: boolean;
   profileImage: string | null;
   phone?: string | null;
-  studentProfile?: Pick<StudentProfile, "status"> | null;
+  studentProfile?: { status: StudentStatus | "PENDING" | "REJECTED" } | null;
 }
 
 // ============================================================
@@ -143,7 +145,16 @@ export interface ProgramCourse {
   course: Pick<
     Course,
     "id" | "title" | "slug" | "thumbnail" | "status" | "level" | "totalDurationSeconds"
-  >;
+  > & {
+    pricings: Array<{
+      id: string;
+      name: string | null;
+      price: string;
+      currency: string;
+      isFree: boolean;
+      accessDurationDays: number | null;
+    }>;
+  };
 }
 
 export interface ProgramDetail extends ProgramWithCount {
@@ -335,11 +346,20 @@ export interface Enrollment {
 /** List/detail responses should include this computed flag from the API. */
 export type EnrollmentWithAccess = Enrollment & { hasAccess: boolean };
 
-export type EnrollmentListItem = EnrollmentWithAccess & {
+/** Exact learner list projection from enrollment.repo.ts. */
+export interface EnrollmentListItem {
+  id: string;
+  courseId: string;
+  source: EnrollmentSource;
+  status: EnrollmentStatus;
+  startedAt: string;
+  expiresAt: string | null;
+  completedAt: string | null;
+  progressPercentage: number;
+  hasAccess: boolean;
   course: Pick<Course, "id" | "title" | "slug" | "thumbnail">;
-  pricing: Pick<CoursePricing, "id" | "name" | "accessDurationDays" | "bonusDays"> | null;
-  certificate?: Certificate | null;
-};
+  pricing: Pick<CoursePricing, "id" | "name" | "accessDurationDays"> | null;
+}
 
 export interface EnrollmentWithCourse extends EnrollmentWithAccess {
   course: CourseWithInstructor;
@@ -353,10 +373,23 @@ export interface EnrollmentWithProgress extends EnrollmentWithCourse {
 
 export type WatchedRange = [start: number, end: number];
 
+export interface LearningAttempt {
+  id: string;
+  enrollmentId: string;
+  cohortId: string | null;
+  status: LearningAttemptStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  isLegacy: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Progress {
   id: string;
   enrollmentId: string;
   topicId: string;
+  attemptId: string | null;
   completed: boolean;
   watchedSeconds: number | null;
   watchedRanges: WatchedRange[];
@@ -382,6 +415,7 @@ export interface Cohort {
   capacity: number | null;
   createdById: string;
   deletedAt: string | null;
+  completionPolicy: CohortCompletionPolicy;
   createdAt: string;
   updatedAt: string;
 }
@@ -473,6 +507,9 @@ export interface OrderItem {
   bonusDays: number;
   unitPrice: string;
   quantity: number;
+  includesCourseAccess: boolean | null;
+  includedCourseIds: string[];
+  cohortEndsAt: string | null;
   createdAt: string;
 }
 
@@ -502,10 +539,14 @@ export interface Payment {
 export interface Certificate {
   id: string;
   enrollmentId: string;
+  attemptId: string | null;
   issuedAt: string;
   url: string;
   verification: string;
   courseTitleAtIssuance: string;
+  revokedAt: string | null;
+  revocationReason: string | null;
+  revokedById: string | null;
 }
 
 /** Exactly one of pricingId | cohortOfferId. */
@@ -695,6 +736,14 @@ export interface ChatReadState {
 // APPLICANT
 // ============================================================
 
+export interface ApplicantPaper {
+  id: string;
+  applicantId: string;
+  paperName: string;
+  courseId: string | null;
+  course: Pick<Course, "id" | "title" | "code"> | null;
+}
+
 export interface Applicant {
   id: string;
   fullName: string;
@@ -705,6 +754,9 @@ export interface Applicant {
   previousCenter: string | null;
   isNewStudent: boolean;
   level: string | null;
+  programId: string | null;
+  program: Pick<Program, "id" | "title" | "slug"> | null;
+  papers: ApplicantPaper[];
   careerChallenges: string | null;
   referredBy: string | null;
   documents: string[];
