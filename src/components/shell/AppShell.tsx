@@ -272,7 +272,11 @@ function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        aria-label={collapsed ? `Open account menu for ${user.name}` : undefined}
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-xl border border-sidebar-border bg-sidebar p-2.5 text-left outline-none transition-colors hover:border-sidebar-ring/50 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+          collapsed && "justify-center px-2",
+        )}
       >
         <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
           {user.avatar ? <Image src={user.avatar} alt="" fill sizes="36px" unoptimized className="object-cover" /> : initials(user.name)}
@@ -280,12 +284,10 @@ function UserCard({ user, collapsed }: { user: ShellUser; collapsed: boolean }) 
         {!collapsed && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-sidebar-foreground">{user.name}</span>
-            <span className="flex items-center gap-1 truncate text-xs text-sidebar-foreground/60">
-              {hasAdminPrivileges(user.role) && <ShieldCheck className="size-3 text-success" aria-hidden />}
-              {ROLE_LABEL[user.role]}
-            </span>
+            <span className="block truncate text-xs text-sidebar-foreground/60">{user.email}</span>
           </span>
         )}
+        {!collapsed && <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground/45" aria-hidden />}
       </button>
       <AnimatePresence>
         {open && (
