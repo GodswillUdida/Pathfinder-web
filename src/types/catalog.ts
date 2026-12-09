@@ -104,3 +104,25 @@ export type CourseListItem = CourseCatalogItem;
 
 /** Course GET detail projection from COURSE_DETAIL_SELECT. */
 export type CourseDetailResponse = CoursePublicDetail;
+
+
+export interface CohortDiscoveryItem {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  centre: string | null;
+  learningMode: import("./domain").LearningMode;
+  status: import("./domain").CohortStatus;
+  startsAt: string | null;
+  endsAt: string | null;
+  capacity: number | null;
+  offers: CohortOfferCatalogItem[];
+  courses: Array<{ courseId: string; title: string; slug: string }>;
+}
+
+export interface CohortDiscoveryResponse {
+  success: true;
+  data: CohortDiscoveryItem[];
+  meta: { total: number; page: number; limit: number; pages: number; hasMore: boolean };
+}

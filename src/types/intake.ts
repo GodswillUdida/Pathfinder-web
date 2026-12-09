@@ -1,4 +1,5 @@
 import type {
+  LearningMode,
   ApplicantStatus,
   StudentRegistrationSource,
   StudentStatus,
@@ -6,7 +7,7 @@ import type {
 } from "./domain";
 import type { ApiSuccessResponse, NestedPagePaginatedResponse } from "./api";
 
-/** POST /intake/register. papers contains course IDs in programId. */
+/** POST /intake/register. papers contains published course IDs belonging to programId. */
 export interface CreateApplicantRequest {
   fullName: string;
   email: string;
@@ -16,6 +17,8 @@ export interface CreateApplicantRequest {
   previousCenter?: string;
   isNewStudent: boolean;
   programId: string;
+  learningMode: LearningMode;
+  password?: string;
   level?: string;
   careerChallenges?: string;
   referredBy?: string;
@@ -39,7 +42,6 @@ export type UpdateApplicantRequest = Partial<
 export interface VerifyApplicantRegistrationRequest {
   pendingId: string;
   code: string;
-  password: string;
 }
 
 export interface ResendApplicantRegistrationRequest {
@@ -64,6 +66,8 @@ export interface ApplicantResponse {
   isNewStudent: boolean;
   level: string | null;
   programId: string | null;
+  learningMode: LearningMode;
+  program: { id: string; title: string; slug: string } | null;
   program: { id: string; title: string; slug: string } | null;
   papers: ApplicantPaperResponse[];
   careerChallenges: string | null;

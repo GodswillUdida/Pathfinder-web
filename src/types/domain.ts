@@ -34,6 +34,7 @@ export type PaymentGateway = "PAYSTACK" | "FLUTTERWAVE" | "STRIPE";
 export type StudentStatus = "ACTIVE" | "SUSPENDED" | "ALUMNI" | "WITHDRAWN";
 export type StudentRegistrationSource = "MANUAL" | "CSV_IMPORT" | "APPLICATION";
 
+export type LearningMode = "ONLINE" | "PHYSICAL" | "HYBRID";
 export type CohortStatus = "DRAFT" | "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED" | "CANCELLED";
 export type CohortMemberStatus = "ACTIVE" | "SUSPENDED" | "EXPIRED" | "REMOVED" | "COMPLETED";
 export type CohortMemberSource = "PURCHASE" | "ADMIN" | "IMPORT";
