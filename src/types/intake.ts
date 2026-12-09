@@ -68,7 +68,6 @@ export interface ApplicantResponse {
   programId: string | null;
   learningMode: LearningMode;
   program: { id: string; title: string; slug: string } | null;
-  program: { id: string; title: string; slug: string } | null;
   papers: ApplicantPaperResponse[];
   careerChallenges: string | null;
   referredBy: string | null;

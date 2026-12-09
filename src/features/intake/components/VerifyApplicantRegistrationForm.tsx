@@ -14,12 +14,14 @@ export function VerifyApplicantRegistrationForm() {
   const params = useSearchParams();
   const pendingId = params.get("pending") ?? "";
   const offerId = params.get("offerId");
+  const expiresParam = params.get("expires");
+  const resendParam = params.get("resend");
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resendAt, setResendAt] = useState<number>(Date.now() + 60_000);
-  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [resendAt, setResendAt] = useState<number>(resendParam ? Date.parse(resendParam) : Date.now() + 60_000);
+  const [expiresAt, setExpiresAt] = useState<number | null>(expiresParam ? Date.parse(expiresParam) : null);
   const [now, setNow] = useState(Date.now());
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitting = useRef(false);

@@ -245,7 +245,10 @@ export function ApplyForm() {
       const response = await intakeApi.register(payload);
       if (!response.success) throw new Error(response.message || "Your application could not be submitted.");
       if ("verificationRequired" in response.data) {
-        const verifyUrl = "/apply/verify?pending=" + encodeURIComponent(response.data.pendingId) + (values.cohortOfferId ? "&offerId=" + encodeURIComponent(values.cohortOfferId) : "");
+        const verifyUrl = "/apply/verify?pending=" + encodeURIComponent(response.data.pendingId)
+          + "&expires=" + encodeURIComponent(response.data.codeExpiresAt)
+          + "&resend=" + encodeURIComponent(response.data.resendAvailableAt)
+          + (values.cohortOfferId ? "&offerId=" + encodeURIComponent(values.cohortOfferId) : "");
         router.push(verifyUrl);
         return;
       }
