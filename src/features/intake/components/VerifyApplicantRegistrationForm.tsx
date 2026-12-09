@@ -35,7 +35,7 @@ export function VerifyApplicantRegistrationForm() {
   const expired = expiresAt !== null && now >= expiresAt;
 
   function setDigit(index: number, value: string) {
-    if (!/^\\d*$/.test(value)) return;
+    if (!/^\d*$/.test(value)) return;
     const next = [...digits];
     next[index] = value.slice(-1);
     setDigits(next);
@@ -45,7 +45,7 @@ export function VerifyApplicantRegistrationForm() {
 
   function pasteCode(event: ClipboardEvent<HTMLDivElement>) {
     event.preventDefault();
-    const pasted = event.clipboardData.getData("text").replace(/\\D/g, "").slice(0, CODE_LENGTH);
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, CODE_LENGTH);
     if (!pasted) return;
     const next = Array(CODE_LENGTH).fill("");
     pasted.split("").forEach((digit, index) => { next[index] = digit; });
