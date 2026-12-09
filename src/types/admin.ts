@@ -5,6 +5,7 @@ import { z } from "zod";
 import type {
   CourseLevel,
   CourseStatus,
+  CohortStatus,
   ProgramStatus,
   ResourceType,
   StudentStatus,
@@ -108,7 +109,7 @@ export interface CohortFormInput {
   slug?: string;
   description?: string | null;
   centre?: string | null;
-  status?: "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  status?: CohortStatus;
   startsAt?: string | null;
   endsAt?: string | null;
   capacity?: number | null;
@@ -160,7 +161,7 @@ export interface ListCohortsParams {
   page?: number;
   perPage?: number;
   search?: string;
-  status?: "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  status?: CohortStatus;
   centre?: string;
 }
 
