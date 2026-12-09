@@ -1,5 +1,5 @@
 // Public catalogue payloads mirror backend select shapes; keep these narrower than admin models.
-import type { Course, CoursePricing, InstructorSummary } from "./domain";
+import type { Course } from "./domain";
 
 export interface CourseCatalogProgramRef {
   position: number;
@@ -76,11 +76,8 @@ export interface CoursePublicDetail extends Pick<Course,
   }>;
 }
 
-export interface CourseAdminDetail extends Course {
-  instructor: InstructorSummary | null;
-  pricings: CoursePricing[];
-  programs: CourseCatalogProgramRef[];
-}
+/** Admin detail currently uses the same selected detail projection as course detail. */
+export type CourseAdminDetail = CoursePublicDetail;
 
 export interface CohortOfferCatalogItem {
   id: string;
