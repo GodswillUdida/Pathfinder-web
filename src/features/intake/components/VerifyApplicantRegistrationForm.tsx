@@ -13,6 +13,7 @@ export function VerifyApplicantRegistrationForm() {
   const router = useRouter();
   const params = useSearchParams();
   const pendingId = params.get("pending") ?? "";
+  const offerId = params.get("offerId");
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
@@ -64,7 +65,7 @@ export function VerifyApplicantRegistrationForm() {
     setError(null);
     try {
       await intakeApi.verifyRegistration({ pendingId, code });
-      window.location.assign("/dashboard");
+      window.location.assign(offerId ? "/checkout/cohort?offerId=" + encodeURIComponent(offerId) : "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "The code is invalid or has expired.");
       setDigits(Array(CODE_LENGTH).fill(""));

@@ -31,6 +31,8 @@ function CohortCheckoutContent() {
   useEffect(() => {
     if (!offerId) return;
     try {
+      // Restore the same idempotent order after a refresh.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOrderId(window.sessionStorage.getItem("pathfinder:cohort-order:" + offerId));
     } catch { setOrderId(null); }
   }, [offerId]);
