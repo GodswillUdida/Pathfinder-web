@@ -22,7 +22,10 @@ export async function ShellGate({ workspace, children }: { workspace: Workspace;
     redirect(WORKSPACE_HOME[defaultWorkspace(role, last)]);
   }
 
-  const { id, name, email, avatar } = session.user;
+  const { id, email } = session.user;
+  const name = session.user.name?.trim() || email.split("@")[0] || "Student";
+  const avatar = session.user.profileImage ?? undefined;
+
   return (
     <AppShell user={{ id, name, email, avatar, role }} workspace={workspace}>
       {children}
