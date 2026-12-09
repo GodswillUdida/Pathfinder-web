@@ -28,12 +28,12 @@ function CourseUnavailable() {
       <p className="pf-eyebrow">Course unavailable</p>
       <h1 className="mt-3 font-display text-title font-semibold">This course isn’t available.</h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">It may have been unpublished or the link may be incorrect.</p>
-      <Link href="/courses" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="size-4" /> Browse courses</Link>
+      <Link href={basePath} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="size-4" /> Browse courses</Link>
     </div>
   );
 }
 
-export function CourseDetailView({ slug }: { slug: string }) {
+export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string; basePath?: string }) {
   const router = useRouter();
   const addItem = useCart((state) => state.addItem);
   const removeItem = useCart((state) => state.removeItem);
@@ -87,7 +87,7 @@ export function CourseDetailView({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/courses" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> All courses</Link>
+      <Link href={basePath} className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> All courses</Link>
       <header className="mt-8 max-w-4xl">
         <div className="flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"><span>{course.level.toLowerCase()}</span>{course.programs.map(({ program }) => <Link key={program.id} href={"/programs/" + program.slug} className="text-primary hover:underline">{program.title}</Link>)}</div>
         <h1 className="mt-4 font-display text-display font-semibold tracking-tight">{course.title}</h1>
