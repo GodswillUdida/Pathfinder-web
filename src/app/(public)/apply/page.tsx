@@ -6,10 +6,16 @@ export const metadata: Metadata = {
   description: "Apply to an Accountant Pathfinder programme and select your courses.",
 };
 
-export default function ApplyPage() {
+type Props = {
+  searchParams: Promise<{ programId?: string }>;
+};
+
+export default async function ApplyPage({ searchParams }: Props) {
+  const { programId } = await searchParams;
+
   return (
     <section className="page-container section-y">
-      <ApplicantApplicationForm />
+      <ApplicantApplicationForm initialProgramId={programId} />
     </section>
   );
 }
