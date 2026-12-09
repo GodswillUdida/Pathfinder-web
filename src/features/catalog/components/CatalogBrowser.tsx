@@ -45,12 +45,12 @@ function ProgramCard({ program }: { program: ProgramCatalogItem }) {
   );
 }
 
-function CourseCard({ course }: { course: CourseCatalogItem }) {
+function CourseCard({ course, href }: { course: CourseCatalogItem; href: string }) {
   const pricing = course.pricings.find((item) => item.isFree) ?? course.pricings[0];
   const priceLabel = pricing ? (pricing.isFree ? "Free" : currency(pricing.price, pricing.currency)) : "Pricing unavailable";
 
   return (
-    <Link href={`/courses/${course.slug}`} className="group flex h-full flex-col border-b border-border py-6 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={href} className="group flex h-full flex-col border-b border-border py-6 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-secondary">
         {course.thumbnail ? (
           <Image src={course.thumbnail} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" unoptimized className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -72,7 +72,7 @@ function CourseCard({ course }: { course: CourseCatalogItem }) {
   );
 }
 
-export function CatalogBrowser({ kind }: { kind: CatalogKind }) {
+export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath?: string }) {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search.trim());
   const isPrograms = kind === "programs";
@@ -120,7 +120,7 @@ export function CatalogBrowser({ kind }: { kind: CatalogKind }) {
         <CatalogState title="We couldn't load the catalogue" description="The catalogue service did not respond. Check your connection and try again." action={<button type="button" onClick={() => void (isPrograms ? programsQuery.refetch() : coursesQuery.refetch())} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"><RefreshCw className="size-4" aria-hidden /> Try again</button>} />
       ) : hasResults ? (
         <div className="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
-          {isPrograms ? programs.map((program) => <ProgramCard key={program.id} program={program} />) : courses.map((course) => <CourseCard key={course.id} course={course} />)}
+          {isPrograms ? programs.map((program) => <ProgramCard key={program.id} program={program} />) : courses.map((course) => <CourseCard key={course.id} course={course} href={basePath ? `${basePath}/${course.slug}` : `/courses/${course.slug}`} />)}
         </div>
       ) : (
         <CatalogState title={deferredSearch ? "No matching results" : "Nothing published yet"} description={deferredSearch ? "Try a different search term." : "There are no published items available right now. Please check back soon."} />
