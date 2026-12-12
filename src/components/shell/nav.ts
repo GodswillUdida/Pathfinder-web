@@ -35,7 +35,7 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
     {
       label: "Community",
       items: [
-        { label: "Cohorts & chat", href: "/community", icon: MessagesSquare },
+        { label: "Cohorts & chat", href: "/community", icon: MessagesSquare, ready: true },
         { label: "Certificates", href: "/certificates", icon: Award, ready: true },
       ],
     },

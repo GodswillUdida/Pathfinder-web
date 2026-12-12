@@ -1,5 +1,2 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
-
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
-}
+import { CommunityPage } from "@/features/learner/components/CommunityPage";
+export default function Page() { return <CommunityPage />; }
