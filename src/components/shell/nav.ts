@@ -44,7 +44,7 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       items: [
         { label: "Orders", href: "/orders", icon: Receipt, ready: true },
         { label: "Notifications", href: "/notifications", icon: Bell, ready: true },
-        { label: "Settings", href: "/settings", icon: Settings },
+        { label: "Settings", href: "/settings", icon: Settings, ready: true },
       ],
     },
   ],

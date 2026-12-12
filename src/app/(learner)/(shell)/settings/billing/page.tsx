@@ -1,5 +1,2 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
-
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
-}
+import { BillingSettingsPage } from "@/features/learner/components/BillingSettingsPage";
+export default function Page() { return <BillingSettingsPage />; }
