@@ -73,7 +73,7 @@ export interface LearnerChatMessage {
   sender?: { id: string; name: string; profileImage?: string | null } | null;
 }
 
-export interface LearnerLiveSession {
+export interface LearnerTopicResource {\n  id: string;\n  type: string;\n  title: string;\n  url: string | null;\n  mimeType: string | null;\n  sizeBytes: number | null;\n  status: string;\n  position: number;\n}\n\nexport interface LearnerModuleTopic { id: string; resources: LearnerTopicResource[]; }\n\nexport interface LearnerLiveSession {
   id: string;
   title: string;
   description: string | null;
@@ -161,7 +161,7 @@ export const learnerApi = {
     return apiClient.get<{ joinUrl: string | null; passcode: string | null; fallbackJoinUrl: string | null; roomName: string | null; status: string }>("/live-sessions/" + encodeURIComponent(id) + "/join");
   },
 
-  topicPlayback(topicId: string): Promise<ApiResponse<{ playbackUrl: string }>> {
+  moduleTopics(moduleId: string): Promise<ApiResponse<LearnerModuleTopic[]>> {\n    return apiClient.get<LearnerModuleTopic[]>("/topics/module/" + encodeURIComponent(moduleId));\n  },\n\n  topicPlayback(topicId: string): Promise<ApiResponse<{ playbackUrl: string }>> {
     return apiClient.get<{ playbackUrl: string }>("/topics/" + encodeURIComponent(topicId) + "/playback");
   },
 
