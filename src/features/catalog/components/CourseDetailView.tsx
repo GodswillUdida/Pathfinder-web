@@ -42,7 +42,7 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
   const cartItems = useCart((state) => state.items);
   const { isAuthenticated, hydrated } = useAuth();
   const enrollmentsQuery = useQuery({
-    queryKey: ["learner", "course-access", courseSlug],
+    queryKey: ["learner", "course-access", slug],
     queryFn: () => enrollmentApi.listMine({ limit: 100, offset: 0 }),
     enabled: hydrated && isAuthenticated,
     staleTime: 30_000,
