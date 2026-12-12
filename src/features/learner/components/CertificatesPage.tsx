@@ -36,7 +36,7 @@ export function CertificatesPage() {
             <p className="mt-1 text-sm text-muted-foreground">Issued {dateLabel(certificate.issuedAt)}</p>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" /> Code {certificate.verification}</span>
-              {!revoked ? <a href={certificate.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">View certificate <ExternalLink className="size-4" /></a> : <span className="text-xs text-destructive">{certificate.revocationReason || "This certificate is no longer valid."}</span>}
+              {!revoked && certificate.url && !certificate.url.includes("cdn.yourapp.com") ? <a href={certificate.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">View certificate <ExternalLink className="size-4" /></a> : revoked ? <span className="text-xs text-destructive">{certificate.revocationReason || "This certificate is no longer valid."}</span> : <span className="text-xs text-muted-foreground">Certificate download is not configured yet. Keep this verification code for reference.</span>}
             </div>
           </article>;
         })}
