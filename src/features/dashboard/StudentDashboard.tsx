@@ -25,8 +25,8 @@ import {
   Stat,
 } from "./parts";
 
-// Flip to `/learn/${slug}` once the course player route ships.
-const courseHref = (slug: string) => `/dashboard/explore/${slug}`;
+// The dedicated course player is the primary destination for active enrollments.
+const courseHref = (slug: string) => `/learn/${slug}`;
 
 const EXPIRY_WARN_DAYS = 14;
 

@@ -52,7 +52,7 @@ function CourseRow({ enrollment }: { enrollment: EnrollmentListItem }) {
       </div>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <span className="text-xs text-muted-foreground">Added {dateLabel(enrollment.startedAt)}</span>
-        <Link href={"/dashboard/explore/" + course.slug} aria-label={"View details for " + course.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted"><ArrowRight className="size-4" /></Link>
+        <Link href={enrollment.hasAccess ? "/learn/" + course.slug : "/dashboard/explore/" + course.slug} aria-label={(enrollment.hasAccess ? "Continue " : "View details for ") + course.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted"><ArrowRight className="size-4" /></Link>
       </div>
     </article>
   );
