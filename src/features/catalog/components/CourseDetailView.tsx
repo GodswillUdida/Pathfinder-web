@@ -7,6 +7,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock3, GraduationCap, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import { enrollmentApi } from "@/features/learning/enrollment-api";
 import { courseApi } from "@/lib/courses";
 import { useCart } from "@/store/cart.store";
 import type { CoursePublicDetail } from "@/types/catalog";
@@ -38,6 +40,13 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
   const addItem = useCart((state) => state.addItem);
   const removeItem = useCart((state) => state.removeItem);
   const cartItems = useCart((state) => state.items);
+  const { isAuthenticated, hydrated } = useAuth();
+  const enrollmentsQuery = useQuery({
+    queryKey: ["learner", "course-access", courseSlug],
+    queryFn: () => enrollmentApi.listMine({ limit: 100, offset: 0 }),
+    enabled: hydrated && isAuthenticated,
+    staleTime: 30_000,
+  });
   const [selectedPricingId, setSelectedPricingId] = useState("");
 
   const query = useQuery({
@@ -59,6 +68,7 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
   const course = query.data?.data as CoursePublicDetail | undefined;
   if (!course || course.status !== "PUBLISHED") return <CourseUnavailable basePath={basePath} />;
   const publishedCourse = course;
+  const ownedEnrollment = enrollmentsQuery.data?.data?.find((item) => item.course.id === course.id && item.hasAccess);
 
   const activePricings = course.pricings.filter((pricing) => pricing.isActive);
   const selectedPricing = activePricings.find((pricing) => pricing.id === selectedPricingId) ?? activePricings[0];
@@ -128,7 +138,13 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
         <aside className="lg:sticky lg:top-24">
           <div className="border border-border bg-card p-6">
             <p className="pf-eyebrow">Course access</p>
-            {activePricings.length ? (
+            {ownedEnrollment ? (
+              <div className="mt-5 rounded-xl border border-success/30 bg-success/5 p-4">
+                <p className="text-sm font-semibold text-success">You already have access</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">Continue from your saved learning progress.</p>
+                <Link href={"/learn/" + course.slug} className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Continue learning <ArrowRight className="size-4" /></Link>
+              </div>
+            ) : activePricings.length ? (
               <fieldset className="mt-5 space-y-3">
                 <legend className="sr-only">Choose an access option</legend>
                 {activePricings.map((pricing) => (
@@ -142,7 +158,9 @@ export function CourseDetailView({ slug, basePath = "/courses" }: { slug: string
                 ))}
               </fieldset>
             ) : <p className="mt-4 text-sm text-muted-foreground">Pricing is not currently available for this course.</p>}
-            {selectedPricing ? <Button className="mt-6 w-full" onClick={addSelectedPricing}><ShoppingBag className="size-4" />{cartContainsSelectedPricing ? "Go to cart" : existingCourseItem ? "Update cart option" : "Add to cart"}</Button> : null}
+            {!ownedEnrollment && selectedPricing && (!isAuthenticated || enrollmentsQuery.isSuccess) ? <Button className="mt-6 w-full" onClick={addSelectedPricing}><ShoppingBag className="size-4" />{cartContainsSelectedPricing ? "Go to cart" : existingCourseItem ? "Update cart option" : "Add to cart"}</Button> : null}
+            {!ownedEnrollment && isAuthenticated && enrollmentsQuery.isPending ? <p className="mt-5 text-center text-xs text-muted-foreground">Checking your existing course access…</p> : null}
+            {!ownedEnrollment && isAuthenticated && enrollmentsQuery.isError ? <p className="mt-5 text-center text-xs text-destructive">We couldn’t verify existing access. Refresh before purchasing to avoid a duplicate order.</p> : null}
             <p className="mt-4 text-xs leading-5 text-muted-foreground">Your course access is activated after a successful checkout. Buying a course does not automatically register you as a Pathfinder student.</p>
             <div className="mt-6 space-y-3 border-t border-border pt-5 text-xs text-muted-foreground">
               <p className="flex items-center gap-2"><Check className="size-4 text-success" />Learn at your own pace</p>
