@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Clock3, CreditCard, ExternalLink, ReceiptText } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, ReceiptText } from "lucide-react";
 import { billingApi } from "@/features/billing/api";
 import { LearnerError, LearnerLoading, PageIntro } from "./LearnerPageStates";
 

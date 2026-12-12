@@ -158,7 +158,7 @@ export const learnerApi = {
   },
 
   joinLiveSession(id: string): Promise<ApiResponse<{ joinUrl: string | null; passcode: string | null; fallbackJoinUrl: string | null; roomName: string | null; status: string }>> {
-    return apiClient.get("/live-sessions/" + encodeURIComponent(id) + "/join");
+    return apiClient.get<{ joinUrl: string | null; passcode: string | null; fallbackJoinUrl: string | null; roomName: string | null; status: string }>("/live-sessions/" + encodeURIComponent(id) + "/join");
   },
 
   topicPlayback(topicId: string): Promise<ApiResponse<{ playbackUrl: string }>> {
