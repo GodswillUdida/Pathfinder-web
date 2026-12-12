@@ -36,14 +36,14 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       label: "Community",
       items: [
         { label: "Cohorts & chat", href: "/community", icon: MessagesSquare },
-        { label: "Certificates", href: "/certificates", icon: Award },
+        { label: "Certificates", href: "/certificates", icon: Award, ready: true },
       ],
     },
     {
       label: "Account",
       items: [
-        { label: "Orders", href: "/orders", icon: Receipt },
-        { label: "Notifications", href: "/notifications", icon: Bell },
+        { label: "Orders", href: "/orders", icon: Receipt, ready: true },
+        { label: "Notifications", href: "/notifications", icon: Bell, ready: true },
         { label: "Settings", href: "/settings", icon: Settings },
       ],
     },

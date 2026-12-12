@@ -1,5 +1,6 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
-
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+import { OrderDetailPage } from "@/features/learner/components/OrderDetailPage";
+type Props = { params: Promise<{ id: string }> };
+export default async function Page({ params }: Props) {
+  const { id } = await params;
+  return <OrderDetailPage orderId={id} />;
 }

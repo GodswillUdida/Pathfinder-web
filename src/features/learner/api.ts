@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import type { ApiResponse, OffsetPaginationMeta } from "@/types/api";
+import type { ApiResponse } from "@/types/api";
 
 export interface LearnerCertificate {
   id: string;
