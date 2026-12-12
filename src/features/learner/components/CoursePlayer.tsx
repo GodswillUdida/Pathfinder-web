@@ -35,13 +35,6 @@ export function CoursePlayer({ courseSlug, topicId }: { courseSlug: string; topi
   const topics = useMemo(() => detail?.course.modules.flatMap((module) => module.topics.map((topic) => ({ ...topic, moduleId: module.id, moduleTitle: module.title }))) ?? [], [detail]);
   const selected = topics.find((topic) => topic.id === topicId) ?? topics[0];
   const selectedIndex = selected ? topics.findIndex((topic) => topic.id === selected.id) : -1;
-  const moduleTopicsQuery = useQuery({
-    queryKey: ["learner", "module-topics", selected?.moduleId],
-    queryFn: () => learnerApi.moduleTopics(selected!.moduleId),
-    enabled: Boolean(selected?.moduleId),
-    staleTime: 60_000,
-  });
-  const selectedResources = moduleTopicsQuery.data?.data?.find((topic) => topic.id === selected?.id)?.resources ?? [];
   const playbackQuery = useQuery({
     queryKey: ["learner", "topic-playback", selected?.id],
     queryFn: () => learnerApi.topicPlayback(selected!.id),
@@ -96,7 +89,6 @@ export function CoursePlayer({ courseSlug, topicId }: { courseSlug: string; topi
             <Button onClick={() => complete.mutate()} disabled={completed.has(selected.id) || complete.isPending} variant={completed.has(selected.id) ? "outline" : "default"}>{completed.has(selected.id) ? <><CheckCircle2 className="size-4" /> Completed</> : complete.isPending ? "Saving…" : "Mark complete"}</Button>
           </div>
           {complete.isError ? <p role="alert" className="mt-3 text-sm text-destructive">{complete.error.message || "Could not save lesson progress."}</p> : null}
-          {selectedResources.length > 0 ? <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-lg font-semibold">Lesson materials</h2><ul className="mt-3 divide-y divide-border border-y border-border">{selectedResources.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium">{resource.title}</p><p className="mt-1 text-xs text-muted-foreground">{resource.type} · {resource.status.toLowerCase()}</p></div>{resource.type === "LINK" && resource.url && resource.status === "READY" ? <a href={resource.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">Open resource</a> : resource.status === "READY" ? <span className="text-xs text-muted-foreground">File download is not exposed by the current API</span> : null}</li>)}</ul></section> : moduleTopicsQuery.isError ? <p className="mt-6 text-xs text-muted-foreground">Lesson materials could not be loaded.</p> : null}
           <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-border pt-5">
             {previous ? <Link href={"/learn/" + courseSlug + "/" + previous.id} className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Previous lesson</Link> : <span />}
             {next ? <Link href={"/learn/" + courseSlug + "/" + next.id} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Next lesson <ArrowRight className="size-4" /></Link> : <Link href="/my-learning" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Back to my learning <ArrowRight className="size-4" /></Link>}
