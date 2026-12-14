@@ -2,6 +2,7 @@
 // Pure helpers shared by the auth screens (login / register / forgot-password).
 
 import { ApiError } from "@/lib/api/errors";
+import { defaultWorkspace, normalizeRole, WORKSPACE_HOME } from "@/lib/roles";
 
 /* -------------------------------------------------------------------------- */
 /*  Sign-in methods registry                                                  */
@@ -44,7 +45,8 @@ export function safeRedirect(raw: string | null | undefined): string | null {
 }
 
 export function defaultDestination(user: { role?: string } | null | undefined): string {
-  return user?.role === "admin" || user?.role === "superadmin" ? "/admin" : "/dashboard";
+  const role = normalizeRole(user?.role);
+  return WORKSPACE_HOME[defaultWorkspace(role)];
 }
 
 /* -------------------------------------------------------------------------- */
