@@ -19,14 +19,9 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
-  Facebook,
-  Instagram,
-  Linkedin,
   Mail,
   MapPin,
   Phone,
-  Twitter,
-  Youtube,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -72,12 +67,36 @@ const linkGroups = [
 ];
 
 const socialLinks = [
-  { name: "Facebook", icon: Facebook, href: "https://facebook.com/accountantpathfinder" },
-  { name: "Twitter", icon: Twitter, href: "https://x.com/accountantpath" },
-  { name: "Instagram", icon: Instagram, href: "https://instagram.com/accountantpathfinder" },
-  { name: "LinkedIn", icon: Linkedin, href: "https://linkedin.com/company/accountantpathfinder" },
-  { name: "YouTube", icon: Youtube, href: "https://youtube.com/@accountantpathfinder" },
-];
+  { name: "Facebook", href: "https://facebook.com/accountantpathfinder" },
+  { name: "X", href: "https://x.com/accountantpath" },
+  { name: "Instagram", href: "https://instagram.com/accountantpathfinder" },
+  { name: "LinkedIn", href: "https://linkedin.com/company/accountantpathfinder" },
+  { name: "YouTube", href: "https://youtube.com/@accountantpathfinder" },
+] as const;
+
+type SocialName = (typeof socialLinks)[number]["name"];
+
+function SocialMark({ name }: { name: SocialName }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    className: "h-[1.15rem] w-[1.15rem]",
+    fill: "currentColor",
+    "aria-hidden": true as const,
+  };
+
+  switch (name) {
+    case "Facebook":
+      return <svg {...common}><path d="M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.2v3.2H10V21h3.4Z" /></svg>;
+    case "X":
+      return <svg {...common}><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.9 5.8 22H2.6l7.3-8.4L2.2 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.7 3.9H5.9L17.8 20Z" /></svg>;
+    case "Instagram":
+      return <svg {...common}><path d="M7.2 2h9.6A5.2 5.2 0 0 1 22 7.2v9.6a5.2 5.2 0 0 1-5.2 5.2H7.2A5.2 5.2 0 0 1 2 16.8V7.2A5.2 5.2 0 0 1 7.2 2Zm0 2A3.2 3.2 0 0 0 4 7.2v9.6A3.2 3.2 0 0 0 7.2 20h9.6a3.2 3.2 0 0 0 3.2-3.2V7.2A3.2 3.2 0 0 0 16.8 4H7.2Zm4.8 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.3-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg>;
+    case "LinkedIn":
+      return <svg {...common}><path d="M5.2 3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM3.3 9h3.8v12H3.3V9Zm6.2 0h3.6v1.6h.1A4 4 0 0 1 16.8 8c3.9 0 4.6 2.5 4.6 5.7V21h-3.8v-6.5c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H9.5V9Z" /></svg>;
+    case "YouTube":
+      return <svg {...common}><path d="M23.2 7a3 3 0 0 0-2.1-2.1C19.2 4.4 12 4.4 12 4.4s-7.2 0-9.1.5A3 3 0 0 0 .8 7 31 31 0 0 0 .3 12a31 31 0 0 0 .5 5 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-5 31 31 0 0 0-.5-5ZM9.5 15.8V8.2l6.4 3.8-6.4 3.8Z" /></svg>;
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Spotlight card: cursor-lit surface + floating edge                         */
@@ -335,7 +354,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                     <i>●</i> Follow along
                   </p>
                   <ul className="flex flex-wrap gap-2.5">
-                    {socialLinks.map(({ name, icon: Icon, href }) => (
+                    {socialLinks.map(({ name, href }) => (
                       <li key={name}>
                         <motion.a
                           href={href}
@@ -347,7 +366,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                           whileTap={{ scale: 0.92 }}
                           transition={{ type: "spring", stiffness: 420, damping: 18 }}
                         >
-                          <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                          <SocialMark name={name} />
                         </motion.a>
                       </li>
                     ))}
