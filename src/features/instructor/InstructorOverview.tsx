@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
+import { getInstructorAnnouncements } from "@/features/instructor/api";
 
 const CAPABILITIES = [
   {
@@ -61,6 +63,12 @@ const CAPABILITIES = [
 
 export function InstructorOverview() {
   const { user } = useAuth();
+  const announcementsQuery = useQuery({
+    queryKey: ["instructor", "announcements"],
+    queryFn: getInstructorAnnouncements,
+    staleTime: 60_000,
+    retry: 1,
+  });
   const role = normalizeRole(user?.role);
   const firstName =
     user?.name?.trim().split(/\s+/)[0] ||
@@ -155,6 +163,62 @@ export function InstructorOverview() {
       </Reveal>
 
       <Reveal i={3}>
+        <Panel title="Recent announcements" description="Updates for cohorts assigned to your instructor account.">
+          {announcementsQuery.isPending ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Loading assigned-cohort announcements…</p>
+          ) : announcementsQuery.isError ? (
+            <div className="flex flex-col items-start gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <p role="alert" className="text-sm text-muted-foreground">
+                We couldn’t load your announcements. Your access and other workspace features are unaffected.
+              </p>
+              <button
+                type="button"
+                onClick={() => void announcementsQuery.refetch()}
+                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Try again
+              </button>
+            </div>
+          ) : announcementsQuery.data?.length ? (
+            <ul className="divide-y divide-border">
+              {announcementsQuery.data.map((announcement) => (
+                <li key={announcement.id} className="py-4 first:pt-1 last:pb-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                      {announcement.title}
+                    </h3>
+                    <span className="rounded-full border border-border bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {announcement.status.toLowerCase().replaceAll("_", " ")}
+                    </span>
+                    {announcement.isPinned ? (
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">Pinned</span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">
+                    {announcement.body}
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {announcement.publishedAt
+                      ? "Published " + new Date(announcement.publishedAt).toLocaleDateString("en-NG", { dateStyle: "medium" })
+                      : announcement.scheduledFor
+                        ? "Scheduled " + new Date(announcement.scheduledFor).toLocaleDateString("en-NG", { dateStyle: "medium" })
+                        : "Created " + new Date(announcement.createdAt).toLocaleDateString("en-NG", { dateStyle: "medium" })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="py-8 text-center">
+              <p className="text-sm font-medium text-foreground">No announcements yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Published and draft announcements for your assigned cohorts will appear here.
+              </p>
+            </div>
+          )}
+        </Panel>
+      </Reveal>
+
+      <Reveal i={4}>
         <Panel>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning/10 text-warning">
@@ -162,16 +226,10 @@ export function InstructorOverview() {
             </span>
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-foreground">
-                Your assignments are the starting point
+                Course and cohort directory
               </h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-                The backend already enforces instructor ownership for course
-                changes and cohort-level permissions for sessions, attendance and
-                announcements. It does not yet expose a dedicated endpoint to list
-                all courses and cohorts assigned to the signed-in instructor.
-                Until that contract exists, this overview deliberately avoids
-                displaying guessed counts, unfiltered records or placeholder
-                activity.
+                The current API enforces instructor ownership for course operations and assignment-based access for cohort operations, but does not expose a dedicated endpoint to list every course and cohort assigned to you. This overview therefore loads only the instructor-scoped announcement feed and does not infer assignments from public course or student membership endpoints.
               </p>
             </div>
           </div>
