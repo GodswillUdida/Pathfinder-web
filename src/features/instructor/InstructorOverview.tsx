@@ -63,7 +63,7 @@ export function InstructorOverview() {
   const { user } = useAuth();
   const role = normalizeRole(user?.role);
   const firstName =
-    user?.name?.trim().split(/\\s+/)[0] ||
+    user?.name?.trim().split(/\s+/)[0] ||
     user?.email?.split("@")[0] ||
     "there";
 
