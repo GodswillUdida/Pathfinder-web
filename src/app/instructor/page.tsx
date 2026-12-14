@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { StaffDashboard } from "@/features/dashboard/StaffDashboard";
+import { InstructorOverview } from "@/features/instructor/InstructorOverview";
 
 export const metadata: Metadata = { title: "Teaching overview" };
 
 export default function InstructorPage() {
-  return <StaffDashboard scope="instructor" />;
+  return <InstructorOverview />;
 }
