@@ -719,9 +719,13 @@ html.theme-animating {
   }
 
   .pf-wordmark {
-    font-size: clamp(3.5rem, 9vw, 17rem);
-    line-height: 0.78;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(2rem, 10vw, 12rem);
+    line-height: 0.82;
     font-weight: 700;
+    letter-spacing: -0.055em;
     white-space: nowrap;
     user-select: none;
     pointer-events: none;
