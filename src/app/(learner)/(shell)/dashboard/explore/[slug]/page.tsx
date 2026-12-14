@@ -1,17 +1,30 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { RouteLoading } from "@/components/routing/RouteLoading";
 import { CourseDetailView } from "@/features/catalog/components/CourseDetailView";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{
+    slug: string;
+  }>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  return {
-    title: "Course · " + slug.replace(/-/g, " "),
-    description: "Course details, curriculum and pricing from Accountant Pathfinder.",
-  };
+export default function LearnerCourseDetailPage({ params }: Props) {
+  return (
+    <Suspense fallback={<RouteLoading variant="content" />}>
+      <CourseDetailContent params={params} />
+    </Suspense>
+  );
 }
 
-export default async function LearnerCourseDetailPage({ params }: Props) {
+async function CourseDetailContent({ params }: Props) {
   const { slug } = await params;
-  return <section className="mx-auto w-full max-w-6xl"><CourseDetailView slug={slug} basePath="/dashboard/explore" /></section>;
+
+  return (
+    <section className="mx-auto w-full max-w-6xl">
+      <CourseDetailView
+        slug={slug}
+        basePath="/dashboard/explore"
+      />
+    </section>
+  );
 }

@@ -116,7 +116,7 @@ export function ApplyForm() {
 
   const programsQuery = useQuery({
     queryKey: ["public-programs", "application"],
-    queryFn: async () => (await programApi.list({ perPage: 100 })).data,
+    queryFn: async () => (await programApi.list({ perPage: 20 })).data,
     staleTime: 5 * 60 * 1000,
   });
 
