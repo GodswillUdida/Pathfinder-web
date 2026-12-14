@@ -19,15 +19,14 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
-  DollarSign,
-//   Facebook,
-//   Instagram,
-//   Linkedin,
+  Facebook,
+  Instagram,
+  Linkedin,
   Mail,
   MapPin,
   Phone,
-//   Twitter,
-//   Youtube,
+  Twitter,
+  Youtube,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -73,11 +72,11 @@ const linkGroups = [
 ];
 
 const socialLinks = [
-  { name: "Facebook", icon: DollarSign, href: "https://facebook.com/accountantpathfinder" },
-  { name: "Twitter", icon: DollarSign, href: "https://x.com/accountantpath" },
-  { name: "Instagram", icon: DollarSign, href: "https://instagram.com/accountantpathfinder" },
-  { name: "LinkedIn", icon: DollarSign, href: "https://linkedin.com/company/accountantpathfinder" },
-  { name: "YouTube", icon: DollarSign, href: "https://youtube.com/@accountantpathfinder" },
+  { name: "Facebook", icon: Facebook, href: "https://facebook.com/accountantpathfinder" },
+  { name: "Twitter", icon: Twitter, href: "https://x.com/accountantpath" },
+  { name: "Instagram", icon: Instagram, href: "https://instagram.com/accountantpathfinder" },
+  { name: "LinkedIn", icon: Linkedin, href: "https://linkedin.com/company/accountantpathfinder" },
+  { name: "YouTube", icon: Youtube, href: "https://youtube.com/@accountantpathfinder" },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -136,9 +135,15 @@ function Newsletter({ onSubscribe }: { onSubscribe?: (email: string) => Promise<
       setMessage("Enter a valid email address.");
       return;
     }
+    if (!onSubscribe) {
+      setStatus("error");
+      setMessage("Newsletter sign-up is not available right now. Please contact our team.");
+      return;
+    }
+
     setStatus("loading");
     try {
-      await onSubscribe?.(email);
+      await onSubscribe(email);
       setStatus("success");
       setMessage("You're on the list. Watch your inbox.");
       setEmail("");
@@ -147,6 +152,19 @@ function Newsletter({ onSubscribe }: { onSubscribe?: (email: string) => Promise<
       setMessage("Something went wrong. Please try again.");
     }
   };
+
+  if (!onSubscribe) {
+    return (
+      <div className="flex min-w-0 flex-col items-start gap-3">
+        <p className="max-w-sm text-sm leading-relaxed text-[var(--pf-muted)]">
+          Need help choosing the right programme? Speak with our team.
+        </p>
+        <a href="mailto:pathfinderofficialteam@gmail.com" className="pf-cta">
+          Talk to our team <ArrowUpRight className="pf-arrow h-4 w-4" aria-hidden />
+        </a>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate className="w-full min-w-0">
@@ -229,8 +247,8 @@ const Footer = ({ onSubscribe }: FooterProps) => {
 
   return (
     <footer
-      className="pf-root dark relative overflow-hidden"
-      style={{ contain: "layout paint style" }}
+      data-surface="ink"
+      className="pf-root relative isolate w-full min-w-0 overflow-x-clip"
     >
       {/* Atmosphere: amber hairline, navy + indigo blooms, dot matrix */}
       <div
@@ -275,14 +293,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
         }}
       />
 
-      <div
-        className="@container mx-auto w-full min-w-0"
-        style={{
-          maxWidth: "88rem",
-          paddingInline: "clamp(1rem, 4vw, 3rem)",
-          paddingTop: "clamp(3rem, 7vw, 6rem)",
-        }}
-      >
+      <div className="page-container @container w-full min-w-0 pt-[clamp(3rem,7vw,6rem)]">
         <div
           className="grid grid-cols-1 min-w-0 @3xl:grid-cols-12"
           style={{ gap: "clamp(0.75rem, 1.5vw, 1.25rem)" }}
@@ -497,7 +508,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
       </div>
 
       {/* ── Oversized wordmark ───────────────────────────────────────── */}
-      <div aria-hidden className="pointer-events-none select-none overflow-hidden text-center">
+      <div aria-hidden className="pointer-events-none w-full min-w-0 select-none overflow-hidden text-center">
         <div
           className="pf-display pf-wordmark"
           style={{ transform: "translateY(12%)" }}
