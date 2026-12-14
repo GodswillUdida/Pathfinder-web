@@ -470,7 +470,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                   </h2>
                   <p className="mt-3 max-w-lg text-[0.9rem] leading-relaxed sm:mt-4 sm:text-[0.98rem]">
                     {onSubscribe
-                      ? "Nigeria&rsquo;s premier accounting education platform. Master ICAN, ACCA, and top-tier financial skills with expert-led programs."
+                      ? "Nigeria's premier accounting education platform. Master ICAN, ACCA, and top-tier financial skills with expert-led programs."
                       : "Get practical guidance on programmes, professional qualifications, and the learning route that fits your goals."}
                   </p>
                 </div>
