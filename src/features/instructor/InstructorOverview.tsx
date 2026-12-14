@@ -163,7 +163,7 @@ export function InstructorOverview() {
       </Reveal>
 
       <Reveal i={3}>
-        <Panel title="Recent announcements" description="Updates for cohorts assigned to your instructor account.">
+        <Panel title="Recent announcements">
           {announcementsQuery.isPending ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading assigned-cohort announcements…</p>
           ) : announcementsQuery.isError ? (
