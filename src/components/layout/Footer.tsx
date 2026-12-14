@@ -446,7 +446,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
               <div className="grid min-w-0 items-center gap-6 sm:gap-8 @3xl:grid-cols-[1.15fr_1fr] @3xl:gap-14">
                 <div className="min-w-0">
                   <p className="pf-eyebrow mb-3 sm:mb-4">
-                    <i>●</i> Newsletter
+                    <i>●</i> {onSubscribe ? "Newsletter" : "Programme guidance"}
                   </p>
                   <h2
                     className="pf-display font-extrabold"
@@ -456,12 +456,22 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                       lineHeight: 1.05,
                     }}
                   >
-                    Chart your path to{" "}
-                    <span style={{ color: "var(--pf-accent)" }}>chartered.</span>
+                    {onSubscribe ? (
+                      <>
+                        Chart your path to{" "}
+                        <span style={{ color: "var(--pf-accent)" }}>chartered.</span>
+                      </>
+                    ) : (
+                      <>
+                        Find the right path to{" "}
+                        <span style={{ color: "var(--pf-accent)" }}>your next step.</span>
+                      </>
+                    )}
                   </h2>
                   <p className="mt-3 max-w-lg text-[0.9rem] leading-relaxed sm:mt-4 sm:text-[0.98rem]">
-                    Nigeria&rsquo;s premier accounting education platform. Master ICAN,
-                    ACCA, and top-tier financial skills with expert-led programs.
+                    {onSubscribe
+                      ? "Nigeria&rsquo;s premier accounting education platform. Master ICAN, ACCA, and top-tier financial skills with expert-led programs."
+                      : "Get practical guidance on programmes, professional qualifications, and the learning route that fits your goals."}
                   </p>
                 </div>
                 <Newsletter onSubscribe={onSubscribe} />
