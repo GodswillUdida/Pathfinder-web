@@ -60,7 +60,7 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
     {
       label: "Teaching",
       items: [
-        { label: "Live sessions", href: "/instructor/sessions", icon: Video },
+        { label: "Live sessions", href: "/instructor/sessions", icon: Video, ready: true },
         { label: "Q&A inbox", href: "/instructor/questions", icon: MessagesSquare },
         { label: "Reviews", href: "/instructor/reviews", icon: Star },
       ],
