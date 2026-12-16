@@ -14,22 +14,50 @@ export interface InstructorAnnouncement {
   targets: Array<{ id: string; cohortId: string | null; courseId: string | null }>;
 }
 
-interface InstructorAnnouncementResponse {
+export interface InstructorDashboard {
+  statistics: {
+    assignedCourses: number;
+    assignedCohorts: number;
+    activeStudents: number;
+    upcomingSessions: number;
+    completedSessions: number;
+    pendingSessions: number;
+  };
+  upcomingSessions: Array<{
+    id: string;
+    title: string;
+    startsAt: string;
+    endsAt: string;
+    status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
+    deliveryMode: string;
+    cohorts: Array<{ cohort: { id: string; name: string } }>;
+  }>;
+}
+
+interface InstructorListResponse<T> {
   success: boolean;
   message?: string;
-  data?: InstructorAnnouncement[];
-  meta?: { page: number; limit: number; total: number; totalPages: number };
+  data?: T;
+  meta?: { page: number; limit: number; total: number; pages: number; hasMore: boolean };
+}
+
+/** Dashboard data is computed by the instructor-scoped backend endpoint. */
+export async function getInstructorDashboard(): Promise<InstructorDashboard> {
+  const response = await apiClient.get<InstructorDashboard>("/instructor/dashboard");
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not load your teaching overview.");
+  }
+  return response.data;
 }
 
 /**
- * The backend scopes instructor results to cohorts assigned to the signed-in
- * instructor. Do not replace this with the public announcements feed or an
- * unscoped cohort query.
+ * The instructor route applies assignment-scoped filtering. Do not substitute
+ * the admin route or a public announcements endpoint here.
  */
 export async function getInstructorAnnouncements(): Promise<InstructorAnnouncement[]> {
   const response = await apiClient.get<InstructorAnnouncement[]>(
-    "/admin/announcements?page=1&limit=6",
-  ) as InstructorAnnouncementResponse;
+    "/instructor/announcements?page=1&limit=6",
+  ) as InstructorListResponse<InstructorAnnouncement[]>;
 
   if (!response.success || !response.data) {
     throw new Error(response.message ?? "Could not load your announcements.");
