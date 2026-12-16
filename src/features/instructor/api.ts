@@ -143,3 +143,106 @@ export async function getInstructorCourse(courseId: string): Promise<InstructorC
   }
   return response.data;
 }
+
+
+export interface InstructorCohortSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  centre: string | null;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  completionPolicy: string;
+  createdAt: string;
+  updatedAt: string;
+  _count: { members: number; courses: number };
+  courses: Array<{ course: { id: string; title: string; code: string | null; status: string } }>;
+}
+
+export interface InstructorCohortDetail extends InstructorCohortSummary {
+  instructors: Array<{ user: { id: string; name: string; profileImage: string | null } }>;
+}
+
+export interface InstructorCohortStudent {
+  id: string;
+  status: string;
+  source: string;
+  joinedAt: string;
+  leftAt: string | null;
+  expiresAt: string | null;
+  student: {
+    id: string;
+    studentCode: string | null;
+    status: string;
+    user: { id: string; name: string; email: string; phone: string | null; profileImage: string | null };
+  };
+}
+
+export interface InstructorCohortPage {
+  cohorts: InstructorCohortSummary[];
+  meta: InstructorPageMeta;
+}
+
+export async function getInstructorCohorts(params: {
+  page: number;
+  limit: number;
+  search?: string;
+}): Promise<InstructorCohortPage> {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    limit: String(params.limit),
+  });
+  if (params.search?.trim()) query.set("search", params.search.trim());
+
+  const response = await apiClient.get<InstructorCohortSummary[]>(
+    `/instructor/cohorts?${query.toString()}`,
+  ) as InstructorListResponse<InstructorCohortSummary[]>;
+
+  if (!response.success || !response.data || !response.meta) {
+    throw new Error(response.message ?? "Could not load your assigned cohorts.");
+  }
+
+  return { cohorts: response.data, meta: response.meta };
+}
+
+export async function getInstructorCohort(cohortId: string): Promise<InstructorCohortDetail> {
+  const response = await apiClient.get<InstructorCohortDetail>(
+    `/instructor/cohorts/${encodeURIComponent(cohortId)}`,
+  );
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not load this cohort.");
+  }
+  return response.data;
+}
+
+export interface InstructorCohortStudentPage {
+  students: InstructorCohortStudent[];
+  meta: InstructorPageMeta;
+}
+
+export async function getInstructorCohortStudents(params: {
+  cohortId: string;
+  page: number;
+  limit: number;
+  search?: string;
+  status?: string;
+}): Promise<InstructorCohortStudentPage> {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    limit: String(params.limit),
+  });
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  if (params.status) query.set("status", params.status);
+
+  const response = await apiClient.get<InstructorCohortStudent[]>(
+    `/instructor/cohorts/${encodeURIComponent(params.cohortId)}/students?${query.toString()}`,
+  ) as InstructorListResponse<InstructorCohortStudent[]>;
+
+  if (!response.success || !response.data || !response.meta) {
+    throw new Error(response.message ?? "Could not load this cohort roster.");
+  }
+
+  return { students: response.data, meta: response.meta };
+}
