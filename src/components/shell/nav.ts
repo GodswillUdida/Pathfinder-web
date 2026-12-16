@@ -52,7 +52,7 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
     {
       items: [
         { label: "Overview", href: "/instructor", icon: LayoutDashboard, ready: true, exact: true },
-        { label: "My courses", href: "/instructor/courses", icon: Library },
+        { label: "My courses", href: "/instructor/courses", icon: Library, ready: true },
         { label: "Learners", href: "/instructor/learners", icon: GraduationCap },
       ],
     },
