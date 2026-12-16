@@ -10,7 +10,6 @@ import {
   Clock3,
   GraduationCap,
   Search,
-  Users,
 } from "lucide-react";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import { getInstructorCourses } from "@/features/instructor/api";
