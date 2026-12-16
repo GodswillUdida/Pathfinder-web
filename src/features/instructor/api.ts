@@ -497,3 +497,19 @@ export async function reconcileInstructorAttendance(sessionId: string): Promise<
   }
   return response.data;
 }
+
+
+export async function transitionInstructorSession(
+  sessionId: string,
+  status: "LIVE" | "ENDED" | "CANCELLED",
+  reason?: string,
+): Promise<InstructorSessionDetail> {
+  const response = await apiClient.post<InstructorSessionDetail>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/transition`,
+    { status, ...(reason ? { reason } : {}) },
+  );
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not update the session status.");
+  }
+  return response.data;
+}
