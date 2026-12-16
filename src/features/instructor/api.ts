@@ -34,13 +34,6 @@ export interface InstructorDashboard {
   }>;
 }
 
-interface InstructorListResponse<T> {
-  success: boolean;
-  message?: string;
-  data?: T;
-  meta?: { page: number; limit: number; total: number; pages: number; hasMore: boolean };
-}
-
 /** Dashboard data is computed by the instructor-scoped backend endpoint. */
 export async function getInstructorDashboard(): Promise<InstructorDashboard> {
   const response = await apiClient.get<InstructorDashboard>("/instructor/dashboard");
