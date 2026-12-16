@@ -14,66 +14,102 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
-import { getInstructorAnnouncements } from "@/features/instructor/api";
+import {
+  getInstructorAnnouncements,
+  getInstructorDashboard,
+} from "@/features/instructor/api";
 
 const CAPABILITIES = [
   {
     icon: BookOpen,
     title: "Course delivery",
-    description:
-      "Manage the curriculum and learning materials for courses assigned to you.",
+    description: "Manage the curriculum and learning materials for courses assigned to you.",
     state: "Assignment-scoped",
   },
   {
     icon: GraduationCap,
     title: "Learner support",
-    description:
-      "Follow learner activity and support the cohorts you are responsible for.",
+    description: "Follow learner activity and support the cohorts you are responsible for.",
     state: "Assignment-scoped",
   },
   {
     icon: Video,
     title: "Live teaching",
-    description:
-      "Work with scheduled sessions, host access and session lifecycle.",
+    description: "Work with scheduled sessions, host access and session lifecycle.",
     state: "Backend available",
   },
   {
     icon: ClipboardCheck,
     title: "Attendance",
-    description:
-      "Manage session rosters and review attendance for sessions you host or manage.",
+    description: "Manage session rosters and review attendance for sessions you host or manage.",
     state: "Backend available",
   },
   {
     icon: MessagesSquare,
     title: "Cohort communication",
-    description:
-      "Publish cohort announcements and participate in assigned community spaces.",
+    description: "Publish cohort announcements and participate in assigned community spaces.",
     state: "Partially available",
   },
   {
     icon: CalendarDays,
     title: "Teaching schedule",
-    description:
-      "See upcoming sessions connected to your assigned cohorts.",
+    description: "See upcoming sessions connected to your assigned cohorts.",
     state: "Assignment-scoped",
   },
 ] as const;
 
+const numberFormat = new Intl.NumberFormat("en-NG");
+
+function formatSessionDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date to be confirmed";
+  return new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        {numberFormat.format(value)}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
 export function InstructorOverview() {
   const { user } = useAuth();
+  const dashboardQuery = useQuery({
+    queryKey: ["instructor", "dashboard"],
+    queryFn: getInstructorDashboard,
+    staleTime: 60_000,
+    retry: 1,
+  });
   const announcementsQuery = useQuery({
     queryKey: ["instructor", "announcements"],
     queryFn: getInstructorAnnouncements,
     staleTime: 60_000,
     retry: 1,
   });
+
   const role = normalizeRole(user?.role);
   const firstName =
-    user?.name?.trim().split(/\s+/)[0] ||
+    user?.name?.trim().split(/\\s+/)[0] ||
     user?.email?.split("@")[0] ||
     "there";
+  const statistics = dashboardQuery.data?.statistics;
 
   return (
     <div className="mx-auto max-w-6xl space-y-7">
@@ -107,7 +143,7 @@ export function InstructorOverview() {
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
                 Pathfinder keeps instructor access tied to the courses and cohorts
-                assigned to your account. Your workspace will only surface records
+                assigned to your account. Your workspace only surfaces records
                 you are authorised to manage.
               </p>
             </div>
@@ -126,6 +162,105 @@ export function InstructorOverview() {
       </Reveal>
 
       <Reveal i={2}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="pf-eyebrow">At a glance</p>
+            <h2 className="mt-1 font-display text-lg font-semibold tracking-tight text-foreground">
+              Your teaching activity
+            </h2>
+          </div>
+          {dashboardQuery.isError ? (
+            <button
+              type="button"
+              onClick={() => void dashboardQuery.refetch()}
+              className="text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Retry dashboard
+            </button>
+          ) : null}
+        </div>
+
+        {dashboardQuery.isError ? (
+          <div role="alert" className="mt-3 rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            We couldn’t load your teaching statistics. Your other workspace features are still available.
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <Stat
+              label="Assigned courses"
+              value={statistics?.assignedCourses ?? 0}
+              hint="Courses you teach"
+            />
+            <Stat
+              label="Assigned cohorts"
+              value={statistics?.assignedCohorts ?? 0}
+              hint="Groups you support"
+            />
+            <Stat
+              label="Active learners"
+              value={statistics?.activeStudents ?? 0}
+              hint="Active cohort members"
+            />
+            <Stat
+              label="Upcoming sessions"
+              value={statistics?.upcomingSessions ?? 0}
+              hint="Scheduled or live"
+            />
+            <Stat
+              label="Completed sessions"
+              value={statistics?.completedSessions ?? 0}
+              hint="Sessions marked ended"
+            />
+            <Stat
+              label="Pending sessions"
+              value={statistics?.pendingSessions ?? 0}
+              hint="Scheduled sessions"
+            />
+          </div>
+        )}
+        {dashboardQuery.isPending ? (
+          <p className="mt-2 text-xs text-muted-foreground" role="status">
+            Loading your latest teaching activity…
+          </p>
+        ) : null}
+      </Reveal>
+
+      <Reveal i={3}>
+        <Panel title="Upcoming live sessions">
+          {dashboardQuery.isPending ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading your schedule…</p>
+          ) : dashboardQuery.isError ? (
+            <p className="py-6 text-sm text-muted-foreground">Your schedule is temporarily unavailable.</p>
+          ) : dashboardQuery.data?.upcomingSessions.length ? (
+            <ul className="divide-y divide-border">
+              {dashboardQuery.data.upcomingSessions.map((session) => (
+                <li key={session.id} className="flex flex-col gap-2 py-4 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-foreground">{session.title}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {session.cohorts.map(({ cohort }) => cohort.name).join(", ") || "Assigned cohort"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-left sm:text-right">
+                    <p className="text-sm font-medium text-foreground">{formatSessionDate(session.startsAt)}</p>
+                    <p className="mt-1 text-xs capitalize text-muted-foreground">
+                      {session.status.toLowerCase()} · {session.deliveryMode.toLowerCase().replaceAll("_", " ")}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="py-7 text-center">
+              <CalendarDays className="mx-auto size-5 text-muted-foreground" aria-hidden />
+              <p className="mt-2 text-sm font-medium text-foreground">No upcoming sessions</p>
+              <p className="mt-1 text-sm text-muted-foreground">Sessions assigned to your cohorts will appear here.</p>
+            </div>
+          )}
+        </Panel>
+      </Reveal>
+
+      <Reveal i={4}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="pf-eyebrow">Teaching operations</p>
@@ -151,21 +286,17 @@ export function InstructorOverview() {
                   {state}
                 </span>
               </div>
-              <h3 className="mt-4 text-sm font-semibold text-foreground">
-                {title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
-                {description}
-              </p>
+              <h3 className="mt-4 text-sm font-semibold text-foreground">{title}</h3>
+              <p className="mt-1.5 text-sm leading-5 text-muted-foreground">{description}</p>
             </article>
           ))}
         </div>
       </Reveal>
 
-      <Reveal i={3}>
+      <Reveal i={5}>
         <Panel title="Recent announcements">
           {announcementsQuery.isPending ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Loading assigned-cohort announcements…</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">Loading assigned announcements…</p>
           ) : announcementsQuery.isError ? (
             <div className="flex flex-col items-start gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
               <p role="alert" className="text-sm text-muted-foreground">
@@ -184,9 +315,7 @@ export function InstructorOverview() {
               {announcementsQuery.data.map((announcement) => (
                 <li key={announcement.id} className="py-4 first:pt-1 last:pb-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-                      {announcement.title}
-                    </h3>
+                    <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">{announcement.title}</h3>
                     <span className="rounded-full border border-border bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                       {announcement.status.toLowerCase().replaceAll("_", " ")}
                     </span>
@@ -194,9 +323,7 @@ export function InstructorOverview() {
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">Pinned</span>
                     ) : null}
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">
-                    {announcement.body}
-                  </p>
+                  <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">{announcement.body}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {announcement.publishedAt
                       ? "Published " + new Date(announcement.publishedAt).toLocaleDateString("en-NG", { dateStyle: "medium" })
@@ -211,28 +338,10 @@ export function InstructorOverview() {
             <div className="py-8 text-center">
               <p className="text-sm font-medium text-foreground">No announcements yet</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Published and draft announcements for your assigned cohorts will appear here.
+                Published and draft announcements for your assigned courses and cohorts will appear here.
               </p>
             </div>
           )}
-        </Panel>
-      </Reveal>
-
-      <Reveal i={4}>
-        <Panel>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning/10 text-warning">
-              <CalendarDays className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-foreground">
-                Course and cohort directory
-              </h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-                The current API enforces instructor ownership for course operations and assignment-based access for cohort operations, but does not expose a dedicated endpoint to list every course and cohort assigned to you. This overview therefore loads only the instructor-scoped announcement feed and does not infer assignments from public course or student membership endpoints.
-              </p>
-            </div>
-          </div>
         </Panel>
       </Reveal>
 
