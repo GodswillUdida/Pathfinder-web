@@ -329,3 +329,171 @@ export async function getInstructorStudent(studentId: string): Promise<Instructo
   }
   return response.data;
 }
+
+
+export interface InstructorSessionSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  provider: string;
+  status: string;
+  deliveryMode: string;
+  attendanceEnabled: boolean;
+  joinUrl: string | null;
+  fallbackJoinUrl: string | null;
+  course: { id: string; title: string; code: string | null } | null;
+  cohorts: Array<{ cohort: { id: string; name: string } }>;
+}
+
+export interface InstructorSessionDetail extends InstructorSessionSummary {
+  qrAttendanceEnabled: boolean;
+  passcode: string | null;
+  recordingUrl: string | null;
+  _count: { attendances: number };
+}
+
+export async function getInstructorSessions(params: {
+  page: number;
+  limit: number;
+  status?: string;
+  from?: string;
+  to?: string;
+}): Promise<{ sessions: InstructorSessionSummary[]; meta: InstructorPageMeta }> {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    limit: String(params.limit),
+  });
+  if (params.status) query.set("status", params.status);
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+
+  const response = await apiClient.get<InstructorSessionSummary[]>(
+    `/instructor/sessions?${query.toString()}`,
+  ) as InstructorListResponse<InstructorSessionSummary[]>;
+
+  if (!response.success || !response.data || !response.meta) {
+    throw new Error(response.message ?? "Could not load your teaching schedule.");
+  }
+
+  return { sessions: response.data, meta: response.meta };
+}
+
+export async function getInstructorSession(sessionId: string): Promise<InstructorSessionDetail> {
+  const response = await apiClient.get<InstructorSessionDetail>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}`,
+  );
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not load this live session.");
+  }
+  return response.data;
+}
+
+export interface InstructorAttendanceRecord {
+  id: string;
+  sessionId: string;
+  userId: string;
+  cohortId: string | null;
+  outcome: string;
+  state: string;
+  attendedSeconds: number;
+  requiredSeconds: number | null;
+  firstCheckInAt: string | null;
+  lastCheckOutAt: string | null;
+  lateBySeconds: number | null;
+  leftEarlySeconds: number | null;
+  evidenceSource: string | null;
+  finalizedAt: string | null;
+  user: { id: string; name: string; email: string; profileImage: string | null };
+}
+
+export interface InstructorAttendanceSummary {
+  percentage: number | null;
+  qualified: number;
+  denominator: number;
+  excused: number;
+  unverified: number;
+  absent: number;
+  coverage: number;
+  total: number;
+}
+
+export async function getInstructorSessionAttendance(sessionId: string): Promise<{
+  records: InstructorAttendanceRecord[];
+  summary: InstructorAttendanceSummary;
+}> {
+  const response = await apiClient.get<InstructorAttendanceRecord[]>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance`,
+  ) as InstructorListResponse<InstructorAttendanceRecord[]> & {
+    meta?: { summary: InstructorAttendanceSummary };
+  };
+
+  if (!response.success || !response.data || !response.meta?.summary) {
+    throw new Error(response.message ?? "Could not load session attendance.");
+  }
+
+  return { records: response.data, summary: response.meta.summary };
+}
+
+export async function initializeInstructorAttendance(sessionId: string): Promise<{ rosterSize: number; created: number }> {
+  const response = await apiClient.post<{ rosterSize: number; created: number }>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/roster`,
+  );
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not initialize the attendance roster.");
+  }
+  return response.data;
+}
+
+export async function openInstructorAttendanceQr(sessionId: string): Promise<{
+  token: string;
+  expiresAt: string;
+  sessionId: string;
+  purpose: "CHECK_IN";
+}> {
+  const response = await apiClient.post<{
+    token: string;
+    expiresAt: string;
+    sessionId: string;
+    purpose: "CHECK_IN";
+  }>(`/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/qr`);
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not open QR check-in.");
+  }
+  return response.data;
+}
+
+export async function submitInstructorAttendanceSheet(
+  sessionId: string,
+  entries: Array<{ userId: string; present: boolean }>,
+): Promise<unknown> {
+  const response = await apiClient.post<unknown>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/sheet`,
+    { entries },
+  );
+  if (!response.success) {
+    throw new Error(response.message ?? "Could not save the attendance sheet.");
+  }
+  return response.data;
+}
+
+export async function finalizeInstructorAttendance(sessionId: string): Promise<unknown> {
+  const response = await apiClient.post<unknown>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/finalize`,
+  );
+  if (!response.success) {
+    throw new Error(response.message ?? "Could not finalize attendance.");
+  }
+  return response.data;
+}
+
+export async function reconcileInstructorAttendance(sessionId: string): Promise<unknown> {
+  const response = await apiClient.post<unknown>(
+    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/reconcile`,
+  );
+  if (!response.success) {
+    throw new Error(response.message ?? "Could not reconcile attendance.");
+  }
+  return response.data;
+}
