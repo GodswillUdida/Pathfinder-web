@@ -246,3 +246,86 @@ export async function getInstructorCohortStudents(params: {
 
   return { students: response.data, meta: response.meta };
 }
+
+
+export interface InstructorCourseLearner {
+  id: string;
+  status: string;
+  source: string;
+  startedAt: string;
+  expiresAt: string | null;
+  progressPercentage: number;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    profileImage: string | null;
+    studentProfile: { studentCode: string | null; status: string } | null;
+  };
+}
+
+export async function getInstructorCourseStudents(params: {
+  courseId: string;
+  page: number;
+  limit: number;
+  search?: string;
+}): Promise<{ students: InstructorCourseLearner[]; meta: InstructorPageMeta }> {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    limit: String(params.limit),
+  });
+  if (params.search?.trim()) query.set("search", params.search.trim());
+
+  const response = await apiClient.get<InstructorCourseLearner[]>(
+    `/instructor/courses/${encodeURIComponent(params.courseId)}/students?${query.toString()}`,
+  ) as InstructorListResponse<InstructorCourseLearner[]>;
+
+  if (!response.success || !response.data || !response.meta) {
+    throw new Error(response.message ?? "Could not load this course roster.");
+  }
+
+  return { students: response.data, meta: response.meta };
+}
+
+export interface InstructorStudentDetail {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  profileImage: string | null;
+  createdAt: string;
+  studentProfile: {
+    id: string;
+    studentCode: string | null;
+    status: string;
+    registrationSource: string;
+    registeredAt: string | null;
+    cohortMemberships: Array<{
+      id: string;
+      status: string;
+      joinedAt: string;
+      expiresAt: string | null;
+      cohort: { id: string; name: string; status: string };
+    }>;
+  } | null;
+  enrollments: Array<{
+    id: string;
+    status: string;
+    source: string;
+    startedAt: string;
+    expiresAt: string | null;
+    progressPercentage: number;
+    course: { id: string; title: string; code: string | null };
+  }>;
+}
+
+export async function getInstructorStudent(studentId: string): Promise<InstructorStudentDetail> {
+  const response = await apiClient.get<InstructorStudentDetail>(
+    `/instructor/students/${encodeURIComponent(studentId)}`,
+  );
+  if (!response.success || !response.data) {
+    throw new Error(response.message ?? "Could not load this learner.");
+  }
+  return response.data;
+}
