@@ -18,17 +18,87 @@ export interface AuthError {
 }
 
 export function normaliseAuthError(err: unknown): AuthError {
-  // 1. Network / offline
-  if (err instanceof TypeError && err.message.includes("fetch")) {
+  const raw = err instanceof Error ? err.message : String(err);
+  const record =
+    typeof err === "object" && err !== null
+      ? (err as Record<string, unknown>)
+      : null;
+  const status = record?.status ?? record?.statusCode;
+  const isOffline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
+  const isTimeout = /timed?\s*out|timeout|aborted due to timeout/i.test(raw);
+
+  // A status-0 ApiError or fetch TypeError means the request did not receive
+  // an HTTP response. It does not prove the user's device is offline.
+  if (
+    status === 0 ||
+    (err instanceof TypeError && /fetch|network|load failed/i.test(raw))
+  ) {
+    if (isOffline) {
+      return {
+        kind: "network",
+        title: "You’re offline",
+        message: "Your device isn’t connected to the internet. Check your connection and try again.",
+      };
+    }
+    if (isTimeout) {
+      return {
+        kind: "network",
+        title: "The request timed out",
+        message: "Pathfinder is taking too long to respond. Please try again shortly.",
+      };
+    }
     return {
       kind: "network",
-      title: "Connection problem",
-      message: "We couldn’t reach the server. Check your internet and try again.",
+      title: "Pathfinder is unavailable",
+      message: "We can’t reach the Pathfinder service right now. It may be temporarily unavailable. Please try again shortly.",
     };
   }
 
-  // 2. Raw HTML or "Cannot POST" style errors (the exact problem you are seeing)
-  const raw = err instanceof Error ? err.message : String(err);
+  // Gateways and hosting platforms commonly return these when the API is down.
+  if ([502, 503, 504].includes(Number(status))) {
+    return {
+      kind: "server",
+      title: "Pathfinder is temporarily unavailable",
+      message: "The Pathfinder service isn’t responding right now. Please try again shortly.",
+    };
+  }
+
+  if (status === 409 || /already exists|email taken/i.test(raw)) {
+    return {
+      kind: "conflict",
+      title: "Email already registered",
+      message: "An account with this email already exists. Try signing in instead.",
+      action: { label: "Sign in", href: "/login" },
+    };
+  }
+
+  if (status === 429 || /too many|rate limit/i.test(raw)) {
+    return {
+      kind: "rate-limit",
+      title: "Too many attempts",
+      message: "Please wait a few minutes before trying again.",
+    };
+  }
+
+  if (status === 400 || /validation|invalid/i.test(raw)) {
+    return {
+      kind: "validation",
+      title: "Please check your details",
+      message: raw || "Some of the information you entered is invalid.",
+    };
+  }
+
+  if (/verify|unverified/i.test(raw)) {
+    return {
+      kind: "unverified",
+      title: "Email not verified",
+      message: "Please verify your email before continuing.",
+      action: { label: "Resend verification", href: "/verify-email" },
+    };
+  }
+
+  // Raw HTML / "Cannot POST" responses are not useful to expose to users.
   if (
     raw.includes("<!DOCTYPE") ||
     raw.includes("Cannot POST") ||
@@ -42,52 +112,9 @@ export function normaliseAuthError(err: unknown): AuthError {
     };
   }
 
-  // 3. Structured API errors (preferred)
-  if (typeof err === "object" && err !== null && "message" in err) {
-    const record = err as Record<string, unknown>;
-    const message = typeof record.message === "string" ? record.message : raw;
-    const msg = message.toLowerCase();
-    const status = record.status ?? record.statusCode;
-
-    if (status === 409 || msg.includes("already exists") || msg.includes("email taken")) {
-      return {
-        kind: "conflict",
-        title: "Email already registered",
-        message: "An account with this email already exists. Try signing in instead.",
-        action: { label: "Sign in", href: "/login" },
-      };
-    }
-
-    if (status === 429 || msg.includes("too many") || msg.includes("rate limit")) {
-      return {
-        kind: "rate-limit",
-        title: "Too many attempts",
-        message: "Please wait a few minutes before trying again.",
-      };
-    }
-
-    if (status === 400 || msg.includes("validation") || msg.includes("invalid")) {
-      return {
-        kind: "validation",
-        title: "Please check your details",
-        message: message || "Some of the information you entered is invalid.",
-      };
-    }
-
-    if (msg.includes("verify") || msg.includes("unverified")) {
-      return {
-        kind: "unverified",
-        title: "Email not verified",
-        message: "Please verify your email before continuing.",
-        action: { label: "Resend verification", href: "/verify-email" },
-      };
-    }
-  }
-
-  // 4. Fallback
   return {
     kind: "generic",
-    title: "Couldn’t create your account",
+    title: "Couldn’t complete your request",
     message: raw.length < 120 && !raw.includes("<") ? raw : "An unexpected error occurred. Please try again.",
   };
 }
