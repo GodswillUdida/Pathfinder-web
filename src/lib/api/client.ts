@@ -187,24 +187,15 @@ function xhrRequest<T>(
       }));
     });
 
-    xhr.addEventListener("load", () => {
-      let parsed: ApiResponse<T>;
-      try {
-        parsed = JSON.parse(xhr.responseText) as ApiResponse<T>;
-      } catch {
-        reject(new ApiError("Failed to parse server response", xhr.status));
-        return;
-      }
-      if (xhr.status >= 400) {
-        reject(new ApiError(parsed.message ?? "Request failed", xhr.status, parsed));
-      } else {
-        resolve(parsed as unknown as Response);
-      }
-    });
-
-    xhr.addEventListener("error",   () => reject(new ApiError("Network error",    0)));
-    xhr.addEventListener("abort",   () => reject(new ApiError("Upload aborted",   0)));
-    xhr.addEventListener("timeout", () => reject(new ApiError("Upload timed out", 0)));
+    xhr.addEventListener("error", () =>
+      reject(new ApiError("Failed to reach the server", 0)),
+    );
+    xhr.addEventListener("abort", () =>
+      reject(new ApiError("Request aborted", 0)),
+    );
+    xhr.addEventListener("timeout", () =>
+      reject(new ApiError("Request timed out", 0)),
+    );
 
     xhr.timeout = REQUEST_TIMEOUT;
 
@@ -264,7 +255,10 @@ async function request<T>(
     }
   } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (
+      err instanceof DOMException &&
+      (err.name === "AbortError" || err.name === "TimeoutError")
+    ) {
       throw new ApiError("Request timed out", 0);
     }
     throw new ApiError(err instanceof Error ? err.message : "Network error", 0);
