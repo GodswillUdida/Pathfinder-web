@@ -80,7 +80,9 @@ export type LoginErrorKind =
   | "credentials"
   | "unverified"
   | "locked"
-  | "network"
+  | "offline"
+  | "unavailable"
+  | "timeout"
   | "server";
 
 export interface LoginError {
@@ -92,10 +94,28 @@ const GENERIC_CREDENTIALS = "That email and password don't match. Check them and
 
 export function describeLoginError(err: unknown): LoginError {
   const text = err instanceof Error ? err.message : "";
+  const isOffline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
+  const isTimeout = /timed?\s*out|timeout|aborted due to timeout/i.test(text);
 
   if (err instanceof ApiError) {
     if (err.isNetworkError) {
-      return { kind: "network", message: "You appear to be offline. Check your connection and try again." };
+      if (isOffline) {
+        return {
+          kind: "offline",
+          message: "You’re not connected to the internet. Check your connection and try again.",
+        };
+      }
+      if (isTimeout) {
+        return {
+          kind: "timeout",
+          message: "Pathfinder is taking too long to respond. Please try again shortly.",
+        };
+      }
+      return {
+        kind: "unavailable",
+        message: "We can’t reach the Pathfinder service right now. It may be temporarily unavailable. Please try again shortly.",
+      };
     }
     if (err.status === 429) {
       return { kind: "locked", message: "Too many attempts. Please wait a few minutes before trying again." };
@@ -103,19 +123,41 @@ export function describeLoginError(err: unknown): LoginError {
     if (err.isForbidden && /verif/i.test(text)) {
       return { kind: "unverified", message: "Please verify your email to continue." };
     }
+    if ([502, 503, 504].includes(err.status)) {
+      return {
+        kind: "unavailable",
+        message: "The Pathfinder service is temporarily unavailable. Please try again shortly.",
+      };
+    }
     if (err.isServerError) {
       return { kind: "server", message: "Something went wrong on our side. Please try again in a moment." };
     }
     return { kind: "credentials", message: GENERIC_CREDENTIALS };
   }
 
-  // AuthContext currently rethrows the server's message as a plain Error
+  // Auth APIs should preserve ApiError instances; these checks are defensive
+  // for errors raised by browser APIs or older call sites.
   if (/verif/i.test(text)) return { kind: "unverified", message: "Please verify your email to continue." };
   if (/too many|rate limit|try again later/i.test(text)) {
     return { kind: "locked", message: "Too many attempts. Please wait a few minutes before trying again." };
   }
-  if (/network|failed to fetch|offline|timed out/i.test(text)) {
-    return { kind: "network", message: "You appear to be offline. Check your connection and try again." };
+  if (isTimeout) {
+    return {
+      kind: "timeout",
+      message: "Pathfinder is taking too long to respond. Please try again shortly.",
+    };
+  }
+  if (isOffline) {
+    return {
+      kind: "offline",
+      message: "You’re not connected to the internet. Check your connection and try again.",
+    };
+  }
+  if (/network|failed to fetch|fetch failed|load failed|connection refused|econnrefused|err_name_not_resolved/i.test(text)) {
+    return {
+      kind: "unavailable",
+      message: "We can’t reach the Pathfinder service right now. It may be temporarily unavailable. Please try again shortly.",
+    };
   }
   return { kind: "credentials", message: GENERIC_CREDENTIALS };
 }
