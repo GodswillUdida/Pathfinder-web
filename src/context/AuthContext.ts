@@ -15,6 +15,7 @@ import {
 import type { LoginResponse, User } from "@/types/index";
 import { getCurrentUser } from "@/lib/api/auth";
 import { apiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 
 export const SESSION_EXPIRED_EVENT = "auth:session-expired" as const;
 
@@ -219,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err: unknown) {
         const errorMessage = getErrorMessage(err, "Login failed");
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
@@ -238,6 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err: unknown) {
         const errorMessage = getErrorMessage(err, "Registration failed");
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
@@ -261,6 +264,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err: unknown) {
         const errorMessage = getErrorMessage(err, "Email verification failed");
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
@@ -282,6 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           "Resend verification email failed",
         );
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
@@ -302,6 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           "Send password reset email failed",
         );
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
@@ -320,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err: unknown) {
         const errorMessage = getErrorMessage(err, "Reset password failed");
         dispatch({ type: "ACTION_FAILURE", error: errorMessage });
+        if (err instanceof ApiError) throw err;
         throw new Error(errorMessage);
       }
     },
