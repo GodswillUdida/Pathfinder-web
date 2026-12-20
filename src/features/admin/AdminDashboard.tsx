@@ -8,19 +8,20 @@ import {
   Award,
   BookOpen,
   CalendarClock,
-  GraduationCap,
-  Megaphone,
-  ShieldCheck,
-  Users,
-  Video,
-  RefreshCw,
   ClipboardList,
   FolderKanban,
-  UserRoundCog,
+  GraduationCap,
+  Megaphone,
   MessagesSquare,
+  RefreshCw,
+  ShieldCheck,
+  UserRoundCog,
+  Users,
+  Video,
+  type LucideIcon,
 } from "lucide-react";
 import { getAdminDashboardData } from "@/features/admin/api";
-import { ActionTile, PageHeader, Panel, Reveal, Stat } from "@/features/dashboard/parts";
+import { PageHeader, Reveal } from "@/features/dashboard/parts";
 
 const numberFormat = new Intl.NumberFormat("en-NG");
 
@@ -28,17 +29,69 @@ function formatCount(value: number | null | undefined) {
   return value == null ? "—" : numberFormat.format(value);
 }
 
-function WorkspaceLink({ href, children }: { href: string; children: ReactNode }) {
+function WorkspaceLink({
+  href,
+  label,
+  description,
+  icon: Icon,
+}: {
+  href: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:border-ring/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex min-h-[4.25rem] items-center gap-3 border-b border-border/80 py-3 outline-none transition-colors last:border-b-0 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
     >
-      {children}
-      <ArrowUpRight className="size-3.5 text-muted-foreground" aria-hidden />
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+        <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-foreground">{label}</span>
+        <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{description}</span>
+      </span>
+      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
     </Link>
   );
 }
+
+interface WorkspaceEntry {
+  href: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+const WORKSPACE_GROUPS: { label: string; items: WorkspaceEntry[] }[] = [
+  {
+    label: "Learning delivery",
+    items: [
+      { href: "/admin/programs", label: "Programmes", description: "Create and publish learning paths", icon: FolderKanban },
+      { href: "/admin/courses", label: "Courses", description: "Course records and curriculum", icon: BookOpen },
+      { href: "/admin/cohorts", label: "Cohorts", description: "Membership, seats and instructors", icon: CalendarClock },
+      { href: "/admin/students", label: "Learners", description: "Student records and progress", icon: GraduationCap },
+    ],
+  },
+  {
+    label: "Teaching operations",
+    items: [
+      { href: "/admin/sessions", label: "Live sessions", description: "Scheduling and attendance", icon: Video },
+      { href: "/admin/announcements", label: "Announcements", description: "Publish learner updates", icon: Megaphone },
+      { href: "/admin/community", label: "Cohort chat", description: "Organisation-wide cohort discussions", icon: MessagesSquare },
+    ],
+  },
+  {
+    label: "Admissions & records",
+    items: [
+      { href: "/admin/applications", label: "Applications", description: "Review admission records", icon: ClipboardList },
+      { href: "/admin/enrollments", label: "Enrollments", description: "Grant and manage course access", icon: Users },
+      { href: "/admin/team", label: "User directory", description: "Accounts and current roles", icon: UserRoundCog },
+      { href: "/admin/certificates", label: "Certificates", description: "Issue eligible certificates", icon: Award },
+    ],
+  },
+];
 
 export function AdminDashboard() {
   const query = useQuery({
@@ -52,19 +105,35 @@ export function AdminDashboard() {
   const teaching = data?.teaching?.statistics;
   const applicants = data?.applicants;
 
+  const metrics = [
+    { label: "Active learners", value: formatCount(teaching?.activeStudents), hint: "Across managed cohorts" },
+    { label: "Programmes", value: formatCount(data?.programmes), hint: "Catalogue records" },
+    { label: "Courses", value: formatCount(teaching?.assignedCourses), hint: "Organisation-wide" },
+    { label: "Cohorts", value: formatCount(teaching?.assignedCohorts), hint: "Managed learning groups" },
+    { label: "Upcoming sessions", value: formatCount(teaching?.upcomingSessions), hint: "Scheduled or live" },
+    { label: "User accounts", value: formatCount(data?.users), hint: "Registered platform users" },
+  ];
+
+  const activity = [
+    ["Upcoming sessions", teaching?.upcomingSessions],
+    ["Pending sessions", teaching?.pendingSessions],
+    ["Completed sessions", teaching?.completedSessions],
+    ["Announcements", data?.announcements],
+  ] as const;
+
   return (
-    <div className="mx-auto max-w-6xl space-y-7">
+    <div className="mx-auto w-full max-w-[88rem] space-y-8">
       <Reveal>
         <PageHeader
           eyebrow="Administration"
-          title="Platform overview"
-          description="A live view of admissions, learning delivery and organisation-wide operations."
+          title="Operations overview"
+          description="Admissions, learning delivery and organisation-wide activity in one place."
           actions={
             <button
               type="button"
               onClick={() => void query.refetch()}
               disabled={query.isFetching}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/50 disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RefreshCw className={query.isFetching ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden />
               Refresh
@@ -74,127 +143,175 @@ export function AdminDashboard() {
       </Reveal>
 
       {query.isError ? (
-        <Reveal i={1}>
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
-            <ShieldCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <p className="min-w-0 flex-1 text-muted-foreground">
-              The administrative overview could not be loaded. Individual workspaces remain available.
-            </p>
-            <button type="button" onClick={() => void query.refetch()} className="text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Try again
-            </button>
-          </div>
-        </Reveal>
+        <div role="alert" className="flex flex-wrap items-center gap-3 border-y border-destructive/25 bg-destructive/[0.035] px-1 py-3 text-sm">
+          <ShieldCheck className="size-4 shrink-0 text-destructive" aria-hidden />
+          <p className="min-w-0 flex-1 text-muted-foreground">
+            The overview could not be refreshed. Your individual workspaces remain available.
+          </p>
+          <button
+            type="button"
+            onClick={() => void query.refetch()}
+            className="min-h-9 px-2 text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Try again
+          </button>
+        </div>
       ) : null}
 
-      <Reveal i={1} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Active learners" value={formatCount(teaching?.activeStudents)} hint="Across managed cohorts" loading={query.isPending} />
-        <Stat label="Programmes" value={formatCount(data?.programmes)} hint="Catalogue records" loading={query.isPending} />
-        <Stat label="Courses" value={formatCount(teaching?.assignedCourses)} hint="Organisation-wide" loading={query.isPending} />
-        <Stat label="Cohorts" value={formatCount(teaching?.assignedCohorts)} hint="Managed learning groups" loading={query.isPending} />
-        <Stat label="Upcoming sessions" value={formatCount(teaching?.upcomingSessions)} hint="Scheduled or live" loading={query.isPending} />
-        <Stat label="User accounts" value={formatCount(data?.users)} hint="Registered platform users" loading={query.isPending} />
+      <Reveal i={1}>
+        <section aria-label="Organisation snapshot" aria-busy={query.isPending}>
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
+            <div>
+              <p className="pf-eyebrow">Organisation snapshot</p>
+              <h2 className="mt-1 font-display text-base font-semibold tracking-tight text-foreground">At a glance</h2>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {query.isFetching ? "Updating figures…" : "Live operational totals"}
+            </p>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-6">
+            {metrics.map((metric, index) => (
+              <div
+                key={metric.label}
+                className={`min-w-0 border-border py-4 ${index % 2 === 0 ? "border-r pr-4" : "pl-4"} sm:border-r sm:pr-4 sm:pl-0 lg:border-r lg:pl-4 lg:first:pl-0 lg:last:border-r-0`}
+              >
+                <dt className="text-xs font-medium text-muted-foreground">{metric.label}</dt>
+                {query.isPending ? (
+                  <dd className="mt-2 h-7 w-16 animate-pulse rounded-sm bg-muted" />
+                ) : (
+                  <dd className="mt-1.5 font-display text-[clamp(1.35rem,2vw,1.7rem)] font-semibold leading-none tracking-tight tabular-nums text-foreground">
+                    {metric.value}
+                  </dd>
+                )}
+                <dd className="mt-1.5 text-[11px] leading-4 text-muted-foreground">{metric.hint}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </Reveal>
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-8 border-y border-border py-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-10">
         <Reveal i={2}>
-          <Panel title="Admissions pipeline" action={<WorkspaceLink href="/admin/applications">Review applicants</WorkspaceLink>}>
+          <section aria-labelledby="admissions-heading">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="pf-eyebrow">Admissions</p>
+                <h2 id="admissions-heading" className="mt-1 font-display text-base font-semibold tracking-tight text-foreground">
+                  Application pipeline
+                </h2>
+              </div>
+              <Link
+                href="/admin/applications"
+                className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Review applications <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
             {applicants ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-5">
                 {[
-                  ["Total", applicants.total],
-                  ["Pending", applicants.pending],
-                  ["Reviewed", applicants.reviewed],
-                  ["Approved", applicants.approved],
-                  ["Rejected", applicants.rejected],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg bg-muted/40 p-3">
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="mt-1 font-display text-xl font-semibold tabular-nums text-foreground">{numberFormat.format(Number(value))}</p>
+                  { label: "Total applications", value: applicants.total },
+                  { label: "Pending", value: applicants.pending },
+                  { label: "Reviewed", value: applicants.reviewed },
+                  { label: "Approved", value: applicants.approved },
+                  { label: "Rejected", value: applicants.rejected },
+                ].map((item) => (
+                  <div key={item.label} className="min-w-0">
+                    <p className="font-display text-2xl font-semibold leading-none tabular-nums text-foreground">
+                      {numberFormat.format(item.value)}
+                    </p>
+                    <p className="mt-2 text-xs leading-4 text-muted-foreground">{item.label}</p>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-sm text-muted-foreground">Admissions statistics are unavailable right now.</p>
+              <p className="mt-5 text-sm text-muted-foreground">
+                {query.isPending ? "Loading admissions statistics…" : "Admissions statistics are unavailable right now."}
+              </p>
             )}
-          </Panel>
+          </section>
         </Reveal>
 
         <Reveal i={3}>
-          <Panel title="Teaching activity">
-            <dl className="divide-y divide-border">
-              {[
-                ["Upcoming sessions", teaching?.upcomingSessions],
-                ["Pending sessions", teaching?.pendingSessions],
-                ["Completed sessions", teaching?.completedSessions],
-                ["Announcements", data?.announcements],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+          <section aria-labelledby="teaching-heading" className="lg:border-l lg:border-border lg:pl-8">
+            <p className="pf-eyebrow">Learning delivery</p>
+            <h2 id="teaching-heading" className="mt-1 font-display text-base font-semibold tracking-tight text-foreground">
+              Teaching activity
+            </h2>
+            <dl className="mt-3 divide-y divide-border">
+              {activity.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-4 py-3 first:pt-2 last:pb-1">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-foreground">{formatCount(typeof value === "number" ? value : null)}</dd>
+                  <dd className="text-sm font-semibold tabular-nums text-foreground">
+                    {formatCount(typeof value === "number" ? value : null)}
+                  </dd>
                 </div>
               ))}
             </dl>
-            <div className="mt-4">
-              <WorkspaceLink href="/admin/sessions">Open teaching operations</WorkspaceLink>
-            </div>
-          </Panel>
+            <Link
+              href="/admin/sessions"
+              className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Open teaching operations <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </section>
         </Reveal>
       </div>
 
       <Reveal i={4}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="pf-eyebrow">Administration</p>
-            <h2 className="mt-1 font-display text-lg font-semibold tracking-tight text-foreground">Operational workspaces</h2>
+        <section aria-labelledby="workspaces-heading">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
+            <div>
+              <p className="pf-eyebrow">Workspace directory</p>
+              <h2 id="workspaces-heading" className="mt-1 font-display text-base font-semibold tracking-tight text-foreground">
+                Manage operations
+              </h2>
+            </div>
+            <p className="text-xs text-muted-foreground">Choose an area to manage.</p>
           </div>
-          <p className="text-xs text-muted-foreground">Access is enforced by backend role and resource policies.</p>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          <ActionTile href="/admin/programs" label="Programmes" hint="Create and publish" icon={FolderKanban} />
-          <ActionTile href="/admin/courses" label="Courses" hint="Curriculum and delivery" icon={BookOpen} />
-          <ActionTile href="/admin/cohorts" label="Cohorts" hint="Membership and instructors" icon={CalendarClock} />
-          <ActionTile href="/admin/students" label="Learners" hint="Profiles and progress" icon={GraduationCap} />
-          <ActionTile href="/admin/sessions" label="Live sessions" hint="Scheduling and attendance" icon={Video} />
-          <ActionTile href="/admin/community" label="Cohort chat" hint="Organisation-wide cohort discussions" icon={MessagesSquare} />
-          <ActionTile href="/admin/applications" label="Applications" hint="Review admission records" icon={ClipboardList} />
-          <ActionTile href="/admin/announcements" label="Announcements" hint="Publish learner updates" icon={Megaphone} />
-          <ActionTile href="/admin/enrollments" label="Enrollments" hint="Grant and manage access" icon={Users} />
-          <ActionTile href="/admin/team" label="User directory" hint="Accounts and current roles" icon={UserRoundCog} />
-          <ActionTile href="/admin/certificates" label="Certificates" hint="Issue eligible certificates" icon={Award} />
-        </div>
+          <div className="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
+            {WORKSPACE_GROUPS.map((group) => (
+              <section key={group.label} aria-label={group.label} className="min-w-0 pt-5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  {group.label}
+                </h3>
+                <div className="mt-2">
+                  {group.items.map((item) => (
+                    <WorkspaceLink key={item.href} {...item} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
       </Reveal>
 
       {data?.sourceErrors.length ? (
         <Reveal i={5}>
-          <Panel title="Data availability">
-            <p className="text-sm leading-6 text-muted-foreground">
-              Some dashboard data sources did not respond: {data.sourceErrors.join(", ")}.
-              Missing figures are left blank rather than estimated.
+          <div role="status" className="border-l-2 border-warning/70 pl-4 py-1">
+            <p className="text-sm font-semibold text-foreground">Some figures are unavailable</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              These data sources did not respond: {data.sourceErrors.join(", ")}. Missing figures are left blank rather than estimated.
             </p>
-          </Panel>
+          </div>
         </Reveal>
       ) : null}
 
       <Reveal i={6}>
-        <p className="text-xs leading-5 text-muted-foreground">
-          Payment verification remains buyer-owned; there is no admin payment/refund listing. Financial reporting, role editing, organisation settings, promotions and meeting-account administration are also not exposed by the current backend APIs, so they are intentionally not presented as working controls.
-        </p>
-      </Reveal>
-
-      <Reveal i={7}>
-        <div className="rounded-xl border border-border bg-muted/30 p-4">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <div>
-              <p className="text-sm font-semibold text-foreground">Administrative access</p>
-              <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                Admins and superadmins retain organisation-wide teaching permissions in this workspace.
-                Instructor accounts remain restricted to their assigned cohorts and courses.
-              </p>
-            </div>
+        <details className="group border-t border-border pt-4">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            Administrative access and API boundaries
+            <span className="text-xs transition-transform group-open:rotate-180" aria-hidden>⌄</span>
+          </summary>
+          <div className="grid gap-4 border-l-2 border-border py-3 pl-4 text-sm leading-6 text-muted-foreground md:grid-cols-2">
+            <p>
+              Admins and superadmins have organisation-wide teaching permissions in this workspace. Ordinary instructors remain restricted to their assigned cohorts and courses. Backend authorization remains authoritative.
+            </p>
+            <p>
+              Payment verification is buyer-owned. The current backend does not expose an admin payment/refund listing, role editing, organisation settings, promotions, financial reporting or meeting-account administration.
+            </p>
           </div>
-        </div>
+        </details>
       </Reveal>
     </div>
   );
