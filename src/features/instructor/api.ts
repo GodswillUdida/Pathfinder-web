@@ -231,18 +231,27 @@ export interface CreateInstructorAnnouncementInput {
   publish: boolean;
 }
 
-export async function fetchInstructorAnnouncements(
+export async function fetchInstructorAnnouncementsPage(
   query: { page?: number; limit?: number; status?: InstructorAnnouncement["status"] } = {},
-): Promise<InstructorAnnouncement[]> {
+): Promise<{ data: InstructorAnnouncement[]; meta?: InstructorPageMeta }> {
   const params = new URLSearchParams({
     page: String(query.page ?? 1),
-    limit: String(query.limit ?? 50),
+    limit: String(query.limit ?? 20),
   });
   if (query.status) params.set("status", query.status);
   const response = await apiClient.get<InstructorAnnouncement[]>(
     `/instructor/announcements?${params.toString()}`,
   );
-  return requireData(response);
+  return {
+    data: await requireData(response),
+    meta: response.meta as InstructorPageMeta | undefined,
+  };
+}
+
+export async function fetchInstructorAnnouncements(
+  query: { page?: number; limit?: number; status?: InstructorAnnouncement["status"] } = {},
+): Promise<InstructorAnnouncement[]> {
+  return (await fetchInstructorAnnouncementsPage(query)).data;
 }
 
 export async function createInstructorAnnouncement(
