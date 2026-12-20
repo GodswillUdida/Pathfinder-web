@@ -54,6 +54,8 @@ function ModuleEditor({
   const [editDescription, setEditDescription] = useState(module.description ?? "");
   const [addingTopic, setAddingTopic] = useState(false);
   const [topicTitle, setTopicTitle] = useState("");
+  const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
+  const [editTopicTitle, setEditTopicTitle] = useState("");
   const [video, setVideo] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -132,15 +134,16 @@ function ModuleEditor({
     addTopic.mutate();
   }
 
-  async function renameTopicPrompt(topic: InstructorTopic) {
-    const next = window.prompt("Rename topic", topic.title);
-    if (!next || next.trim() === topic.title) return;
-    if (next.trim().length < 2) {
+  function submitTopicRename(event: FormEvent<HTMLFormElement>, topicId: string) {
+    event.preventDefault();
+    if (editTopicTitle.trim().length < 2) {
       setFormError("Topic title must contain at least two characters.");
       return;
     }
     setFormError(null);
-    renameTopic.mutate({ id: topic.id, title: next.trim() });
+    renameTopic.mutate({ id: topicId, title: editTopicTitle.trim() }, {
+      onSuccess: () => setEditingTopicId(null),
+    });
   }
 
   return (
@@ -176,11 +179,19 @@ function ModuleEditor({
             {topics.data.map((topic, index) => (
               <li key={topic.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                 <span className="grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-[11px] font-semibold text-secondary-foreground">{index + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{topic.title}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.videoAsset?.status?.toLowerCase() ?? "video pending"} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
-                </div>
-                {canManage && <div className="flex gap-1"><button type="button" onClick={() => void renameTopicPrompt(topic)} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
+                {editingTopicId === topic.id ? (
+                  <form onSubmit={(event) => submitTopicRename(event, topic.id)} className="flex min-w-0 flex-1 items-center gap-2">
+                    <input autoFocus value={editTopicTitle} onChange={(event) => setEditTopicTitle(event.target.value)} maxLength={200} aria-label="Topic title" className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    <button type="submit" disabled={renameTopic.isPending} aria-label="Save topic title" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground disabled:opacity-50"><Save className="size-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => setEditingTopicId(null)} aria-label="Cancel topic edit" className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground"><X className="size-3.5" aria-hidden /></button>
+                  </form>
+                ) : (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{topic.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.videoAsset?.status?.toLowerCase() ?? "video pending"} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
+                  </div>
+                )}
+                {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
               </li>
             ))}
           </ol>
