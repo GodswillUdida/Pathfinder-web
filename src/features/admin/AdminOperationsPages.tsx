@@ -379,24 +379,6 @@ export function AdminEnrollmentsPage() {
   );
 }
 
-interface AdminUser {
-  id: string;
-  name: string | null;
-  email: string;
-  role: string;
-  createdAt: string;
-}
-
-interface AdminUsersResponse {
-  success: boolean;
-  users?: AdminUser[];
-  total?: number;
-  page?: number;
-  pageSize?: number;
-  totalPages?: number;
-  message?: string;
-}
-
 export function AdminCertificatesPage() {
   const [enrollmentId, setEnrollmentId] = useState("");
   const [issued, setIssued] = useState<{ url?: string; verification?: string } | null>(null);
