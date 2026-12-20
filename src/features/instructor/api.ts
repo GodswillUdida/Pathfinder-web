@@ -459,3 +459,56 @@ export async function updateInstructorProfile(input: {
   const response = await apiClient.patch<InstructorProfile>("/instructor/profile", input);
   return requireData(response);
 }
+
+
+export interface InstructorChatRoom {
+  id: string;
+  cohortId: string | null;
+  courseId: string | null;
+  name: string;
+  isReadOnly: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InstructorChatMessage {
+  id: string;
+  roomId: string;
+  senderId: string;
+  type: string;
+  body: string | null;
+  attachments: unknown[];
+  replyToId: string | null;
+  editedAt: string | null;
+  deletedAt: string | null;
+  createdAt: string;
+  sender: { id: string; name: string | null; role: string };
+}
+
+export async function fetchInstructorChatRooms(cohortId: string): Promise<InstructorChatRoom[]> {
+  const response = await apiClient.get<InstructorChatRoom[]>(`/cohorts/${cohortId}/chat/rooms`);
+  return requireData(response);
+}
+
+export async function fetchInstructorChatMessages(roomId: string): Promise<InstructorChatMessage[]> {
+  const response = await apiClient.get<InstructorChatMessage[]>(`/chat/rooms/${roomId}/messages?limit=100`);
+  return requireData(response);
+}
+
+export async function sendInstructorChatMessage(roomId: string, body: string): Promise<InstructorChatMessage> {
+  const response = await apiClient.post<InstructorChatMessage>(`/chat/rooms/${roomId}/messages`, {
+    body,
+    type: "TEXT",
+    attachments: [],
+  });
+  return requireData(response);
+}
+
+export async function markInstructorChatRead(roomId: string): Promise<void> {
+  const response = await apiClient.post<{ roomId: string; userId: string; lastReadAt: string }>(
+    `/chat/rooms/${roomId}/read`,
+    {},
+  );
+  await requireData(response);
+}
