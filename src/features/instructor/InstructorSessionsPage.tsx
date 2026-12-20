@@ -117,7 +117,7 @@ function SessionCard({
             <button
               type="button"
               disabled={isTransitioning}
-              onClick={() => onTransition(session.id, "LIVE")
+              onClick={() => onTransition(session.id, "LIVE")}
               className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground outline-none hover:bg-primary/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring"
             >
               Start session
@@ -341,9 +341,16 @@ function EditSessionForm({
       setFormError("The end date and time must be after the start date and time.");
       return;
     }
-    if (joinUrl && !/^https?:\\/\\//i.test(joinUrl)) {
-      setFormError("Enter a valid meeting URL.");
-      return;
+    if (joinUrl) {
+      try {
+        const parsedUrl = new URL(joinUrl);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+          throw new Error("Unsupported URL protocol");
+        }
+      } catch {
+        setFormError("Enter a valid HTTP or HTTPS meeting URL.");
+        return;
+      }
     }
 
     update.mutate({
