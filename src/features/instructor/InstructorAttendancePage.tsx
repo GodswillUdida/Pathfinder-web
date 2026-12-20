@@ -20,6 +20,8 @@ import {
   fetchInstructorSessionAttendance,
   finalizeInstructorSessionAttendance,
   initializeInstructorAttendanceRoster,
+  openInstructorQrAttendance,
+  reconcileInstructorAttendance,
   submitInstructorAttendanceSheet,
   type InstructorAttendanceRow,
 } from "./api";
@@ -35,6 +37,9 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
   const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
   const queryClient = useQueryClient();
   const [presentByUser, setPresentByUser] = useState<Record<string, boolean>>({});
+  const [qrToken, setQrToken] = useState<{ token: string; expiresAt: string } | null>(null);
+  const [copiedToken, setCopiedToken] = useState(false);
+  const [operationNotice, setOperationNotice] = useState("");
 
   const session = useQuery({
     queryKey: ["instructor-session", sessionId],
@@ -75,15 +80,22 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
     mutationFn: () => finalizeInstructorSessionAttendance(sessionId),
     onSuccess: refreshAttendance,
   });
+  const openQr = useMutation({
+    mutationFn: () => openInstructorQrAttendance(sessionId),
+    onSuccess: (result) => { setQrToken(result); setCopiedToken(false); setOperationNotice("A new check-in token was generated. Share it only with attendees of this session."); },
+  });
+  const reconcile = useMutation({
+    mutationFn: () => reconcileInstructorAttendance(sessionId),
+    onSuccess: async (result) => { setOperationNotice("Reconciled " + result.reconciled + " attendance records."); await refreshAttendance(); },
+  });
 
   const rows = attendance.data ?? [];
   const present = rows.filter((row) => COUNTS_AS_PRESENT.has(row.outcome)).length;
   const absent = rows.filter((row) => row.outcome === "ABSENT").length;
   const excused = rows.filter((row) => row.outcome === "EXCUSED").length;
   const editableCount = rows.filter((row) => !isLocked(row)).length;
-  const busy = initialize.isPending || saveSheet.isPending || finalize.isPending;
-  const actionError =
-    initialize.error ?? saveSheet.error ?? finalize.error;
+  const busy = initialize.isPending || saveSheet.isPending || finalize.isPending || openQr.isPending || reconcile.isPending;
+  const actionError = initialize.error ?? saveSheet.error ?? finalize.error ?? openQr.error ?? reconcile.error;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -157,11 +169,15 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
             <Panel
               title="Attendance register"
               action={
-                <span className="text-xs text-muted-foreground">
-                  {rows.length ? `${editableCount} editable` : "Roster not prepared"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{rows.length ? `${editableCount} editable` : "Roster not prepared"}</span>
+                  {session.data?.qrAttendanceEnabled ? <button type="button" disabled={busy} onClick={() => openQr.mutate()} className="h-9 rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50 disabled:opacity-50">{openQr.isPending ? "Generating…" : "Generate check-in token"}</button> : null}
+                  {rows.length ? <button type="button" disabled={busy} onClick={() => { if (window.confirm("Recalculate attendance totals for every learner in this session?")) reconcile.mutate(); }} className="h-9 rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50 disabled:opacity-50">{reconcile.isPending ? "Reconciling…" : "Reconcile totals"}</button> : null}
+                </div>
               }
             >
+              {operationNotice ? <p role="status" className="mb-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">{operationNotice}</p> : null}
+              {qrToken ? <div className="mb-4 rounded-lg border border-border p-3"><p className="text-xs font-semibold text-foreground">Session check-in token</p><div className="mt-2 flex flex-wrap items-center gap-2"><code className="min-w-0 flex-1 break-all rounded bg-muted px-2 py-2 text-sm">{qrToken.token}</code><button type="button" className="h-9 rounded-lg border border-border px-3 text-xs font-semibold" onClick={() => { void navigator.clipboard.writeText(qrToken.token); setCopiedToken(true); }}>{copiedToken ? "Copied" : "Copy token"}</button></div><p className="mt-2 text-xs text-muted-foreground">Expires {new Date(qrToken.expiresAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}. This is a short-lived bearer token; share it only with the intended session attendees.</p></div> : null}
               {attendance.isPending ? (
                 <div className="space-y-3" aria-busy="true" aria-label="Loading attendance roster">
                   {[0, 1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse rounded-lg bg-secondary" />)}
