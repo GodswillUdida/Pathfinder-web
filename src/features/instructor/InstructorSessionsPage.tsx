@@ -8,6 +8,7 @@ import {
   CircleAlert,
   Clock3,
   Plus,
+  Pencil,
   RefreshCw,
   ShieldCheck,
   Video,
@@ -20,6 +21,7 @@ import {
   fetchInstructorCohorts,
   fetchInstructorSessions,
   transitionInstructorSession,
+  updateInstructorSession,
   type CreateInstructorSessionInput,
   type InstructorSession,
 } from "./api";
@@ -49,10 +51,12 @@ function statusClass(status: InstructorSession["status"]): string {
 function SessionCard({
   session,
   onTransition,
+  onEdit,
   isTransitioning,
 }: {
   session: InstructorSession;
   onTransition: (id: string, status: "LIVE" | "ENDED" | "CANCELLED") => void;
+  onEdit: (session: InstructorSession) => void;
   isTransitioning: boolean;
 }) {
   const cohorts = session.cohorts.map(({ cohort }) => cohort.name);
@@ -103,8 +107,17 @@ function SessionCard({
           {session.status === "SCHEDULED" && (
             <button
               type="button"
+              onClick={() => onEdit(session)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Pencil className="size-3.5" aria-hidden /> Edit
+            </button>
+          )}
+          {session.status === "SCHEDULED" && (
+            <button
+              type="button"
               disabled={isTransitioning}
-              onClick={() => onTransition(session.id, "LIVE")}
+              onClick={() => onTransition(session.id, "LIVE")
               className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground outline-none hover:bg-primary/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring"
             >
               Start session
@@ -275,11 +288,108 @@ function CreateSessionForm({
   );
 }
 
+
+function toLocalDateTimeInput(value: string): string {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function EditSessionForm({
+  session,
+  onClose,
+}: {
+  session: InstructorSession;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [formError, setFormError] = useState<string | null>(null);
+  const update = useMutation({
+    mutationFn: (input: {
+      title: string;
+      description?: string | null;
+      startsAt: string;
+      endsAt: string;
+      joinUrl?: string | null;
+    }) => updateInstructorSession(session.id, input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["instructor-sessions"] }),
+        queryClient.invalidateQueries({ queryKey: ["instructor-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["instructor-session", session.id] }),
+      ]);
+      onClose();
+    },
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get("title") ?? "").trim();
+    const description = String(form.get("description") ?? "").trim();
+    const startsAt = String(form.get("startsAt") ?? "");
+    const endsAt = String(form.get("endsAt") ?? "");
+    const joinUrl = String(form.get("joinUrl") ?? "").trim();
+
+    if (title.length < 2) {
+      setFormError("Enter a session title with at least two characters.");
+      return;
+    }
+    if (!startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
+      setFormError("The end date and time must be after the start date and time.");
+      return;
+    }
+    if (joinUrl && !/^https?:\\/\\//i.test(joinUrl)) {
+      setFormError("Enter a valid meeting URL.");
+      return;
+    }
+
+    update.mutate({
+      title,
+      description: description || null,
+      startsAt: new Date(startsAt).toISOString(),
+      endsAt: new Date(endsAt).toISOString(),
+      joinUrl: joinUrl || null,
+    });
+  }
+
+  return (
+    <Panel title={"Edit session — " + session.title}>
+      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-xs font-medium text-foreground">Session title
+          <input name="title" required minLength={2} maxLength={200} defaultValue={session.title} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <label className="grid gap-1.5 text-xs font-medium text-foreground">Meeting URL
+          <input name="joinUrl" type="url" defaultValue={session.joinUrl ?? ""} placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <label className="grid gap-1.5 text-xs font-medium text-foreground">Starts
+          <input name="startsAt" type="datetime-local" required defaultValue={toLocalDateTimeInput(session.startsAt)} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <label className="grid gap-1.5 text-xs font-medium text-foreground">Ends
+          <input name="endsAt" type="datetime-local" required defaultValue={toLocalDateTimeInput(session.endsAt)} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <label className="grid gap-1.5 text-xs font-medium text-foreground sm:col-span-2">Description
+          <textarea name="description" rows={3} maxLength={5000} defaultValue={session.description ?? ""} className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <p className="text-xs text-muted-foreground sm:col-span-2">Cohort assignments and meeting provider are not editable after session creation.</p>
+        {(formError || update.isError) && <p role="alert" className="text-sm text-destructive sm:col-span-2">{formError ?? (update.error instanceof Error ? update.error.message : "Could not update the session.")}</p>}
+        <div className="flex justify-end gap-2 border-t border-border pt-3 sm:col-span-2">
+          <button type="button" onClick={onClose} className="h-9 rounded-lg border border-border px-3 text-sm font-medium">Cancel</button>
+          <button type="submit" disabled={update.isPending} className="h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">{update.isPending ? "Saving…" : "Save changes"}</button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
 export function InstructorSessionsPage() {
   const { user } = useAuth();
   const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
   const [filter, setFilter] = useState<SessionStatusFilter>("ALL");
   const [showCreate, setShowCreate] = useState(false);
+  const [editingSession, setEditingSession] = useState<InstructorSession | null>(null);
   const queryClient = useQueryClient();
 
   const sessions = useQuery({
@@ -342,6 +452,8 @@ export function InstructorSessionsPage() {
         </Reveal>
       )}
 
+      {editingSession && <Reveal i={2}><EditSessionForm session={editingSession} onClose={() => setEditingSession(null)} /></Reveal>}
+
       {showCreate && (
         <Reveal i={2}>
           {cohorts.isPending ? (
@@ -400,6 +512,7 @@ export function InstructorSessionsPage() {
                   key={session.id}
                   session={session}
                   onTransition={(id, status) => transition.mutate({ id, status })}
+                  onEdit={setEditingSession}
                   isTransitioning={transition.isPending}
                 />
               ))}
