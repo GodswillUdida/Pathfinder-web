@@ -1,5 +1,7 @@
 "use client";
 
+import type { InputHTMLAttributes, ReactNode } from "react";
+
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
@@ -18,11 +20,11 @@ function ErrorMessage({ message }: { message: string }) {
   return <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{message}</p>;
 }
 
-function EmptyState({ children }: { children: React.ReactNode }) {
+function EmptyState({ children }: { children: ReactNode }) {
   return <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-function Field({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="grid gap-1.5 text-sm font-medium text-foreground">
       {label}
@@ -37,7 +39,7 @@ function ActionButton({
   disabled,
   variant = "default",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
   variant?: "default" | "danger";
