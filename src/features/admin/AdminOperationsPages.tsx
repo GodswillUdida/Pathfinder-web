@@ -358,6 +358,22 @@ export function AdminEnrollmentsPage() {
   const [days, setDays] = useState("365");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const userOptions = useQuery({
+    queryKey: ["admin", "enrollment-user-options"],
+    queryFn: async () => {
+      const response = await apiClient.get<unknown>("/auth/users?page=1&pageSize=100") as AdminUsersResponse;
+      if (!response.success || !response.users) throw new Error(response.message ?? "Could not load users.");
+      return response.users;
+    },
+  });
+  const courseOptions = useQuery({
+    queryKey: ["admin", "enrollment-course-options"],
+    queryFn: async () => {
+      const response = await apiClient.get<AdminCourse[]>("/courses?page=1&limit=100") as ApiList<AdminCourse>;
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load courses.");
+      return response.data;
+    },
+  });
   const mutation = useMutation({
     mutationFn: async () => {
       const payload = operation === "grant"
@@ -384,8 +400,8 @@ export function AdminEnrollmentsPage() {
               <option value="grant">Grant access</option><option value="suspend">Suspend access</option><option value="restore">Restore access</option><option value="revoke">Revoke access</option>
             </select>
           </label>
-          <Field label="User ID" value={userId} onChange={(e) => setUserId(e.target.value)} required placeholder="User UUID" />
-          <Field label="Course ID" value={courseId} onChange={(e) => setCourseId(e.target.value)} required placeholder="Course UUID" />
+          <label className="grid gap-1.5 text-sm font-medium text-foreground">Learner account<select value={userId} onChange={(e) => setUserId(e.target.value)} required className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal"><option value="">Select an account</option>{(userOptions.data ?? []).map((user) => <option key={user.id} value={user.id}>{user.name ?? "Unnamed account"} · {user.email}</option>)}</select>{userOptions.isError ? <span className="text-xs text-destructive">{userOptions.error.message}</span> : null}</label>
+          <label className="grid gap-1.5 text-sm font-medium text-foreground">Course<select value={courseId} onChange={(e) => setCourseId(e.target.value)} required className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal"><option value="">Select a course</option>{(courseOptions.data ?? []).map((course) => <option key={course.id} value={course.id}>{course.title} · {course.code ?? "No code"}</option>)}</select>{courseOptions.isError ? <span className="text-xs text-destructive">{courseOptions.error.message}</span> : null}</label>
           {operation === "grant" ? (
             <>
               <label className="grid gap-1.5 text-sm font-medium text-foreground">Access duration
