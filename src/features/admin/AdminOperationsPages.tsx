@@ -75,6 +75,7 @@ export function AdminProgramsPage() {
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
   const [image, setImage] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const programs = useQuery({
     queryKey: ["admin", "programs"],
@@ -84,23 +85,24 @@ export function AdminProgramsPage() {
       return response.data;
     },
   });
-  const create = useMutation({
+  const save = useMutation({
     mutationFn: async () => {
-      const response = await apiClient.post<AdminProgram>("/programs", {
+      const payload = {
         title: title.trim(),
         description: description.trim(),
         ...(slug.trim() ? { slug: slug.trim() } : {}),
-        ...(image.trim() ? { image: image.trim() } : {}),
-        status: "DRAFT",
-      });
-      if (!response.success) throw new Error(response.message ?? "Could not create programme.");
-      return response.data;
+        image: image.trim() || null,
+      };
+      const response = editingId
+        ? await apiClient.patch<AdminProgram>(`/programs/${encodeURIComponent(editingId)}`, payload)
+        : await apiClient.post<AdminProgram>("/programs", { ...payload, status: "DRAFT" });
+      if (!response.success) throw new Error(response.message ?? "Could not save programme.");
     },
     onSuccess: async () => {
-      setTitle(""); setDescription(""); setSlug(""); setImage(""); setError("");
+      setTitle(""); setDescription(""); setSlug(""); setImage(""); setEditingId(null); setError("");
       await client.invalidateQueries({ queryKey: ["admin", "programs"] });
     },
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not create programme."),
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not save programme."),
   });
   const transition = useMutation({
     mutationFn: async ({ id, action }: { id: string; action: "publish" | "archive" | "restore" }) => {
@@ -110,13 +112,29 @@ export function AdminProgramsPage() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "programs"] }),
     onError: (e) => setError(e instanceof Error ? e.message : "Could not update programme."),
   });
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiClient.delete<unknown>(`/programs/${encodeURIComponent(id)}`);
+      if (!response.success) throw new Error(response.message ?? "Could not delete programme.");
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "programs"] }),
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not delete programme."),
+  });
+  const edit = (program: AdminProgram) => {
+    setEditingId(program.id);
+    setTitle(program.title);
+    setDescription(program.description);
+    setSlug(program.slug);
+    setImage(program.image ?? "");
+    setError("");
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Reveal><PageHeader eyebrow="Catalogue" title="Programmes" description="Create, publish and maintain the organisation’s learning programmes." /></Reveal>
       <Reveal i={1}>
-        <Panel title="Create a programme">
-          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+        <Panel title={editingId ? "Edit programme" : "Create a programme"}>
+          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
             <Field label="Programme title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} placeholder="e.g. ICAN Professional" />
             <Field label="Slug (optional)" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ican-professional" />
             <div className="md:col-span-2">
@@ -126,7 +144,8 @@ export function AdminProgramsPage() {
             </div>
             <Field label="Image URL (optional)" value={image} onChange={(e) => setImage(e.target.value)} type="url" placeholder="https://" />
             <div className="flex items-end">
-              <button type="submit" disabled={create.isPending} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{create.isPending ? "Creating…" : "Create draft"}</button>
+              <button type="submit" disabled={save.isPending} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingId ? "Save changes" : "Create draft"}</button>
+              {editingId ? <ActionButton onClick={() => { setEditingId(null); setTitle(""); setDescription(""); setSlug(""); setImage(""); }}>Cancel edit</ActionButton> : null}
             </div>
           </form>
           {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
@@ -144,9 +163,11 @@ export function AdminProgramsPage() {
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{program.description}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <ActionButton onClick={() => edit(program)}>Edit</ActionButton>
                     {program.status === "DRAFT" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "publish" })}>Publish</ActionButton> : null}
                     {program.status === "PUBLISHED" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "archive" })}>Archive</ActionButton> : null}
                     {program.status === "ARCHIVED" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "restore" })}>Restore</ActionButton> : null}
+                    <ActionButton variant="danger" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete programme “${program.title}”? This is a destructive administrative action.`)) remove.mutate(program.id); }}>Delete</ActionButton>
                   </div>
                 </article>
               ))}
