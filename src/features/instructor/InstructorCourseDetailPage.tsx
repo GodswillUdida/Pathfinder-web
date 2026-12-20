@@ -7,9 +7,6 @@ import {
   ArrowLeft,
   BookOpen,
   CircleAlert,
-  Clock3,
-  FileVideo,
-  GraduationCap,
   Pencil,
   Plus,
   RefreshCw,
@@ -293,7 +290,7 @@ export function InstructorCourseDetailPage({ courseId }: { courseId: string }) {
               {canManageCourse(course.data) && <p className="mb-4 text-xs text-muted-foreground">You can manage modules and video topics for this course. Video processing continues in the background after upload.</p>}
               {course.data.modules.length ? (
                 <ol className="space-y-3">
-                  {course.data.modules.map((module, index) => (
+                  {course.data.modules.map((module) => (
                     <li key={module.id}>
                       <ModuleEditor
                         courseId={courseId}
