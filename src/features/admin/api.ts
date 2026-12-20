@@ -11,6 +11,13 @@ interface ListEnvelope<T> {
   };
 }
 
+interface UsersEnvelope {
+  success: boolean;
+  message?: string;
+  total?: number;
+  users?: unknown[];
+}
+
 export interface ApplicantStats {
   total: number;
   pending: number;
@@ -36,8 +43,6 @@ async function getListTotal(path: string): Promise<number> {
 
   const total = response.meta?.total ?? response.meta?.pagination?.total;
   if (typeof total === "number" && Number.isFinite(total)) return total;
-
-  // A one-record page without pagination metadata is not a trustworthy total.
   throw new Error("The API did not return a total count for this resource.");
 }
 
@@ -52,15 +57,11 @@ async function getApplicantStats(): Promise<ApplicantStats> {
 async function getUsersTotal(): Promise<number> {
   const response = await apiClient.get<unknown>(
     "/auth/users?page=1&pageSize=1",
-  ) as ListEnvelope<unknown>;
-  if (!response.success) {
-    throw new Error(response.message ?? "Could not load user accounts.");
+  ) as UsersEnvelope;
+  if (!response.success || typeof response.total !== "number") {
+    throw new Error(response.message ?? "The user directory did not return a total count.");
   }
-  const total = response.meta?.total ?? response.meta?.pagination?.total;
-  if (typeof total !== "number" || !Number.isFinite(total)) {
-    throw new Error("The users endpoint did not return a total count.");
-  }
-  return total;
+  return response.total;
 }
 
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
