@@ -143,7 +143,7 @@ export function AdminProgramsPage() {
       <Reveal><PageHeader eyebrow="Catalogue" title="Programmes" description="Create, publish and maintain the organisation’s learning programmes." /></Reveal>
       <Reveal i={1}>
         <Panel title={editingId ? "Edit programme" : "Create a programme"}>
-          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
             <Field label="Programme title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} placeholder="e.g. ICAN Professional" />
             <Field label="Slug (optional)" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ican-professional" />
             <div className="md:col-span-2">
@@ -310,7 +310,7 @@ export function AdminAnnouncementsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader eyebrow="Teaching operations" title="Announcements" description="Publish in-app updates to all learners or target a cohort. Email delivery is not enabled by the backend." />
       <Panel title="Publish an announcement">
-        <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
+        <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
           <Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
           <label className="grid gap-1.5 text-sm font-medium text-foreground">Message
             <textarea value={body} onChange={(e) => setBody(e.target.value)} required maxLength={50000} rows={4} className="rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring" />
