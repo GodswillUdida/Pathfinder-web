@@ -55,7 +55,7 @@ function LabelField({ label, value, onChange, type = "text", required = false, m
 function formatDate(value: string | null) { return value ? new Date(value).toLocaleDateString("en-NG", { dateStyle: "medium" }) : "Not set"; }
 function toLocalInput(value: string | null) { if (!value) return ""; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
 
-function useCohortMutation<TInput>(cohortId: string, mutationFn: (input: TInput) => Promise<unknown>, onDone: () => void) {
+function useCohortMutation<TInput>(cohortId: string, mutationFn: (input: TInput) => Promise<unknown>, onDone: () => void, onFailure: (reason: unknown) => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
@@ -68,10 +68,7 @@ function useCohortMutation<TInput>(cohortId: string, mutationFn: (input: TInput)
         client.invalidateQueries({ queryKey: ["admin", "cohort-student-options"] }),
       ]);
     },
-    onError: (reason) => {
-      // The component owns visible error state; React Query still retains the mutation error.
-      console.error("Cohort operation failed", reason);
-    },
+    onError: onFailure,
   });
 }
 
@@ -140,7 +137,8 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   });
 
   const mutationSucceeded = () => { setError(""); setNotice("Changes saved."); };
-  const assignInstructor = useCohortMutation<string>(cohortId, async (userId) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/instructors`, { userId })), mutationSucceeded);
+  const mutationFailed = (reason: unknown) => { setError(reason instanceof Error ? reason.message : "The operation could not be completed."); setNotice(""); };
+  const assignInstructor = useCohortMutation<string>(cohortId, async (userId) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/instructors`, { userId })), mutationSucceeded, mutationFailed);
   const removeInstructor = useCohortMutation<string>(cohortId, async (userId) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/instructors/${userId}`)), mutationSucceeded);
   const addCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/courses`, { courseId: id })), mutationSucceeded);
   const removeCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/courses/${id}`)), mutationSucceeded);
@@ -168,7 +166,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
     };
     if (offerEditingId) return unwrap(await apiClient.patch(`/admin/cohorts/offers/${offerEditingId}`, payload));
     return unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/offers`, payload));
-  }, mutationSucceeded);
+  }, mutationSucceeded, mutationFailed);
   const toggleOffer = useCohortMutation<{ id: string; active: boolean }>(cohortId, async ({ id, active }) => unwrap(await apiClient.post(`/admin/cohorts/offers/${id}/${active ? "activate" : "deactivate"}`)), mutationSucceeded);
 
   const assignedInstructorIds = useMemo(() => new Set(cohort.data?.instructors.map((row) => row.userId) ?? []), [cohort.data?.instructors]);
