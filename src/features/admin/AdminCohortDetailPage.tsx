@@ -80,6 +80,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   const [grantStudentId, setGrantStudentId] = useState("");
   const [grantReason, setGrantReason] = useState("Administrative cohort seat grant");
   const [grantExpiry, setGrantExpiry] = useState("");
+  const [grantExpiryMode, setGrantExpiryMode] = useState<"cohort-end" | "custom" | "permanent">("cohort-end");
   const [studentSearch, setStudentSearch] = useState("");
   const [instructorSearch, setInstructorSearch] = useState("");
   const [userPage, setUserPage] = useState(1);
@@ -145,7 +146,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   const removeCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/courses/${id}`)), mutationSucceeded, mutationFailed);
   const grantMember = useCohortMutation<void>(cohortId, async () => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/members`, {
     userId: grantStudentId,
-    expiresAt: grantExpiry ? new Date(grantExpiry).toISOString() : undefined,
+    expiresAt: grantExpiryMode === "permanent" ? null : grantExpiryMode === "custom" && grantExpiry ? new Date(grantExpiry).toISOString() : undefined,
     reason: grantReason.trim(),
   })), mutationSucceeded, mutationFailed);
   const changeMember = useCohortMutation<{ id: string; action: "suspend" | "remove" | "reactivate" | "complete"; reason: string }>(cohortId, async ({ id, action, reason }) => unwrap(await apiClient.post(`/admin/cohorts/members/${id}/${action}`, { reason: reason.trim() || undefined })), mutationSucceeded, mutationFailed);
@@ -269,9 +270,10 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
           <select className={inputClass} value={grantStudentId} onChange={(e) => setGrantStudentId(e.target.value)} aria-label="Select student to grant cohort access"><option value="">Select active student</option>{(students.data ?? []).map((student) => <option key={student.user.id} value={student.user.id}>{student.user.name ?? student.user.email} · {student.studentCode ?? "No student code"}</option>)}</select>
           <button className={primaryClass} type="button" disabled={!grantStudentId || !grantReason.trim() || grantMember.isPending} onClick={() => grantMember.mutate()}><Plus className="mr-2 size-4" aria-hidden />Grant seat</button>
           <LabelField label="Reason (required)" value={grantReason} onChange={setGrantReason} />
-          <LabelField label="Expires at (optional)" value={grantExpiry} onChange={setGrantExpiry} type="datetime-local" />
+          <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Membership expiry<select className={inputClass} value={grantExpiryMode} onChange={(e) => setGrantExpiryMode(e.target.value as typeof grantExpiryMode)}><option value="cohort-end">Use cohort end date</option><option value="custom">Custom expiry date</option><option value="permanent">No expiry</option></select></label>
+          {grantExpiryMode === "custom" ? <LabelField label="Custom expiry date" value={grantExpiry} onChange={setGrantExpiry} type="datetime-local" required /> : null}
         </div>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">Only active StudentProfiles can receive an administrative cohort seat. The backend checks capacity and writes an audit record. Leave expiry blank to use the cohort end date.</p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">Only active StudentProfiles can receive an administrative cohort seat. The backend checks capacity and writes an audit record. Membership can expire at the cohort end date, at a custom date, or never.</p>
         {students.isError ? <ErrorText>{students.error.message}</ErrorText> : null}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Filter memberships
