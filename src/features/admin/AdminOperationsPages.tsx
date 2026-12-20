@@ -43,6 +43,8 @@ export function AdminProgramsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [restoreId, setRestoreId] = useState("");
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const resetForm = () => { setTitle(""); setDescription(""); setSlug(""); setImage(""); setEditingId(null); setError(""); setShowForm(false); };
   const programs = useQuery({
     queryKey: ["admin", "programs", search, statusFilter, offset],
     queryFn: async () => {
@@ -68,7 +70,7 @@ export function AdminProgramsPage() {
       if (!response.success) throw new Error(response.message ?? "Could not save programme.");
     },
     onSuccess: async () => {
-      setTitle(""); setDescription(""); setSlug(""); setImage(""); setEditingId(null); setError("");
+      resetForm();
       await client.invalidateQueries({ queryKey: ["admin", "programs"] });
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save programme."),
@@ -104,12 +106,18 @@ export function AdminProgramsPage() {
     setSlug(program.slug);
     setImage(program.image ?? "");
     setError("");
+    setShowForm(true);
   };
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <Reveal><PageHeader eyebrow="Catalogue" title="Programmes" description="Create, publish and maintain the organisation’s learning programmes." /></Reveal>
-      <Reveal i={1}>
+      <Reveal><PageHeader eyebrow="Catalogue" title="Programmes" description="Create, publish and maintain the organisation’s learning programmes." actions={
+        <button type="button" onClick={() => { if (showForm) resetForm(); else setShowForm(true); }} className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring">
+          {showForm ? "Close editor" : "New programme"}
+        </button>
+      } /></Reveal>
+      {error ? <ErrorMessage message={error} /> : null}
+      {showForm ? <Reveal i={1}>
         <Panel title={editingId ? "Edit programme" : "Create a programme"}>
           <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
             <Field label="Programme title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} placeholder="e.g. ICAN Professional" />
@@ -122,19 +130,19 @@ export function AdminProgramsPage() {
             <Field label="Image URL (optional)" value={image} onChange={(e) => setImage(e.target.value)} type="url" placeholder="https://" />
             <div className="flex items-end">
               <button type="submit" disabled={save.isPending} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingId ? "Save changes" : "Create draft"}</button>
-              {editingId ? <ActionButton onClick={() => { setEditingId(null); setTitle(""); setDescription(""); setSlug(""); setImage(""); }}>Cancel edit</ActionButton> : null}
+              {editingId ? <ActionButton onClick={resetForm}>Cancel edit</ActionButton> : null}
             </div>
           </form>
-          {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
         </Panel>
-      </Reveal>
+      </Reveal> : null}
       <Reveal i={2}>
-        <Panel title="Restore a soft-deleted programme">
-          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setError(""); restore.mutate(); }}>
+        <details className="rounded-xl border border-border bg-card px-4 py-3">
+          <summary className="cursor-pointer list-none text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">Restore a deleted programme</summary>
+          <form className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setError(""); restore.mutate(); }}>
             <div className="min-w-0 flex-1"><Field label="Deleted programme ID" value={restoreId} onChange={(e) => setRestoreId(e.target.value)} required placeholder="Programme UUID" /></div>
-            <div className="flex items-end"><button type="submit" disabled={restore.isPending || !restoreId.trim()} className="h-10 rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">{restore.isPending ? "Restoring…" : "Restore programme"}</button></div>
+            <div className="flex items-end"><button type="submit" disabled={restore.isPending || !restoreId.trim()} className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">{restore.isPending ? "Restoring…" : "Restore programme"}</button></div>
           </form>
-        </Panel>
+        </details>
       </Reveal>
       <Reveal i={3}>
         <Panel title="Programme catalogue" action={
@@ -853,6 +861,8 @@ export function AdminCoursesPage() {
   const [thumbnail, setThumbnail] = useState("");
   const [videoPreview, setVideoPreview] = useState("");
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const resetCourseForm = () => { setEditingCourseId(null); setProgramId(""); setProgramSearch(""); setTitle(""); setCode(""); setDescription(""); setLevel("BEGINNER"); setIssuesCertificate(false); setPricingName("Standard"); setPrice("0"); setCurrency("NGN"); setIsFree(false); setAccessDays(""); setThumbnail(""); setVideoPreview(""); setError(""); setShowForm(false); };
 
   const programs = useQuery({
     queryKey: ["admin", "program-options", programSearch],
@@ -909,7 +919,7 @@ export function AdminCoursesPage() {
       if (!response.success) throw new Error(response.message ?? "Could not save course.");
     },
     onSuccess: async () => {
-      setEditingCourseId(null); setTitle(""); setCode(""); setDescription(""); setThumbnail(""); setVideoPreview(""); setPrice("0"); setIsFree(false); setAccessDays(""); setIssuesCertificate(false); setError("");
+      resetCourseForm();
       await client.invalidateQueries({ queryKey: ["admin", "courses"] });
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save course."),
@@ -925,6 +935,7 @@ export function AdminCoursesPage() {
     setThumbnail(course.thumbnail ?? "");
     setVideoPreview(course.videoPreview ?? "");
     setError("");
+    setShowForm(true);
   };
 
   const action = useMutation({
@@ -940,8 +951,13 @@ export function AdminCoursesPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader eyebrow="Catalogue" title="Course management" description="Create course records, configure pricing and manage publishing. Open a course to author its curriculum." />
-      <Panel title={editingCourseId ? "Edit course" : "Create a course"}>
+      <PageHeader eyebrow="Catalogue" title="Course management" description="Create course records, configure pricing and manage publishing. Open a course to author its curriculum." actions={
+        <button type="button" onClick={() => { if (showForm) resetCourseForm(); else setShowForm(true); }} className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring">
+          {showForm ? "Close editor" : "New course"}
+        </button>
+      } />
+      {error ? <ErrorMessage message={error} /> : null}
+      {showForm ? <Panel title={editingCourseId ? "Edit course" : "Create a course"}>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
           <div className="grid gap-2 sm:col-span-2">
             <Field label="Find programme" value={programSearch} onChange={(e) => setProgramSearch(e.target.value)} placeholder="Search programme title" disabled={!!editingCourseId} />
@@ -976,10 +992,9 @@ export function AdminCoursesPage() {
           </div>
           {editingCourseId ? <p className="text-xs text-muted-foreground sm:col-span-2">Existing pricing tiers are preserved. The current backend does not expose separate pricing-tier management, so existing prices cannot be edited from this workspace.</p> : null}
           <div className="sm:col-span-2"><button type="submit" disabled={save.isPending || (!editingCourseId && !programId) || !title.trim() || !code.trim() || !description.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingCourseId ? "Save course" : "Create draft course"}</button>
-            {editingCourseId ? <ActionButton onClick={() => { setEditingCourseId(null); setTitle(""); setCode(""); setDescription(""); setThumbnail(""); setVideoPreview(""); setPrice("0"); setIsFree(false); setAccessDays(""); setIssuesCertificate(false); }}>Cancel edit</ActionButton> : null}</div>
+            {editingCourseId ? <ActionButton onClick={resetCourseForm}>Cancel edit</ActionButton> : null}</div>
         </form>
-        {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
-      </Panel>
+      </Panel> : null}
 
       <Panel title="Course catalogue" action={
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
