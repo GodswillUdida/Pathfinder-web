@@ -76,6 +76,7 @@ export function AdminProgramsPage() {
   const [slug, setSlug] = useState("");
   const [image, setImage] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [restoreId, setRestoreId] = useState("");
   const [error, setError] = useState("");
   const programs = useQuery({
     queryKey: ["admin", "programs"],
@@ -105,7 +106,7 @@ export function AdminProgramsPage() {
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save programme."),
   });
   const transition = useMutation({
-    mutationFn: async ({ id, action }: { id: string; action: "publish" | "archive" | "restore" }) => {
+    mutationFn: async ({ id, action }: { id: string; action: "publish" | "archive" }) => {
       const response = await apiClient.post<AdminProgram>(`/programs/${encodeURIComponent(id)}/${action}`);
       if (!response.success) throw new Error(response.message ?? "Could not update programme.");
     },
@@ -119,6 +120,14 @@ export function AdminProgramsPage() {
     },
     onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "programs"] }),
     onError: (e) => setError(e instanceof Error ? e.message : "Could not delete programme."),
+  });
+  const restore = useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.post<AdminProgram>(`/programs/${encodeURIComponent(restoreId.trim())}/restore`);
+      if (!response.success) throw new Error(response.message ?? "Could not restore programme.");
+    },
+    onSuccess: async () => { setRestoreId(""); setError(""); await client.invalidateQueries({ queryKey: ["admin", "programs"] }); },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not restore programme."),
   });
   const edit = (program: AdminProgram) => {
     setEditingId(program.id);
@@ -152,6 +161,14 @@ export function AdminProgramsPage() {
         </Panel>
       </Reveal>
       <Reveal i={2}>
+        <Panel title="Restore a soft-deleted programme">
+          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setError(""); restore.mutate(); }}>
+            <div className="min-w-0 flex-1"><Field label="Deleted programme ID" value={restoreId} onChange={(e) => setRestoreId(e.target.value)} required placeholder="Programme UUID" /></div>
+            <div className="flex items-end"><button type="submit" disabled={restore.isPending || !restoreId.trim()} className="h-10 rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">{restore.isPending ? "Restoring…" : "Restore programme"}</button></div>
+          </form>
+        </Panel>
+      </Reveal>
+      <Reveal i={3}>
         <Panel title="Programme catalogue">
           {programs.isPending ? <EmptyState>Loading programmes…</EmptyState> : programs.isError ? <ErrorMessage message={programs.error.message} /> : programs.data?.length ? (
             <div className="divide-y divide-border">
@@ -166,7 +183,7 @@ export function AdminProgramsPage() {
                     <ActionButton onClick={() => edit(program)}>Edit</ActionButton>
                     {program.status === "DRAFT" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "publish" })}>Publish</ActionButton> : null}
                     {program.status === "PUBLISHED" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "archive" })}>Archive</ActionButton> : null}
-                    {program.status === "ARCHIVED" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "restore" })}>Restore</ActionButton> : null}
+                    
                     <ActionButton variant="danger" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete programme “${program.title}”? This is a destructive administrative action.`)) remove.mutate(program.id); }}>Delete</ActionButton>
                   </div>
                 </article>
