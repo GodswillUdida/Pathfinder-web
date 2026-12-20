@@ -266,13 +266,17 @@ export function AdminAnnouncementsPage() {
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState<"ALL_STUDENTS" | "TARGETED">("ALL_STUDENTS");
   const [cohortId, setCohortId] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState("");
   const announcements = useQuery({
-    queryKey: ["admin", "announcements"],
+    queryKey: ["admin", "announcements", pageNumber, statusFilter],
     queryFn: async () => {
-      const response = await apiClient.get<AdminAnnouncement[]>("/admin/announcements?page=1&limit=50") as ApiList<AdminAnnouncement>;
+      const params = new URLSearchParams({ page: String(pageNumber), limit: "20" });
+      if (statusFilter) params.set("status", statusFilter);
+      const response = await apiClient.get<AdminAnnouncement[]>("/admin/announcements?" + params.toString()) as ApiList<AdminAnnouncement>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load announcements.");
-      return response.data;
+      return { items: response.data, meta: response.meta };
     },
   });
   const create = useMutation({
@@ -321,10 +325,18 @@ export function AdminAnnouncementsPage() {
         </form>
         {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
       </Panel>
-      <Panel title="Recent announcements">
-        {announcements.isPending ? <EmptyState>Loading announcements…</EmptyState> : announcements.isError ? <ErrorMessage message={announcements.error.message} /> : announcements.data?.length ? (
+      <Panel title="Recent announcements" action={
+        <div className="flex items-center gap-2">
+          <select aria-label="Filter announcements by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPageNumber(1); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <option value="">All statuses</option>
+            {(["DRAFT", "SCHEDULED", "PUBLISHED", "ARCHIVED"] as const).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}
+          </select>
+          <span className="text-xs text-muted-foreground">{announcements.data?.meta?.total ?? "—"} total</span>
+        </div>
+      }>
+        {announcements.isPending ? <EmptyState>Loading announcements…</EmptyState> : announcements.isError ? <ErrorMessage message={announcements.error.message} /> : announcements.data?.items.length ? (
           <div className="divide-y divide-border">
-            {announcements.data.map((item) => (
+            {announcements.data.items.map((item) => (
               <article key={item.id} className="flex flex-col gap-3 py-4 first:pt-1 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-foreground">{item.title}</h3>
@@ -338,7 +350,16 @@ export function AdminAnnouncementsPage() {
               </article>
             ))}
           </div>
-        ) : <EmptyState>No announcements have been created.</EmptyState>}
+        ) : <EmptyState>{statusFilter ? "No announcements match this status." : "No announcements have been created."}</EmptyState>}
+        {announcements.data?.meta?.pages && announcements.data.meta.pages > 1 ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">Page {announcements.data.meta.page ?? pageNumber} of {announcements.data.meta.pages} · {announcements.data.meta.total ?? 0} announcements</p>
+            <div className="flex gap-2">
+              <ActionButton disabled={pageNumber <= 1 || announcements.isFetching} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>Previous</ActionButton>
+              <ActionButton disabled={pageNumber >= announcements.data.meta.pages || announcements.isFetching} onClick={() => setPageNumber((value) => value + 1)}>Next</ActionButton>
+            </div>
+          </div>
+        ) : null}
       </Panel>
     </div>
   );
