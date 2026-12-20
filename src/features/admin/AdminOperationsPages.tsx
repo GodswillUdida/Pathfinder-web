@@ -14,7 +14,7 @@ type ApiList<T> = {
   success: boolean;
   message?: string;
   data?: T[];
-  meta?: { total?: number; page?: number; pages?: number; hasMore?: boolean; pagination?: { total?: number } };
+  meta?: { total?: number; page?: number; pages?: number; hasMore?: boolean; offset?: number; limit?: number; pagination?: { total?: number } };
 };
 
 function ErrorMessage({ message }: { message: string }) {
@@ -71,6 +71,7 @@ interface AdminProgram {
 
 export function AdminProgramsPage() {
   const client = useQueryClient();
+  const [offset, setOffset] = useState(0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
@@ -79,11 +80,11 @@ export function AdminProgramsPage() {
   const [restoreId, setRestoreId] = useState("");
   const [error, setError] = useState("");
   const programs = useQuery({
-    queryKey: ["admin", "programs"],
+    queryKey: ["admin", "programs", offset],
     queryFn: async () => {
-      const response = await apiClient.get<AdminProgram[]>("/programs?limit=50&offset=0") as ApiList<AdminProgram>;
+      const response = await apiClient.get<AdminProgram[]>("/programs?limit=50&offset=" + offset) as ApiList<AdminProgram>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load programmes.");
-      return response.data;
+      return { items: response.data, meta: response.meta };
     },
   });
   const save = useMutation({
@@ -169,10 +170,10 @@ export function AdminProgramsPage() {
         </Panel>
       </Reveal>
       <Reveal i={3}>
-        <Panel title="Programme catalogue">
-          {programs.isPending ? <EmptyState>Loading programmes…</EmptyState> : programs.isError ? <ErrorMessage message={programs.error.message} /> : programs.data?.length ? (
+        <Panel title="Programme catalogue" action={<span className="text-xs text-muted-foreground">{programs.data?.meta?.total ?? "—"} total</span>}>
+          {programs.isPending ? <EmptyState>Loading programmes…</EmptyState> : programs.isError ? <ErrorMessage message={programs.error.message} /> : programs.data?.items.length ? (
             <div className="divide-y divide-border">
-              {programs.data.map((program) => (
+              {programs.data.items.map((program) => (
                 <article key={program.id} className="flex flex-col gap-3 py-4 first:pt-1 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="font-semibold text-foreground">{program.title}</h3>
@@ -191,6 +192,7 @@ export function AdminProgramsPage() {
               ))}
             </div>
           ) : <EmptyState>No programmes found.</EmptyState>}
+          {programs.data?.meta?.hasMore || offset > 0 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Showing {offset + 1}–{offset + (programs.data?.items.length ?? 0)} of {programs.data?.meta?.total ?? "—"}</p><div className="flex gap-2"><ActionButton disabled={offset <= 0 || programs.isFetching} onClick={() => setOffset((value) => Math.max(0, value - 50))}>Previous</ActionButton><ActionButton disabled={!programs.data?.meta?.hasMore || programs.isFetching} onClick={() => setOffset((value) => value + 50)}>Next</ActionButton></div></div> : null}
         </Panel>
       </Reveal>
     </div>
