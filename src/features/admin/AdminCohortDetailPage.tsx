@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, CalendarDays, GraduationCap, Plus, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, Plus } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { PageHeader, Panel } from "@/features/dashboard/parts";
 
@@ -75,6 +75,7 @@ function useCohortMutation<TInput>(cohortId: string, mutationFn: (input: TInput)
 export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   const client = useQueryClient();
   const [memberStatus, setMemberStatus] = useState("");
+  const [memberPage, setMemberPage] = useState(1);
   const [memberReason, setMemberReason] = useState<Record<string, string>>({});
   const [grantStudentId, setGrantStudentId] = useState("");
   const [grantReason, setGrantReason] = useState("Administrative cohort seat grant");
@@ -101,13 +102,13 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
     queryFn: async () => unwrap(await apiClient.get<AdminCohortDetail>(`/admin/cohorts/${encodeURIComponent(cohortId)}`)),
   });
   const members = useQuery({
-    queryKey: ["admin", "cohort-members", cohortId, memberStatus],
+    queryKey: ["admin", "cohort-members", cohortId, memberStatus, memberPage],
     queryFn: async () => {
-      const params = new URLSearchParams({ page: "1", limit: "100" });
+      const params = new URLSearchParams({ page: String(memberPage), limit: "50" });
       if (memberStatus) params.set("status", memberStatus);
       const response = await apiClient.get<CohortMember[]>(`/admin/cohorts/${encodeURIComponent(cohortId)}/members?${params}`);
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load cohort members.");
-      return { rows: response.data, total: response.meta?.total ?? response.data.length, hasMore: response.meta?.hasMore ?? false };
+      return { rows: response.data, total: response.meta?.total ?? response.data.length, page: response.meta?.page ?? memberPage, pages: response.meta?.pages ?? 1, hasMore: response.meta?.hasMore ?? false };
     },
   });
   const students = useQuery({
@@ -202,7 +203,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
       {error ? <ErrorText>{error}</ErrorText> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="border-l-2 border-primary pl-3"><p className="text-xs text-muted-foreground">Membership records</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data._count.members}</p></div>
+        <div className="border-l-2 border-primary pl-3"><p className="text-xs text-muted-foreground">Current members</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data._count.members}</p></div>
         <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Assigned courses</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.courses.length}</p></div>
         <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Instructors</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.instructors.length}</p></div>
         <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Capacity</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.capacity ?? "Unlimited"}</p></div>
@@ -274,7 +275,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
         {students.isError ? <ErrorText>{students.error.message}</ErrorText> : null}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Filter memberships
-            <select className="h-9 rounded-lg border border-input bg-background px-2 text-xs text-foreground" value={memberStatus} onChange={(e) => setMemberStatus(e.target.value)}><option value="">All statuses</option>{(["ACTIVE", "SUSPENDED", "EXPIRED", "REMOVED", "COMPLETED"] as MemberStatus[]).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}</select>
+            <select className="h-9 rounded-lg border border-input bg-background px-2 text-xs text-foreground" value={memberStatus} onChange={(e) => setMemberStatus(e.target.value); setMemberPage(1);}><option value="">All statuses</option>{(["ACTIVE", "SUSPENDED", "EXPIRED", "REMOVED", "COMPLETED"] as MemberStatus[]).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}</select>
           </label>
           <button className={buttonClass} type="button" onClick={() => void members.refetch()} disabled={members.isFetching}>Refresh members</button>
         </div>
@@ -291,7 +292,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
             </div>
           </div>;
         })}</div> : <EmptyText>No memberships match this filter.</EmptyText>}
-        {members.data?.hasMore ? <p className="mt-3 text-xs text-muted-foreground">Showing the first 100 matching memberships. Narrow the status filter to inspect a smaller set; the backend list endpoint currently uses page-based pagination.</p> : null}
+        {members.data && members.data.pages > 1 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Page {members.data.page} of {members.data.pages} · {members.data.total} memberships</p><div className="flex gap-2"><button className={buttonClass} type="button" disabled={memberPage <= 1 || members.isFetching} onClick={() => setMemberPage((page) => Math.max(1, page - 1))}>Previous</button><button className={buttonClass} type="button" disabled={!members.data.hasMore || members.isFetching} onClick={() => setMemberPage((page) => page + 1)}>Next</button></div></div> : null}
       </Panel>
     </div>
   );
