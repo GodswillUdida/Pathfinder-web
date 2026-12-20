@@ -278,7 +278,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
         {students.isError ? <ErrorText>{students.error.message}</ErrorText> : null}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Filter memberships
-            <select className="h-9 rounded-lg border border-input bg-background px-2 text-xs text-foreground" value={memberStatus} onChange={(e) => setMemberStatus(e.target.value); setMemberPage(1);}><option value="">All statuses</option>{(["ACTIVE", "SUSPENDED", "EXPIRED", "REMOVED", "COMPLETED"] as MemberStatus[]).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}</select>
+            <select className="h-9 rounded-lg border border-input bg-background px-2 text-xs text-foreground" value={memberStatus} onChange={(e) => { setMemberStatus(e.target.value); setMemberPage(1); }}><option value="">All statuses</option>{(["ACTIVE", "SUSPENDED", "EXPIRED", "REMOVED", "COMPLETED"] as MemberStatus[]).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}</select>
           </label>
           <button className={buttonClass} type="button" onClick={() => void members.refetch()} disabled={members.isFetching}>Refresh members</button>
         </div>
