@@ -1,107 +1,207 @@
 // src/components/marketing/home/HeroSection.tsx
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Calendar, Play, Users } from "lucide-react";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { Section } from "@/components/ui/section";
+import { HeroStage } from "./hero/HeroStage";
+
+interface Track {
+  id: string;
+  code: string;
+  name: string;
+  format: string;
+  outcome: string;
+  href: string;
+}
+
+const TRACKS: Track[] = [
+  {
+    id: "ican",
+    code: "01 / ICAN",
+    name: "Chartered Qualification",
+    format: "Foundation · Skills · Professional",
+    outcome: "Full diet preparation with past-question clinics & mock exams.",
+    href: "/programs/ican",
+  },
+  {
+    id: "ats-1",
+    code: "02 / ATS-1",
+    name: "Accounting Technicians I",
+    format: "In-Class & Live Stream",
+    outcome: "Core bookkeeping, business law, and quantitative fundamentals.",
+    href: "/programs/ats-1",
+  },
+  {
+    id: "ats-2",
+    code: "03 / ATS-2",
+    name: "Accounting Technicians II",
+    format: "In-Class & Live Stream",
+    outcome: "Intermediate financial reporting, taxation, and audit principles.",
+    href: "/programs/ats-2",
+  },
+  {
+    id: "sage",
+    code: "04 / SAGE",
+    name: "SAGE 50 & Enterprise ERP",
+    format: "Hands-On Lab",
+    outcome: "Live ledger setup, VAT filing, payroll runs, and management reports.",
+    href: "/programs/sage",
+  },
+  {
+    id: "fin-acc",
+    code: "05 / IFRS",
+    name: "Financial Accounting",
+    format: "Executive & Undergraduate",
+    outcome: "Double-entry mastery through full IFRS statement preparation.",
+    href: "/programs/financial-accounting",
+  },
+];
 
 export function HeroSection() {
+  const [activeId, setActiveId] = useState<string>("ican");
+  const activeTrack = TRACKS.find((t) => t.id === activeId) ?? TRACKS[0];
+
   return (
-    <section data-surface="ink" className="relative overflow-hidden section-y">
-      <div className="hero-aurora" aria-hidden />
-      <div className="hero-grid" aria-hidden />
-      <div className="hero-grain" aria-hidden />
+    <Section
+      surface="paper"
+      labelledBy="hero-heading"
+      className="relative overflow-hidden bg-background pt-10 pb-20 sm:pt-14 sm:pb-28"
+    >
+      <div className="page-container">
+        {/* Top Metadata Strip — Minimal, sharp, zero clutter */}
+        <div className="flex items-center justify-between border-b border-border pb-5">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Accountant Pathfinder
+          </span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+            Lagos · Live Virtual
+          </span>
+        </div>
 
-      <div className="page-container relative">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
-          {/* Editorial */}
-          <div className="max-w-2xl">
-            <div className="hero-pill text-white/80 dark:white">
-              <span className="hero-pulse" />
-              Accounting education · Online and guided learning
+        {/* Full-Width Editorial Display Statement */}
+        <div className="mt-10 sm:mt-14">
+          <h1
+            id="hero-heading"
+            className="max-w-5xl font-display text-display text-foreground"
+          >
+            Professional accounting training,{" "}
+            <span className="text-(--pf-accent)">online or in class.</span>
+          </h1>
+        </div>
+
+        {/* Asymmetric Split: Editorial Thesis & Interactive Pathway Selector + Stage */}
+        <div className="mt-10 grid gap-12 border-t border-border pt-10 lg:mt-14 lg:grid-cols-12 lg:gap-10">
+          {/* Left 5 Columns: Narrative + Interactive Pathway Index */}
+          <div className="flex flex-col justify-between lg:col-span-5">
+            <div>
+              <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Programmes and focused courses covering ICAN, ATS, SAGE, and Financial
+                Accounting—built around a clear, disciplined route from fundamentals to
+                professional confidence.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link href="/programs" className="pf-cta group">
+                  Explore programmes
+                  <ArrowUpRight
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden
+                  />
+                </Link>
+
+                <Link
+                  href="/timetable"
+                  className="inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-foreground underline-offset-4 transition-colors hover:text-(--pf-accent) hover:underline"
+                >
+                  Diet timetable
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
             </div>
 
-            <h1 className="mt-7 font-display text-display text-white/50 ">
-              Build your accounting
-              <span className="mt-1 block text-brand-amber">
-                career with clarity
-              </span>
-            </h1>
+            {/* Interactive Curriculum Index */}
+            <div className="mt-12 border-t border-border pt-6">
+              <div className="mb-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                <span>Select Track</span>
+                <span className="tabular-nums">01 — 05</span>
+              </div>
 
-            <p className="mt-6 max-w-lg text-(length:--text-body,1.125rem) leading-relaxed text-muted-foreground">
-              Explore accounting programmes and focused online courses, with a clear path from learning the fundamentals to building professional confidence.
-            </p>
+              <div role="tablist" aria-label="Accounting programmes" className="divide-y divide-border border-y border-border">
+                {TRACKS.map((track) => {
+                  const isActive = track.id === activeId;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveId(track.id)}
+                      className={`group flex w-full items-center justify-between py-3.5 text-left transition-colors ${
+                        isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <div className="flex items-baseline gap-4">
+                        <span
+                          className={`font-mono text-xs tabular-nums transition-colors ${
+                            isActive ? "font-semibold text-(--pf-accent)" : "text-muted-foreground/70"
+                          }`}
+                        >
+                          {track.code}
+                        </span>
+                        <span className="text-sm font-medium sm:text-base">{track.name}</span>
+                      </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <Link href="/programs" className="pf-cta">
-                Explore programmes
-                <ArrowRight className="size-4 pf-arrow" />
-              </Link>
+                      <span
+                        className={`font-mono text-[11px] transition-all ${
+                          isActive
+                            ? "translate-x-0 text-(--pf-accent) opacity-100"
+                            : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60"
+                        }`}
+                      >
+                        ACTIVE
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-              <Link href="/courses" className="hero-ghost">
-                <span className="hero-play">
-                  <Play className="size-3.5 fill-current" />
-                </span>
-                Browse courses
-              </Link>
-            </div>
-
-            <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Users className="size-4 opacity-70" />
-                ICAN · ATS · SAGE
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Award className="size-4 opacity-70" />
-                Online courses and guided cohorts
-              </span>
+              {/* Active Track Brief */}
+              <div className="mt-4 flex items-start justify-between gap-4 rounded-md bg-muted/50 p-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-(--pf-accent)">
+                    {activeTrack.format}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    {activeTrack.outcome}
+                  </p>
+                </div>
+                <Link
+                  href={activeTrack.href}
+                  aria-label={`View ${activeTrack.name} syllabus`}
+                  className="mt-0.5 shrink-0 rounded-sm border border-border bg-card p-2 text-foreground transition-colors hover:border-(--pf-accent) hover:text-(--pf-accent)"
+                >
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Visual panel */}
-          <div className="relative hidden lg:block">
-            <div className="relative aspect-4/5 overflow-hidden rounded-2xl border border-white/10 bg-card">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,color-mix(in_oklch,var(--brand-500)_40%,transparent),transparent_55%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_80%,color-mix(in_oklch,var(--brand-amber)_18%,transparent),transparent_50%)]" />
-
-              <div className="absolute inset-6 flex flex-col justify-between">
-                <div className="hero-glass rounded-xl p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-[color-mix(in_oklch,var(--brand-amber)_20%,transparent)] text-brand-amber">
-                      <Calendar className="size-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-white/60">
-                        Course spotlight
-                      </p>
-                      <p className="text-sm font-semibold text-white">
-                        Financial Accounting
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="hero-glass rounded-xl p-4">
-                    <p className="text-xs font-medium text-white/50">
-                      Course outline
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-white">
-                      Module 02 · Adjusting entries
-                    </p>
-                    
-                  </div>
-                  <div className="hero-glass flex items-center gap-3 rounded-xl px-4 py-3">
-                    <div className="flex size-8 items-center justify-center rounded-full bg-white/10">
-                      <Play className="size-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-medium text-white">
-                      Continue learning
-                    </span>
-                  </div>
-                </div>
+          {/* Right 7 Columns: Framed Spatial Stage */}
+          <div className="lg:col-span-7">
+            <div className="relative overflow-hidden rounded-lg border border-border bg-card p-3 sm:p-5">
+              {/* Subtle architectural top bar inside frame */}
+              <div className="mb-3 flex items-center justify-between border-b border-border pb-3 font-mono text-[11px] text-muted-foreground">
+                <span>PATHFINDER // {activeTrack.name.toUpperCase()}</span>
+                <span className="tabular-nums">HYBRID COHORT</span>
               </div>
+
+              <HeroStage />
             </div>
           </div>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
