@@ -2,7 +2,7 @@
 import {
   Award, Bell, BookOpen, CalendarClock, Compass, FolderKanban,
   GraduationCap, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
-  Receipt, Settings, ShieldCheck, Ticket, Users, UsersRound, Video,
+  Receipt, Settings, Ticket, Users, UsersRound, Video,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/domain";
@@ -75,27 +75,26 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
     {
       label: "Learning operations",
       items: [
-        { label: "Programmes", href: "/admin/programs", icon: FolderKanban },
-        { label: "Courses", href: "/instructor/courses", icon: BookOpen, ready: true },
-        { label: "Cohorts", href: "/instructor/cohorts", icon: CalendarClock, ready: true },
-        { label: "Learners", href: "/instructor/learners", icon: GraduationCap, ready: true },
+        { label: "Programmes", href: "/admin/programs", icon: FolderKanban, ready: true },
+        { label: "Courses", href: "/admin/courses", icon: BookOpen, ready: true },
+        { label: "Cohorts", href: "/admin/cohorts", icon: CalendarClock, ready: true },
+        { label: "Learners", href: "/admin/students", icon: GraduationCap, ready: true },
       ],
     },
     {
       label: "Teaching operations",
       items: [
-        { label: "Live sessions", href: "/instructor/sessions", icon: Video, ready: true },
-        { label: "Announcements", href: "/admin/announcements" },
-        { label: "Attendance review", href: "/admin/attendance" },
+        { label: "Live sessions & attendance", href: "/admin/sessions", icon: Video, ready: true },
+        { label: "Announcements", href: "/admin/announcements", icon: Megaphone, ready: true },
       ],
     },
     {
       label: "Admissions & access",
       items: [
-        { label: "Applications", href: "/admin/applications" },
-        { label: "Enrollments", href: "/admin/enrollments" },
-        { label: "User directory", href: "/admin/team", icon: UsersRound },
-        { label: "Certificates", href: "/admin/certificates", icon: Award },
+        { label: "Applications", href: "/admin/applications", icon: Users, ready: true },
+        { label: "Enrollments", href: "/admin/enrollments", icon: UsersRound, ready: true },
+        { label: "User directory", href: "/admin/team", icon: UsersRound, ready: true },
+        { label: "Certificates", href: "/admin/certificates", icon: Award, ready: true },
       ],
     },
   ],
