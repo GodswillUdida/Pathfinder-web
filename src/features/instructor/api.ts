@@ -610,3 +610,21 @@ export async function deleteInstructorTopic(topicId: string): Promise<void> {
   const response = await apiClient.delete<unknown>(`/topics/${topicId}`);
   if (!response.success) throw new Error(response.message ?? "Could not delete topic");
 }
+
+
+export async function updateInstructorSession(
+  sessionId: string,
+  input: {
+    title: string;
+    description?: string | null;
+    startsAt: string;
+    endsAt: string;
+    joinUrl?: string | null;
+  },
+): Promise<InstructorSession> {
+  const response = await apiClient.patch<InstructorSession>(
+    `/instructor/sessions/${sessionId}`,
+    input,
+  );
+  return requireData(response);
+}
