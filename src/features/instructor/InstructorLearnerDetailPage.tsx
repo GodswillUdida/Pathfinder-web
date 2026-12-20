@@ -2,166 +2,59 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  BookOpen,
-  CalendarDays,
-  GraduationCap,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, CircleAlert, GraduationCap, RefreshCw, Users } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
-import { getInstructorStudent } from "@/features/instructor/api";
-
-function dateLabel(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(date);
-}
+import { fetchInstructorStudent } from "./api";
 
 export function InstructorLearnerDetailPage({ studentId }: { studentId: string }) {
-  const studentQuery = useQuery({
-    queryKey: ["instructor", "learners", studentId],
-    queryFn: () => getInstructorStudent(studentId),
-    staleTime: 30_000,
-    retry: 1,
+  const { user } = useAuth();
+  const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
+  const student = useQuery({
+    queryKey: ["instructor-student", studentId],
+    queryFn: () => fetchInstructorStudent(studentId),
   });
-
-  if (studentQuery.isPending) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div className="h-7 w-40 animate-pulse rounded bg-secondary" />
-        <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
-        <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />
-      </div>
-    );
-  }
-
-  if (studentQuery.isError || !studentQuery.data) {
-    return (
-      <div className="mx-auto max-w-6xl">
-        <Panel>
-          <div className="py-10 text-center">
-            <h1 className="text-base font-semibold text-foreground">Learner unavailable</h1>
-            <p role="alert" className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              This learner could not be loaded. They may no longer belong to one of your assigned courses or cohorts.
-            </p>
-            <div className="mt-4 flex justify-center gap-2">
-              <button type="button" onClick={() => void studentQuery.refetch()} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">Try again</button>
-              <Link href="/instructor/learners" className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Back to learners</Link>
-            </div>
-          </div>
-        </Panel>
-      </div>
-    );
-  }
-
-  const student = studentQuery.data;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Reveal>
-        <PageHeader
-          eyebrow="Learners / Profile"
-          title={student.name}
-          description="Learner information and learning records visible within your assigned teaching scope."
-          actions={
-            <Link href="/instructor/learners" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <ArrowLeft className="size-4" aria-hidden /> Learner directory
-            </Link>
-          }
-        />
+        <Link href="/instructor/learners" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden /> Back to learners</Link>
+        <div className="mt-4"><PageHeader eyebrow={isAdmin ? "Teaching operations · Organisation-wide" : "Teaching operations"} title={student.data?.name || "Learner profile"} description="Student profile, cohort memberships and course enrolments." /></div>
       </Reveal>
 
-      <Reveal i={1}>
-        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-start gap-4">
-            <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary text-lg font-semibold text-secondary-foreground">
-              {student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "L"}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-foreground">{student.name}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{student.email}</p>
-              {student.phone ? <p className="mt-1 text-sm text-muted-foreground">{student.phone}</p> : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {student.studentProfile?.studentCode ? <span className="rounded-full border border-border bg-muted/50 px-2.5 py-1 text-xs font-medium text-muted-foreground">ID: {student.studentProfile.studentCode}</span> : null}
-                {student.studentProfile ? <span className="rounded-full border border-border bg-muted/50 px-2.5 py-1 text-xs font-medium text-muted-foreground">Profile {student.studentProfile.status.toLowerCase()}</span> : null}
+      {student.isPending ? <Panel><div className="h-28 animate-pulse rounded-xl bg-secondary" /></Panel> : student.isError ? (
+        <Panel><p role="alert" className="text-sm text-destructive">{student.error instanceof Error ? student.error.message : "Could not load learner profile."}</p><button type="button" onClick={() => void student.refetch()} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><RefreshCw className="size-3.5" aria-hidden /> Retry</button></Panel>
+      ) : student.data ? (
+        <>
+          <Reveal i={1}>
+            <Panel title="Student profile">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <span className="grid size-16 shrink-0 place-items-center rounded-full bg-secondary text-lg font-semibold text-secondary-foreground">{(student.data.name || "L").trim().slice(0, 1).toUpperCase()}</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-semibold text-foreground">{student.data.name || "Unnamed learner"}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{student.data.email}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{student.data.phone || "No phone number provided"} · Joined Pathfinder {new Date(student.data.createdAt).toLocaleDateString("en-NG")}</p>
+                </div>
+                <div className="rounded-lg border border-border px-3 py-2 text-xs"><span className="block text-muted-foreground">Student ID</span><span className="mt-1 block font-semibold text-foreground">{student.data.studentProfile?.studentCode || "Not assigned"}</span></div>
               </div>
-            </div>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Course enrolments</p>
-              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{student.enrollments.length}</p>
-            </div>
-            <div className="rounded-xl border border-border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Cohort memberships</p>
-              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{student.studentProfile?.cohortMemberships.length ?? 0}</p>
-            </div>
-            <div className="col-span-2 rounded-xl border border-border bg-background p-3 sm:col-span-1">
-              <p className="text-xs text-muted-foreground">Joined Pathfinder</p>
-              <p className="mt-2 text-sm font-semibold text-foreground">{dateLabel(student.createdAt)}</p>
-            </div>
-          </div>
-        </section>
-      </Reveal>
+              {student.data.studentProfile && <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4 text-xs"><span className="rounded-full border border-border px-2.5 py-1 font-medium text-muted-foreground">Profile {student.data.studentProfile.status.toLowerCase()}</span><span className="rounded-full border border-border px-2.5 py-1 font-medium text-muted-foreground">Source {student.data.studentProfile.registrationSource.toLowerCase()}</span><span className="rounded-full border border-border px-2.5 py-1 font-medium text-muted-foreground">Registered {new Date(student.data.studentProfile.registeredAt).toLocaleDateString("en-NG")}</span></div>}
+            </Panel>
+          </Reveal>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Reveal i={2}>
-          <Panel title="Course learning">
-            {student.enrollments.length ? (
-              <ul className="divide-y divide-border">
-                {student.enrollments.map((enrollment) => (
-                  <li key={enrollment.id} className="py-4 first:pt-1 last:pb-1">
-                    <div className="flex items-start gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground"><BookOpen className="size-4" aria-hidden /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground">{enrollment.course.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{enrollment.course.code || "Course"} · {enrollment.status.toLowerCase().replaceAll("_", " ")}</p>
-                        <div className="mt-3 flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, enrollment.progressPercentage))}%` }} /></div>
-                          <span className="text-xs tabular-nums text-muted-foreground">{Math.round(enrollment.progressPercentage)}%</span>
-                        </div>
-                        <p className="mt-2 text-[11px] text-muted-foreground">Started {dateLabel(enrollment.startedAt)} · Expires {dateLabel(enrollment.expiresAt)}</p>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="py-8 text-center">
-                <BookOpen className="mx-auto size-5 text-muted-foreground" aria-hidden />
-                <p className="mt-2 text-sm text-muted-foreground">No course enrolments in your teaching scope.</p>
-              </div>
-            )}
-          </Panel>
-        </Reveal>
+          <Reveal i={2}>
+            <Panel title="Cohort memberships" action={<span className="text-xs text-muted-foreground">{student.data.studentProfile?.cohortMemberships.length ?? 0} memberships</span>}>
+              {student.data.studentProfile?.cohortMemberships.length ? <div className="divide-y divide-border">{student.data.studentProfile.cohortMemberships.map((membership) => <div key={membership.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div><p className="text-sm font-semibold text-foreground">{membership.cohort.name}</p><p className="mt-1 text-xs text-muted-foreground">Joined {new Date(membership.joinedAt).toLocaleDateString("en-NG")}{membership.expiresAt ? ` · Expires ${new Date(membership.expiresAt).toLocaleDateString("en-NG")}` : ""}</p></div><span className="rounded-full border border-border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{membership.status.toLowerCase()}</span></div>)}</div> : <p className="py-5 text-sm text-muted-foreground">No cohort memberships are visible in your access scope.</p>}
+            </Panel>
+          </Reveal>
 
-        <Reveal i={3}>
-          <Panel title="Cohort memberships">
-            {student.studentProfile?.cohortMemberships.length ? (
-              <ul className="divide-y divide-border">
-                {student.studentProfile.cohortMemberships.map((membership) => (
-                  <li key={membership.id} className="flex items-start gap-3 py-4 first:pt-1 last:pb-1">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground"><Users className="size-4" aria-hidden /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-foreground">{membership.cohort.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{membership.cohort.status.toLowerCase()} · membership {membership.status.toLowerCase()}</p>
-                      <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarDays className="size-3" aria-hidden />Joined {dateLabel(membership.joinedAt)} · Expires {dateLabel(membership.expiresAt)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="py-8 text-center">
-                <GraduationCap className="mx-auto size-5 text-muted-foreground" aria-hidden />
-                <p className="mt-2 text-sm text-muted-foreground">No cohort memberships in your teaching scope.</p>
-              </div>
-            )}
-          </Panel>
-        </Reveal>
-      </div>
+          <Reveal i={3}>
+            <Panel title="Course enrolments" action={<span className="text-xs text-muted-foreground">{student.data.enrollments.length} enrolments</span>}>
+              {student.data.enrollments.length ? <div className="divide-y divide-border">{student.data.enrollments.map((enrollment) => <div key={enrollment.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground"><BookOpen className="size-4" aria-hidden /></span><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{enrollment.course.title}</p><p className="mt-1 text-xs text-muted-foreground">{enrollment.course.code || "Course"} · Started {new Date(enrollment.startedAt).toLocaleDateString("en-NG")}</p></div></div><div className="text-right"><p className="text-xs font-semibold text-foreground">{Math.round(enrollment.progressPercentage)}% complete</p><p className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">{enrollment.status.toLowerCase()}</p></div></div>)}</div> : <div className="grid place-items-center py-8 text-center"><Users className="size-5 text-muted-foreground" aria-hidden /><p className="mt-3 text-sm font-semibold text-foreground">No course enrolments</p></div>}
+            </Panel>
+          </Reveal>
+        </>
+      ) : null}
     </div>
   );
 }
