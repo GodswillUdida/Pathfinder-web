@@ -373,6 +373,18 @@ export function AdminAnnouncementsPage() {
   );
 }
 
+interface AdminUserOption {
+  id: string;
+  name: string | null;
+  email: string;
+}
+
+interface AdminUsersResponse {
+  success: boolean;
+  users?: AdminUserOption[];
+  message?: string;
+}
+
 export function AdminEnrollmentsPage() {
   const [operation, setOperation] = useState<"grant" | "suspend" | "restore" | "revoke">("grant");
   const [userId, setUserId] = useState("");
