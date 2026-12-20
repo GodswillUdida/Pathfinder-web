@@ -842,29 +842,31 @@ export function AdminCoursesPage() {
       if (!editingCourseId && !programId) throw new Error("Select a programme for this course.");
       const numericPrice = isFree ? 0 : Number(price);
       if (!Number.isFinite(numericPrice) || numericPrice < 0) throw new Error("Enter a valid course price.");
-      const payload = {
-          title: title.trim(),
-          code: code.trim(),
-          description: description.trim(),
-          level,
-          status: "DRAFT",
-          issuesCertificate,
-          thumbnail: thumbnail.trim() || undefined,
-          videoPreview: videoPreview.trim() || undefined,
-          tags: [],
-          pricings: [{
-            name: pricingName.trim() || "Standard",
-            price: numericPrice,
-            isFree,
-            currency: currency.trim().toUpperCase(),
-            accessDurationDays: accessDays ? Number(accessDays) : null,
-            sortOrder: 0,
-            isActive: true,
-          }],
-        };
+      const metadata = {
+        title: title.trim(),
+        code: code.trim(),
+        description: description.trim(),
+        level,
+        issuesCertificate,
+        thumbnail: thumbnail.trim() || undefined,
+        videoPreview: videoPreview.trim() || undefined,
+      };
       const response = editingCourseId
-        ? await apiClient.patch<AdminCourse>(`/courses/${encodeURIComponent(editingCourseId)}`, payload)
-        : await apiClient.post<AdminCourse>(`/programs/${encodeURIComponent(programId)}/courses`, payload);
+        ? await apiClient.patch<AdminCourse>(`/courses/${encodeURIComponent(editingCourseId)}`, metadata)
+        : await apiClient.post<AdminCourse>(`/programs/${encodeURIComponent(programId)}/courses`, {
+            ...metadata,
+            status: "DRAFT",
+            tags: [],
+            pricings: [{
+              name: pricingName.trim() || "Standard",
+              price: numericPrice,
+              isFree,
+              currency: currency.trim().toUpperCase(),
+              accessDurationDays: accessDays ? Number(accessDays) : null,
+              sortOrder: 0,
+              isActive: true,
+            }],
+          });
       if (!response.success) throw new Error(response.message ?? "Could not save course.");
     },
     onSuccess: async () => {
@@ -883,12 +885,6 @@ export function AdminCoursesPage() {
     setIssuesCertificate(course.issuesCertificate);
     setThumbnail(course.thumbnail ?? "");
     setVideoPreview(course.videoPreview ?? "");
-    const pricing = course.pricings?.[0];
-    setPricingName(pricing?.name ?? "Standard");
-    setPrice(String(pricing?.price ?? 0));
-    setCurrency(pricing?.currency ?? "NGN");
-    setIsFree(pricing?.isFree ?? false);
-    setAccessDays(pricing?.accessDurationDays ? String(pricing.accessDurationDays) : "");
     setError("");
   };
 
@@ -921,21 +917,22 @@ export function AdminCoursesPage() {
               {["BEGINNER", "INTERMEDIATE", "ADVANCED", "PROFESSIONAL"].map((v) => <option key={v} value={v}>{v.toLowerCase()}</option>)}
             </select>
           </label>
-          <Field label="Pricing tier name" value={pricingName} onChange={(e) => setPricingName(e.target.value)} maxLength={100} />
+          <Field label="Pricing tier name" value={pricingName} onChange={(e) => setPricingName(e.target.value)} maxLength={100} disabled={!!editingCourseId} />
           <div className="sm:col-span-2">
             <label className="grid gap-1.5 text-sm font-medium text-foreground">Description
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={5000} rows={3} className="rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
           </div>
-          <Field label="Price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={isFree} required />
-          <Field label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} minLength={3} maxLength={3} required />
-          <Field label="Access duration in days (blank = lifetime)" type="number" min={1} max={3650} value={accessDays} onChange={(e) => setAccessDays(e.target.value)} />
+          <Field label="Price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={isFree || !!editingCourseId} required />
+          <Field label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} minLength={3} maxLength={3} required disabled={!!editingCourseId} />
+          <Field label="Access duration in days (blank = lifetime)" type="number" min={1} max={3650} value={accessDays} onChange={(e) => setAccessDays(e.target.value)} disabled={!!editingCourseId} />
           <Field label="Thumbnail URL (optional)" type="url" value={thumbnail} onChange={(e) => setThumbnail(e.target.value)} placeholder="https://" />
           <Field label="Preview video URL (optional)" type="url" value={videoPreview} onChange={(e) => setVideoPreview(e.target.value)} placeholder="https://" />
           <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-            <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={isFree} onChange={(e) => { setIsFree(e.target.checked); if (e.target.checked) setPrice("0"); }} /> Free course</label>
+            <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={isFree} disabled={!!editingCourseId} onChange={(e) => { setIsFree(e.target.checked); if (e.target.checked) setPrice("0"); }} /> Free course</label>
             <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={issuesCertificate} onChange={(e) => setIssuesCertificate(e.target.checked)} /> Issues a certificate</label>
           </div>
+          {editingCourseId ? <p className="text-xs text-muted-foreground sm:col-span-2">Existing pricing tiers are preserved. Manage pricing separately rather than replacing multi-tier pricing with this single-tier creation form.</p> : null}
           <div className="sm:col-span-2"><button type="submit" disabled={save.isPending || (!editingCourseId && !programId) || !title.trim() || !code.trim() || !description.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingCourseId ? "Save course" : "Create draft course"}</button>
             {editingCourseId ? <ActionButton onClick={() => { setEditingCourseId(null); setTitle(""); setCode(""); setDescription(""); setThumbnail(""); setVideoPreview(""); setPrice("0"); setIsFree(false); setAccessDays(""); setIssuesCertificate(false); }}>Cancel edit</ActionButton> : null}</div>
         </form>
