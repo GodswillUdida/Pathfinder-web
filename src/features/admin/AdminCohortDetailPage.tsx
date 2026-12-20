@@ -132,7 +132,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   const courses = useQuery({
     queryKey: ["admin", "cohort-course-options"],
     queryFn: async () => {
-      const response = await apiClient.get<CourseOption[]>("/courses?page=1&limit=100");
+      const response = await apiClient.get<CourseOption[]>("/courses?page=1&limit=50");
       return unwrap(response).filter((course) => course.status === "PUBLISHED");
     },
   });
