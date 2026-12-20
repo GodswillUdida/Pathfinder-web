@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   ClipboardList,
   FolderKanban,
+  UserRoundCog,
 } from "lucide-react";
 import { getAdminDashboardData } from "@/features/admin/api";
 import { ActionTile, PageHeader, Panel, Reveal, Stat } from "@/features/dashboard/parts";
@@ -24,13 +26,7 @@ function formatCount(value: number | null | undefined) {
   return value == null ? "—" : numberFormat.format(value);
 }
 
-function WorkspaceLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
+function WorkspaceLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
@@ -89,12 +85,13 @@ export function AdminDashboard() {
         </Reveal>
       ) : null}
 
-      <Reveal i={1} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <Reveal i={1} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Stat label="Active learners" value={formatCount(teaching?.activeStudents)} hint="Across managed cohorts" loading={query.isPending} />
         <Stat label="Programmes" value={formatCount(data?.programmes)} hint="Catalogue records" loading={query.isPending} />
-        <Stat label="Assigned courses" value={formatCount(teaching?.assignedCourses)} hint="Organisation-wide for staff" loading={query.isPending} />
+        <Stat label="Courses" value={formatCount(teaching?.assignedCourses)} hint="Organisation-wide" loading={query.isPending} />
         <Stat label="Cohorts" value={formatCount(teaching?.assignedCohorts)} hint="Managed learning groups" loading={query.isPending} />
         <Stat label="Upcoming sessions" value={formatCount(teaching?.upcomingSessions)} hint="Scheduled or live" loading={query.isPending} />
+        <Stat label="User accounts" value={formatCount(data?.users)} hint="Registered platform users" loading={query.isPending} />
       </Reveal>
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
@@ -116,9 +113,7 @@ export function AdminDashboard() {
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-sm text-muted-foreground">
-                Admissions statistics are unavailable right now.
-              </p>
+              <p className="py-6 text-sm text-muted-foreground">Admissions statistics are unavailable right now.</p>
             )}
           </Panel>
         </Reveal>
@@ -130,7 +125,7 @@ export function AdminDashboard() {
                 ["Upcoming sessions", teaching?.upcomingSessions],
                 ["Pending sessions", teaching?.pendingSessions],
                 ["Completed sessions", teaching?.completedSessions],
-                ["Published announcements", data?.announcements],
+                ["Announcements", data?.announcements],
               ].map(([label, value]) => (
                 <div key={label} className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -139,7 +134,7 @@ export function AdminDashboard() {
               ))}
             </dl>
             <div className="mt-4">
-              <WorkspaceLink href="/instructor/sessions">Open teaching operations</WorkspaceLink>
+              <WorkspaceLink href="/admin/sessions">Open teaching operations</WorkspaceLink>
             </div>
           </Panel>
         </Reveal>
@@ -151,17 +146,18 @@ export function AdminDashboard() {
             <p className="pf-eyebrow">Administration</p>
             <h2 className="mt-1 font-display text-lg font-semibold tracking-tight text-foreground">Operational workspaces</h2>
           </div>
-          <p className="text-xs text-muted-foreground">Access remains enforced by backend role and resource policies.</p>
+          <p className="text-xs text-muted-foreground">Access is enforced by backend role and resource policies.</p>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          <ActionTile href="/instructor/courses" label="Courses" hint="Curriculum and delivery" icon={BookOpen} />
-          <ActionTile href="/instructor/cohorts" label="Cohorts" hint="Membership and instructors" icon={CalendarClock} />
-          <ActionTile href="/instructor/learners" label="Learners" hint="Profiles and progress" icon={GraduationCap} />
-          <ActionTile href="/instructor/sessions" label="Live sessions" hint="Scheduling and attendance" icon={Video} />
+          <ActionTile href="/admin/programs" label="Programmes" hint="Create and publish" icon={FolderKanban} />
+          <ActionTile href="/admin/courses" label="Courses" hint="Curriculum and delivery" icon={BookOpen} />
+          <ActionTile href="/admin/cohorts" label="Cohorts" hint="Membership and instructors" icon={CalendarClock} />
+          <ActionTile href="/admin/students" label="Learners" hint="Profiles and progress" icon={GraduationCap} />
+          <ActionTile href="/admin/sessions" label="Live sessions" hint="Scheduling and attendance" icon={Video} />
           <ActionTile href="/admin/applications" label="Applications" hint="Review admission records" icon={ClipboardList} />
-          <ActionTile href="/admin/announcements" label="Announcements" hint="Publish organisation updates" icon={Megaphone} />
+          <ActionTile href="/admin/announcements" label="Announcements" hint="Publish learner updates" icon={Megaphone} />
           <ActionTile href="/admin/enrollments" label="Enrollments" hint="Grant and manage access" icon={Users} />
-          <ActionTile href="/admin/programs" label="Programmes" hint="Publish and organise catalogues" icon={FolderKanban} />
+          <ActionTile href="/admin/team" label="User directory" hint="Accounts and current roles" icon={UserRoundCog} />
         </div>
       </Reveal>
 
@@ -183,7 +179,7 @@ export function AdminDashboard() {
             <div>
               <p className="text-sm font-semibold text-foreground">Administrative access</p>
               <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                Admins and superadmins retain organisation-wide teaching permissions in the Teaching workspace.
+                Admins and superadmins retain organisation-wide teaching permissions in this workspace.
                 Instructor accounts remain restricted to their assigned cohorts and courses.
               </p>
             </div>
