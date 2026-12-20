@@ -1,5 +1,5 @@
 // src/components/marketing/home/hero/useHeroSlides.ts
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { courseApi } from "@/lib/courses";
 import { programApi } from "@/features/catalog/api";
@@ -117,6 +117,18 @@ function offerCards(cohort: CohortDiscoveryItem, now: number): HeroCard[] {
  * hero is complete before any request finishes. Failed requests simply add no slides.
  */
 export function useHeroSlides(): HeroSlide[] {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    const initialUpdate = window.setTimeout(updateNow, 0);
+    const interval = window.setInterval(updateNow, 30_000);
+    return () => {
+      window.clearTimeout(initialUpdate);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   const cohorts = useQuery({
     queryKey: ["home", "hero", "cohorts"],
     queryFn: () => cohortApi.discover({ limit: 10 }),
@@ -137,9 +149,9 @@ export function useHeroSlides(): HeroSlide[] {
   });
 
   return useMemo<HeroSlide[]>(() => {
-    const now = cohorts.dataUpdatedAt;
+    const availabilityTime = now ?? cohorts.dataUpdatedAt;
     const cards: HeroCard[] = [
-      ...(cohorts.data?.data ?? []).flatMap((cohort) => offerCards(cohort, now)).slice(0, MAX_OFFERS),
+      ...(cohorts.data?.data ?? []).flatMap((cohort) => offerCards(cohort, availabilityTime)).slice(0, MAX_OFFERS),
       ...(courses.data?.data ?? [])
         .filter((course) => course.thumbnail)
         .slice(0, MAX_COURSES)
@@ -150,5 +162,5 @@ export function useHeroSlides(): HeroSlide[] {
         .map(programmeCard),
     ];
     return [{ id: "routes", kind: "routes" }, ...cards.map((card) => ({ id: card.id, kind: "card" as const, card }))];
-  }, [cohorts.data, courses.data, programmes.data]);
+  }, [cohorts.data, cohorts.dataUpdatedAt, courses.data, programmes.data, now]);
 }

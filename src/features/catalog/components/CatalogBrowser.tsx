@@ -46,7 +46,9 @@ export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath
   const rawLevel = params.get("level") ?? "all";
   const level = isLevelValue(rawLevel) ? rawLevel : "all";
   const programSlug = params.get("programme") ?? "all";
-  const [searchInput, setSearchInput] = useState(params.get("q") ?? "");
+  const querySearch = params.get("q") ?? "";
+  const [searchDraft, setSearchDraft] = useState({ source: querySearch, value: querySearch });
+  const searchInput = searchDraft.source === querySearch ? searchDraft.value : querySearch;
   const search = useDebouncedValue(searchInput.trim(), 300);
 
   const updateParams = useCallback(
@@ -62,12 +64,21 @@ export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath
     [params, pathname, router],
   );
 
-  const lastSyncedSearch = useRef(search);
+  const lastSyncedSearch = useRef(querySearch.trim());
   useEffect(() => {
+    // Wait for the debounce to catch up after browser back/forward navigation.
+    if (search !== searchInput.trim()) return;
+
+    const urlSearch = querySearch.trim();
+    if (search === urlSearch) {
+      lastSyncedSearch.current = search;
+      return;
+    }
     if (lastSyncedSearch.current === search) return;
+
     lastSyncedSearch.current = search;
     updateParams({ q: search });
-  }, [search, updateParams]);
+  }, [search, searchInput, querySearch, updateParams]);
 
   // Published programmes: the list on /programs, and the options for the
   // programme filter on the courses views (GET /courses filters by programId).
@@ -120,7 +131,7 @@ export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath
   const hasQuery = Boolean(search) || hasActiveFilters;
 
   const clearAll = () => {
-    setSearchInput("");
+    setSearchDraft({ source: querySearch, value: "" });
     updateParams({ q: null, level: null, programme: null });
   };
 
@@ -145,7 +156,7 @@ export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath
               id="catalog-search"
               type="search"
               value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              onChange={(event) => setSearchDraft({ source: querySearch, value: event.target.value })}
               placeholder={copy.searchLabel}
               autoComplete="off"
               className="h-11 pl-10 pr-10 [&::-webkit-search-cancel-button]:appearance-none"
@@ -153,7 +164,7 @@ export function CatalogBrowser({ kind, basePath }: { kind: CatalogKind; basePath
             {searchInput ? (
               <button
                 type="button"
-                onClick={() => setSearchInput("")}
+                onClick={() => setSearchDraft({ source: querySearch, value: "" })}
                 aria-label="Clear search"
                 className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground"
               >

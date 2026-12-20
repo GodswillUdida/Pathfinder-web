@@ -221,12 +221,14 @@ export function HeroStage() {
   const calm = useCalm();
   const [index, setIndex] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
-  const [engaged, setEngaged] = useState(false);
+  const [pointerInside, setPointerInside] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
 
   const count = slides.length;
   const active = Math.min(index, count - 1);
   const multiple = count > 1;
   const autoplay = multiple && !calm;
+  const engaged = pointerInside || focusWithin;
   const running = autoplay && !userPaused && !engaged;
 
   const go = useCallback((to: number) => setIndex(((to % count) + count) % count), [count]);
@@ -238,11 +240,11 @@ export function HeroStage() {
       aria-roledescription="carousel"
       aria-label="Learning routes and current offers"
       className="@container"
-      onPointerEnter={() => setEngaged(true)}
-      onPointerLeave={() => setEngaged(false)}
-      onFocusCapture={() => setEngaged(true)}
+      onPointerEnter={() => setPointerInside(true)}
+      onPointerLeave={() => setPointerInside(false)}
+      onFocusCapture={() => setFocusWithin(true)}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setEngaged(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
       }}
     >
       {/* Stacked Cross-Fade Stage */}
@@ -273,7 +275,6 @@ export function HeroStage() {
       </div>
 
       {/* Architectural Progress & Control Bar */}
-            {/* Architectural Progress & Control Bar */}
       <div
         className={cn("mt-3.5 flex items-center gap-3", !multiple && "invisible")}
         aria-hidden={!multiple}
@@ -290,7 +291,7 @@ export function HeroStage() {
               aria-label={`Go to slide ${i + 1} of ${count}`}
               aria-current={i === active}
               onClick={() => go(i)}
-              className="group/tick flex h-6 min-w-0 flex-1 items-center"
+              className="group/tick flex h-11 min-w-0 flex-1 items-center"
             >
               <span className="relative block h-1 w-full overflow-hidden rounded-full bg-border transition-colors group-hover/tick:bg-muted-foreground/40">
                 {i === active ? (
@@ -320,7 +321,7 @@ export function HeroStage() {
             type="button"
             aria-label="Previous slide"
             onClick={() => go(active - 1)}
-            className="grid size-8 place-items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="grid size-11 place-items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <ChevronLeft className="size-4" aria-hidden />
           </button>
@@ -330,7 +331,7 @@ export function HeroStage() {
               type="button"
               aria-label={userPaused ? "Resume automatic slides" : "Pause automatic slides"}
               onClick={() => setUserPaused((paused) => !paused)}
-              className="grid size-8 place-items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="grid size-11 place-items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               {userPaused ? <Play className="size-3.5" aria-hidden /> : <Pause className="size-3.5" aria-hidden />}
             </button>

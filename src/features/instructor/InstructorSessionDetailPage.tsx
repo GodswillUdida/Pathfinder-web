@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -46,7 +46,7 @@ export function InstructorSessionDetailPage({ sessionId }: { sessionId: string }
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
   const [qrToken, setQrToken] = useState<{ token: string; expiresAt: string } | null>(null);
-  const [manualMarks, setManualMarks] = useState<Record<string, boolean>>({});
+  const [manualMarkOverrides, setManualMarkOverrides] = useState<{ sessionId: string; marks: Record<string, boolean> }>({ sessionId, marks: {} });
 
   const sessionQuery = useQuery({
     queryKey: ["instructor", "sessions", sessionId],
@@ -64,19 +64,32 @@ export function InstructorSessionDetailPage({ sessionId }: { sessionId: string }
     retry: 1,
   });
 
-  useEffect(() => {
-    if (!attendanceQuery.data) return;
-    setManualMarks(Object.fromEntries(
-      attendanceQuery.data.records.map((record) => [
-        record.userId,
-        ["PRESENT", "LATE", "LEFT_EARLY"].includes(record.outcome),
-      ]),
-    ));
-  }, [attendanceQuery.data]);
+  const overrides = manualMarkOverrides.sessionId === sessionId
+    ? manualMarkOverrides.marks
+    : {};
+  const manualMarks = Object.fromEntries(
+    (attendanceQuery.data?.records ?? []).map((record) => [
+      record.userId,
+      overrides[record.userId] ?? ["PRESENT", "LATE", "LEFT_EARLY"].includes(record.outcome),
+    ]),
+  );
 
-  const refreshAttendance = () => queryClient.invalidateQueries({
-    queryKey: ["instructor", "sessions", sessionId, "attendance"],
-  });
+  const setManualMark = (userId: string, present: boolean) => {
+    setManualMarkOverrides((current) => ({
+      sessionId,
+      marks: {
+        ...(current.sessionId === sessionId ? current.marks : {}),
+        [userId]: present,
+      },
+    }));
+  };
+
+  const refreshAttendance = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ["instructor", "sessions", sessionId, "attendance"],
+    });
+    setManualMarkOverrides({ sessionId, marks: {} });
+  };
 
   const refreshSession = () => queryClient.invalidateQueries({
     queryKey: ["instructor", "sessions", sessionId],
@@ -281,7 +294,7 @@ export function InstructorSessionDetailPage({ sessionId }: { sessionId: string }
                             <td className="py-3">
                               {record.outcome === "EXCUSED" || record.finalizedAt ? <span className="text-xs text-muted-foreground">{record.outcome === "EXCUSED" ? "Excused" : "Finalized"}</span> : (
                                 <label className="inline-flex items-center gap-2 text-xs text-foreground">
-                                  <input type="checkbox" checked={manualMarks[record.userId] ?? false} onChange={(event) => setManualMarks((current) => ({ ...current, [record.userId]: event.target.checked }))} className="size-4 rounded border-input accent-primary" />
+                                  <input type="checkbox" checked={manualMarks[record.userId] ?? false} onChange={(event) => setManualMark(record.userId, event.target.checked)} className="size-4 rounded border-input accent-primary" />
                                   Present
                                 </label>
                               )}

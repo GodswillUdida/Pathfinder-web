@@ -148,7 +148,7 @@ async function parseResponse<T>(response: Response, path: string): Promise<ApiRe
 
 // ─── XHR path — used for FormData with upload progress ───────────────────────
 
-function xhrRequest<T>(
+function xhrRequest(
   method:     string,
   url:        string,
   body:       FormData,

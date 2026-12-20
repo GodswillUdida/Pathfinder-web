@@ -128,17 +128,16 @@ export function HeroSection() {
                 <span className="tabular-nums">01 — 05</span>
               </div>
 
-              <div role="tablist" aria-label="Accounting programmes" className="divide-y divide-border border-y border-border">
+              <div role="group" aria-label="Select an accounting programme" className="divide-y divide-border border-y border-border">
                 {TRACKS.map((track) => {
                   const isActive = track.id === activeId;
                   return (
                     <button
                       key={track.id}
                       type="button"
-                      role="tab"
-                      aria-selected={isActive}
+                      aria-pressed={isActive}
                       onClick={() => setActiveId(track.id)}
-                      className={`group flex w-full items-center justify-between py-3.5 text-left transition-colors ${
+                      className={`group flex w-full items-center justify-between py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                         isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -194,7 +193,7 @@ export function HeroSection() {
               {/* Subtle architectural top bar inside frame */}
               <div className="mb-3 flex items-center justify-between border-b border-border pb-3 font-mono text-[11px] text-muted-foreground">
                 <span>PATHFINDER // {activeTrack.name.toUpperCase()}</span>
-                <span className="tabular-nums">HYBRID COHORT</span>
+                <span className="tabular-nums">ONLINE + IN-PERSON</span>
               </div>
 
               <HeroStage />

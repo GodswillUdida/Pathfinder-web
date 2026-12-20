@@ -11,15 +11,14 @@ export function CatalogState({
   action?: ReactNode;
 }) {
   return (
-    <div
-      role="status"
-      className="flex min-h-72 flex-col items-center justify-center border-y border-border px-6 py-16 text-center"
-    >
-      <div className="mb-4 grid size-12 place-items-center rounded-full bg-secondary text-muted-foreground">
-        <BookOpen className="size-5" aria-hidden />
+    <div className="flex min-h-72 flex-col items-center justify-center border-y border-border px-6 py-16 text-center">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <div className="mb-4 grid size-12 place-items-center rounded-full bg-secondary text-muted-foreground">
+          <BookOpen className="size-5" aria-hidden />
+        </div>
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{description}</p>
       </div>
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );

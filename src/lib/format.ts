@@ -26,7 +26,6 @@ export function formatPrice(amount: string | number, currency: string) {
     return new Intl.NumberFormat("en-NG", {
       style: "currency",
       currency,
-      maximumFractionDigits: 0,
     }).format(value);
   } catch {
     // Unknown currency code from the API: degrade instead of crashing the page.
@@ -65,6 +64,10 @@ type Priced = { price: string | number; isFree: boolean };
 
 /** Cheapest first; free options lead. Returns a new array. */
 export function sortPricings<T extends Priced>(pricings: readonly T[]): T[] {
-  const cost = (item: T) => (item.isFree ? 0 : Number(item.price) || 0);
+  const cost = (item: T) => {
+    if (item.isFree) return 0;
+    const value = Number(item.price);
+    return Number.isFinite(value) && value >= 0 ? value : Number.POSITIVE_INFINITY;
+  };
   return [...pricings].sort((a, b) => cost(a) - cost(b));
 }
