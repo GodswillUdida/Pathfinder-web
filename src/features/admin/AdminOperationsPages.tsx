@@ -1032,3 +1032,5 @@ export function AdminCoursesPage() {
     </div>
   );
 }
+
+export { AdminTeamPage } from "./AdminTeamPage";
