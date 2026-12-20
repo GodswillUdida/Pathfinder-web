@@ -143,7 +143,7 @@ export function AdminProgramsPage() {
       <Reveal><PageHeader eyebrow="Catalogue" title="Programmes" description="Create, publish and maintain the organisation’s learning programmes." /></Reveal>
       <Reveal i={1}>
         <Panel title={editingId ? "Edit programme" : "Create a programme"}>
-          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
+          <form className="grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
             <Field label="Programme title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} placeholder="e.g. ICAN Professional" />
             <Field label="Slug (optional)" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ican-professional" />
             <div className="md:col-span-2">
