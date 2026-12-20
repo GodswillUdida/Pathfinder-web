@@ -2,7 +2,7 @@
 import {
   Award, Bell, BookOpen, CalendarClock, Compass, CreditCard, FolderKanban,
   GraduationCap, Layers, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
-  Receipt, Settings, ShieldCheck, Star, Ticket, Users, UsersRound, Video,
+  Receipt, Settings, ShieldCheck, Ticket, Users, UsersRound, Video,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/domain";
@@ -12,7 +12,7 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Only the dashboard-level routes are built today; the rest render as "Soon". */
+  /** Destinations without ready=true are intentionally shown as unavailable. */
   ready?: boolean;
   exact?: boolean;
   /** Restrict to these roles (default: everyone who can see the workspace). */
@@ -52,21 +52,22 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
     {
       items: [
         { label: "Overview", href: "/instructor", icon: LayoutDashboard, ready: true, exact: true },
-        { label: "My courses", href: "/instructor/courses", icon: Library },
-        { label: "Learners", href: "/instructor/learners", icon: GraduationCap },
+        { label: "My courses", href: "/instructor/courses", icon: Library, ready: true },
+        { label: "My cohorts", href: "/instructor/cohorts", icon: CalendarClock, ready: true },
+        { label: "Learners", href: "/instructor/learners", icon: GraduationCap, ready: true },
       ],
     },
     {
       label: "Teaching",
       items: [
-        { label: "Live sessions", href: "/instructor/sessions", icon: Video },
-        { label: "Q&A inbox", href: "/instructor/questions", icon: MessagesSquare },
-        { label: "Reviews", href: "/instructor/reviews", icon: Star },
+        { label: "Live sessions", href: "/instructor/sessions", icon: Video, ready: true },
+        { label: "Announcements", href: "/instructor/announcements", icon: Megaphone, ready: true },
+        { label: "Cohort chat", href: "/instructor/community", icon: MessagesSquare, ready: true },
       ],
     },
     {
       label: "Account",
-      items: [{ label: "Settings", href: "/instructor/settings", icon: Settings }],
+      items: [{ label: "Profile settings", href: "/instructor/settings", icon: Settings, ready: true }],
     },
   ],
   admin: [
