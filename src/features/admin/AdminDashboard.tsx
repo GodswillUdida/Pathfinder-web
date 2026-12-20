@@ -17,6 +17,7 @@ import {
   ClipboardList,
   FolderKanban,
   UserRoundCog,
+  MessagesSquare,
 } from "lucide-react";
 import { getAdminDashboardData } from "@/features/admin/api";
 import { ActionTile, PageHeader, Panel, Reveal, Stat } from "@/features/dashboard/parts";
@@ -155,6 +156,7 @@ export function AdminDashboard() {
           <ActionTile href="/admin/cohorts" label="Cohorts" hint="Membership and instructors" icon={CalendarClock} />
           <ActionTile href="/admin/students" label="Learners" hint="Profiles and progress" icon={GraduationCap} />
           <ActionTile href="/admin/sessions" label="Live sessions" hint="Scheduling and attendance" icon={Video} />
+          <ActionTile href="/admin/community" label="Cohort chat" hint="Organisation-wide cohort discussions" icon={MessagesSquare} />
           <ActionTile href="/admin/applications" label="Applications" hint="Review admission records" icon={ClipboardList} />
           <ActionTile href="/admin/announcements" label="Announcements" hint="Publish learner updates" icon={Megaphone} />
           <ActionTile href="/admin/enrollments" label="Enrollments" hint="Grant and manage access" icon={Users} />
