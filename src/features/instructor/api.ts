@@ -202,3 +202,65 @@ export async function finalizeInstructorSessionAttendance(
   );
   return requireData(response);
 }
+
+
+export interface InstructorAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  audience: "ALL_STUDENTS" | "TARGETED";
+  status: "DRAFT" | "SCHEDULED" | "PUBLISHING" | "PUBLISHED" | "FAILED" | "CANCELLED";
+  sendEmail: boolean;
+  isPinned: boolean;
+  scheduledFor: string | null;
+  publishedAt: string | null;
+  recipientCount: number;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  targets: Array<{ id: string; cohortId: string | null; courseId: string | null }>;
+}
+
+export interface CreateInstructorAnnouncementInput {
+  title: string;
+  body: string;
+  audience: "ALL_STUDENTS" | "TARGETED";
+  cohortIds?: string[];
+  sendEmail: false;
+  isPinned: boolean;
+  publish: boolean;
+}
+
+export async function fetchInstructorAnnouncements(
+  query: { page?: number; limit?: number; status?: InstructorAnnouncement["status"] } = {},
+): Promise<InstructorAnnouncement[]> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.status) params.set("status", query.status);
+  const response = await apiClient.get<InstructorAnnouncement[]>(
+    `/instructor/announcements?${params.toString()}`,
+  );
+  return requireData(response);
+}
+
+export async function createInstructorAnnouncement(
+  input: CreateInstructorAnnouncementInput,
+): Promise<InstructorAnnouncement> {
+  const response = await apiClient.post<InstructorAnnouncement>(
+    "/instructor/announcements",
+    { ...input },
+  );
+  return requireData(response);
+}
+
+export async function transitionInstructorAnnouncement(
+  id: string,
+  action: "publish" | "unpublish" | "archive",
+): Promise<InstructorAnnouncement> {
+  const response = await apiClient.post<InstructorAnnouncement>(
+    `/instructor/announcements/${id}/${action}`,
+  );
+  return requireData(response);
+}
