@@ -30,7 +30,7 @@ export function InstructorLearnerDetailPage({ studentId }: { studentId: string }
           <Reveal i={1}>
             <Panel title="Student profile">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                {student.data.profileImage ? <img src={student.data.profileImage} alt="" className="size-16 rounded-full object-cover" /> : <span className="grid size-16 place-items-center rounded-full bg-secondary text-secondary-foreground"><GraduationCap className="size-7" aria-hidden /></span>}
+                <span className="grid size-16 shrink-0 place-items-center rounded-full bg-secondary text-lg font-semibold text-secondary-foreground">{(student.data.name || "L").trim().slice(0, 1).toUpperCase()}</span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-base font-semibold text-foreground">{student.data.name || "Unnamed learner"}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{student.data.email}</p>
