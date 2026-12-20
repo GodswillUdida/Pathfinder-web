@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { StaffDashboard } from "@/features/dashboard/StaffDashboard";
+import { AdminDashboard } from "@/features/admin/AdminDashboard";
 
-export const metadata: Metadata = { title: "Admin overview" };
+export const metadata: Metadata = { title: "Administration overview" };
 
 export default function AdminPage() {
-  return <StaffDashboard scope="admin" />;
+  return <AdminDashboard />;
 }
