@@ -104,29 +104,29 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
   support: [
     {
       items: [
-        { label: "Overview", href: "/support", icon: LayoutDashboard, ready: true, exact: true },
+        { label: "Overview", href: "/support", icon: LayoutDashboard, ready: false, exact: true },
       ],
     },
     {
       label: "Support",
       items: [
-        { label: "Tickets", href: "/support/tickets", icon: Ticket },
-        { label: "Learning issues", href: "/support/learning-issues", icon: BookOpen },
-        { label: "Escalations", href: "/support/escalations", icon: LifeBuoy },
+        { label: "Tickets", href: "/support/tickets", icon: Ticket, ready: false },
+        { label: "Learning issues", href: "/support/learning-issues", icon: BookOpen, ready: false },
+        { label: "Escalations", href: "/support/escalations", icon: LifeBuoy, ready: false },
       ],
     },
     {
       label: "People & transactions",
       items: [
-        { label: "Applicants & students", href: "/support/people", icon: Users },
-        { label: "Orders & payments", href: "/support/orders", icon: Receipt },
+        { label: "Applicants & students", href: "/support/people", icon: Users, ready: false },
+        { label: "Orders & payments", href: "/support/orders", icon: Receipt, ready: false },
       ],
     },
     {
       label: "Account",
       items: [
-        { label: "Notifications", href: "/support/notifications", icon: Bell },
-        { label: "Settings", href: "/support/settings", icon: Settings },
+        { label: "Notifications", href: "/support/notifications", icon: Bell, ready: false },
+        { label: "Settings", href: "/support/settings", icon: Settings, ready: false },
       ],
     },
   ],
