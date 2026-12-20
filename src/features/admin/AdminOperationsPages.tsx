@@ -297,24 +297,6 @@ export function AdminAnnouncementsPage() {
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not publish announcement."),
   });
-  const editCourse = (course: AdminCourse) => {
-    setEditingCourseId(course.id);
-    setTitle(course.title);
-    setCode(course.code);
-    setDescription(course.description);
-    setLevel(course.level);
-    setIssuesCertificate(course.issuesCertificate);
-    setThumbnail(course.thumbnail ?? "");
-    setVideoPreview(course.videoPreview ?? "");
-    const pricing = course.pricings?.[0];
-    setPricingName(pricing?.name ?? "Standard");
-    setPrice(String(pricing?.price ?? 0));
-    setCurrency(pricing?.currency ?? "NGN");
-    setIsFree(pricing?.isFree ?? false);
-    setAccessDays(pricing?.accessDurationDays ? String(pricing.accessDurationDays) : "");
-    setError("");
-  };
-
   const action = useMutation({
     mutationFn: async ({ id, operation }: { id: string; operation: "publish" | "unpublish" | "archive" }) => {
       const response = await apiClient.post<AdminAnnouncement>(`/admin/announcements/${encodeURIComponent(id)}/${operation}`);
@@ -892,6 +874,24 @@ export function AdminCoursesPage() {
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save course."),
   });
 
+  const editCourse = (course: AdminCourse) => {
+    setEditingCourseId(course.id);
+    setTitle(course.title);
+    setCode(course.code);
+    setDescription(course.description);
+    setLevel(course.level);
+    setIssuesCertificate(course.issuesCertificate);
+    setThumbnail(course.thumbnail ?? "");
+    setVideoPreview(course.videoPreview ?? "");
+    const pricing = course.pricings?.[0];
+    setPricingName(pricing?.name ?? "Standard");
+    setPrice(String(pricing?.price ?? 0));
+    setCurrency(pricing?.currency ?? "NGN");
+    setIsFree(pricing?.isFree ?? false);
+    setAccessDays(pricing?.accessDurationDays ? String(pricing.accessDurationDays) : "");
+    setError("");
+  };
+
   const action = useMutation({
     mutationFn: async ({ id, operation }: { id: string; operation: "publish" | "unpublish" | "archive" | "delete" }) => {
       const response = operation === "delete"
@@ -907,7 +907,7 @@ export function AdminCoursesPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader eyebrow="Catalogue" title="Course management" description="Create course records, configure pricing and manage publishing. Open a course to author its curriculum." />
       <Panel title={editingCourseId ? "Edit course" : "Create a course"}>
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
           <label className="grid gap-1.5 text-sm font-medium text-foreground sm:col-span-2">Programme
             <select value={programId} onChange={(e) => setProgramId(e.target.value)} required={!editingCourseId} disabled={!!editingCourseId} className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal">
               <option value="">Select programme</option>
