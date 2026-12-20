@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import { getInstructorDashboard, type InstructorDashboard } from "@/features/instructor/api";
+import { fetchInstructorDashboard, type InstructorDashboardData } from "@/features/instructor/api";
 
 interface ListEnvelope<T> {
   success: boolean;
@@ -27,7 +27,7 @@ export interface ApplicantStats {
 }
 
 export interface AdminDashboardData {
-  teaching: InstructorDashboard | null;
+  teaching: InstructorDashboardData | null;
   applicants: ApplicantStats | null;
   programmes: number | null;
   announcements: number | null;
@@ -67,7 +67,7 @@ async function getUsersTotal(): Promise<number> {
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const [teachingResult, applicantResult, programmeResult, announcementResult, usersResult] =
     await Promise.allSettled([
-      getInstructorDashboard(),
+      fetchInstructorDashboard(),
       getApplicantStats(),
       getListTotal("/programs?limit=1&offset=0"),
       getListTotal("/admin/announcements?page=1&limit=1"),
