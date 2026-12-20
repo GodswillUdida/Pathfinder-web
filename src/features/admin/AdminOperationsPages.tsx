@@ -741,3 +741,169 @@ export function AdminStudentsPage() {
     </div>
   );
 }
+
+
+interface AdminCourse {
+  id: string;
+  title: string;
+  code: string;
+  slug: string;
+  description: string;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "PROFESSIONAL";
+  issuesCertificate: boolean;
+  pricings?: Array<{ id: string; name: string | null; price: string | number; currency: string; isFree: boolean; accessDurationDays: number | null }>;
+}
+
+interface AdminProgramOption {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+}
+
+export function AdminCoursesPage() {
+  const client = useQueryClient();
+  const [programId, setProgramId] = useState("");
+  const [title, setTitle] = useState("");
+  const [code, setCode] = useState("");
+  const [description, setDescription] = useState("");
+  const [level, setLevel] = useState<AdminCourse["level"]>("BEGINNER");
+  const [issuesCertificate, setIssuesCertificate] = useState(false);
+  const [pricingName, setPricingName] = useState("Standard");
+  const [price, setPrice] = useState("0");
+  const [currency, setCurrency] = useState("NGN");
+  const [isFree, setIsFree] = useState(false);
+  const [accessDays, setAccessDays] = useState("");
+  const [thumbnail, setThumbnail] = useState("");
+  const [videoPreview, setVideoPreview] = useState("");
+  const [error, setError] = useState("");
+
+  const programs = useQuery({
+    queryKey: ["admin", "program-options"],
+    queryFn: async () => {
+      const response = await apiClient.get<AdminProgramOption[]>("/programs?limit=50&offset=0") as ApiList<AdminProgramOption>;
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load programmes.");
+      return response.data;
+    },
+  });
+  const courses = useQuery({
+    queryKey: ["admin", "courses"],
+    queryFn: async () => {
+      const response = await apiClient.get<AdminCourse[]>("/courses?page=1&limit=50") as ApiList<AdminCourse>;
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load courses.");
+      return response.data;
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: async () => {
+      if (!programId) throw new Error("Select a programme for this course.");
+      const numericPrice = isFree ? 0 : Number(price);
+      if (!Number.isFinite(numericPrice) || numericPrice < 0) throw new Error("Enter a valid course price.");
+      const response = await apiClient.post<AdminCourse>(
+        `/programs/${encodeURIComponent(programId)}/courses`,
+        {
+          title: title.trim(),
+          code: code.trim(),
+          description: description.trim(),
+          level,
+          status: "DRAFT",
+          issuesCertificate,
+          thumbnail: thumbnail.trim() || undefined,
+          videoPreview: videoPreview.trim() || undefined,
+          tags: [],
+          pricings: [{
+            name: pricingName.trim() || "Standard",
+            price: numericPrice,
+            isFree,
+            currency: currency.trim().toUpperCase(),
+            accessDurationDays: accessDays ? Number(accessDays) : null,
+            sortOrder: 0,
+            isActive: true,
+          }],
+        },
+      );
+      if (!response.success) throw new Error(response.message ?? "Could not create course.");
+    },
+    onSuccess: async () => {
+      setTitle(""); setCode(""); setDescription(""); setThumbnail(""); setVideoPreview(""); setPrice("0"); setIsFree(false); setAccessDays(""); setIssuesCertificate(false); setError("");
+      await client.invalidateQueries({ queryKey: ["admin", "courses"] });
+    },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not create course."),
+  });
+
+  const action = useMutation({
+    mutationFn: async ({ id, operation }: { id: string; operation: "publish" | "unpublish" | "archive" | "delete" }) => {
+      const response = operation === "delete"
+        ? await apiClient.delete<unknown>(`/courses/${encodeURIComponent(id)}`)
+        : await apiClient.post<AdminCourse>(`/courses/${encodeURIComponent(id)}/${operation}`);
+      if (!response.success) throw new Error(response.message ?? "Course operation failed.");
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "courses"] }),
+    onError: (e) => setError(e instanceof Error ? e.message : "Course operation failed."),
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader eyebrow="Catalogue" title="Course management" description="Create course records, configure pricing and manage publishing. Open a course to author its curriculum." />
+      <Panel title="Create a course">
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+          <label className="grid gap-1.5 text-sm font-medium text-foreground sm:col-span-2">Programme
+            <select value={programId} onChange={(e) => setProgramId(e.target.value)} required className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal">
+              <option value="">Select programme</option>
+              {programs.data?.map((program) => <option key={program.id} value={program.id}>{program.title} · {program.status.toLowerCase()}</option>)}
+            </select>
+          </label>
+          <Field label="Course title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
+          <Field label="Course code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={2} maxLength={50} />
+          <label className="grid gap-1.5 text-sm font-medium text-foreground">Level
+            <select value={level} onChange={(e) => setLevel(e.target.value as AdminCourse["level"])} className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal">
+              {["BEGINNER", "INTERMEDIATE", "ADVANCED", "PROFESSIONAL"].map((v) => <option key={v} value={v}>{v.toLowerCase()}</option>)}
+            </select>
+          </label>
+          <Field label="Pricing tier name" value={pricingName} onChange={(e) => setPricingName(e.target.value)} maxLength={100} />
+          <div className="sm:col-span-2">
+            <label className="grid gap-1.5 text-sm font-medium text-foreground">Description
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={5000} rows={3} className="rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+          </div>
+          <Field label="Price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={isFree} required />
+          <Field label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} minLength={3} maxLength={3} required />
+          <Field label="Access duration in days (blank = lifetime)" type="number" min={1} max={3650} value={accessDays} onChange={(e) => setAccessDays(e.target.value)} />
+          <Field label="Thumbnail URL (optional)" type="url" value={thumbnail} onChange={(e) => setThumbnail(e.target.value)} placeholder="https://" />
+          <Field label="Preview video URL (optional)" type="url" value={videoPreview} onChange={(e) => setVideoPreview(e.target.value)} placeholder="https://" />
+          <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+            <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={isFree} onChange={(e) => { setIsFree(e.target.checked); if (e.target.checked) setPrice("0"); }} /> Free course</label>
+            <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={issuesCertificate} onChange={(e) => setIssuesCertificate(e.target.checked)} /> Issues a certificate</label>
+          </div>
+          <div className="sm:col-span-2"><button type="submit" disabled={create.isPending || !programId || !title.trim() || !code.trim() || !description.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{create.isPending ? "Creating…" : "Create draft course"}</button></div>
+        </form>
+        {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
+      </Panel>
+
+      <Panel title="Course catalogue">
+        {courses.isPending ? <EmptyState>Loading courses…</EmptyState> : courses.isError ? <ErrorMessage message={courses.error.message} /> : courses.data?.length ? (
+          <div className="divide-y divide-border">
+            {courses.data.map((course) => (
+              <article key={course.id} className="flex flex-col gap-3 py-4 first:pt-1 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <Link href={`/admin/courses/${course.id}`} className="font-semibold text-foreground hover:text-primary">{course.title}</Link>
+                  <p className="mt-1 text-xs text-muted-foreground">{course.code} · {course.level.toLowerCase()} · {course.status.toLowerCase()}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{course.description}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/admin/courses/${course.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50">Curriculum</Link>
+                  {course.status === "DRAFT" ? <ActionButton disabled={action.isPending} onClick={() => action.mutate({ id: course.id, operation: "publish" })}>Publish</ActionButton> : null}
+                  {course.status === "PUBLISHED" ? <ActionButton disabled={action.isPending} onClick={() => action.mutate({ id: course.id, operation: "unpublish" })}>Unpublish</ActionButton> : null}
+                  {course.status !== "ARCHIVED" ? <ActionButton disabled={action.isPending} onClick={() => action.mutate({ id: course.id, operation: "archive" })}>Archive</ActionButton> : null}
+                  <ActionButton variant="danger" disabled={action.isPending} onClick={() => { if (window.confirm(`Delete course “${course.title}”? This is a destructive administrative action.`)) action.mutate({ id: course.id, operation: "delete" }); }}>Delete</ActionButton>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <EmptyState>No courses found.</EmptyState>}
+      </Panel>
+    </div>
+  );
+}
