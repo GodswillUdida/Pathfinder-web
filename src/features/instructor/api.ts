@@ -269,6 +269,7 @@ export async function transitionInstructorAnnouncement(
 // Read-only course and cohort management contracts exposed by the Instructor API.
 export interface InstructorCourseSummary {
   id: string;
+  instructorId: string | null;
   title: string;
   slug: string;
   code: string | null;
@@ -285,6 +286,7 @@ export interface InstructorCourse extends InstructorCourseSummary {
   modules: Array<{
     id: string;
     title: string;
+    description: string | null;
     position: number;
     totalDurationSeconds: number;
     topics: Array<{
@@ -511,4 +513,100 @@ export async function markInstructorChatRead(roomId: string): Promise<void> {
     {},
   );
   await requireData(response);
+}
+
+
+export interface InstructorModule {
+  id: string;
+  title: string;
+  description: string | null;
+  slug: string;
+  courseId: string;
+  position: number;
+  totalDurationSeconds: number;
+  topics: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    position: number;
+    durationSeconds: number;
+  }>;
+}
+
+export interface InstructorTopic {
+  id: string;
+  title: string;
+  slug: string;
+  moduleId: string;
+  position: number;
+  durationSeconds: number;
+  createdAt: string;
+  updatedAt: string;
+  videoAsset: {
+    status: string;
+    provider: string;
+    thumbnailUrl: string | null;
+    durationSeconds: number | null;
+    readyAt: string | null;
+  } | null;
+  resources: Array<{
+    id: string;
+    type: "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+    title: string;
+    url: string | null;
+    mimeType: string | null;
+    sizeBytes: number | null;
+    status: string;
+    position: number;
+  }>;
+}
+
+export async function createInstructorModule(
+  courseId: string,
+  input: { title: string; description?: string },
+): Promise<InstructorModule> {
+  const response = await apiClient.post<InstructorModule>(`/modules/${courseId}`, input);
+  return requireData(response);
+}
+
+export async function updateInstructorModule(
+  moduleId: string,
+  input: { title?: string; description?: string; position?: number },
+): Promise<InstructorModule> {
+  const response = await apiClient.patch<InstructorModule>(`/modules/${moduleId}`, input);
+  return requireData(response);
+}
+
+export async function deleteInstructorModule(moduleId: string): Promise<void> {
+  const response = await apiClient.delete<unknown>(`/modules/${moduleId}`);
+  if (!response.success) throw new Error(response.message ?? "Could not delete module");
+}
+
+export async function fetchInstructorModuleTopics(moduleId: string): Promise<InstructorTopic[]> {
+  const response = await apiClient.get<InstructorTopic[]>(`/topics/module/${moduleId}`);
+  return requireData(response);
+}
+
+export async function createInstructorVideoTopic(
+  moduleId: string,
+  input: { title: string; video: File },
+): Promise<InstructorTopic> {
+  const form = new FormData();
+  form.append("title", input.title);
+  form.append("video", input.video);
+  const response = await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form);
+  return requireData(response);
+}
+
+export async function updateInstructorTopic(
+  topicId: string,
+  input: { title: string },
+): Promise<void> {
+  const response = await apiClient.patch<unknown>(`/topics/${topicId}`, input);
+  if (!response.success) throw new Error(response.message ?? "Could not update topic");
+}
+
+export async function deleteInstructorTopic(topicId: string): Promise<void> {
+  const response = await apiClient.delete<unknown>(`/topics/${topicId}`);
+  if (!response.success) throw new Error(response.message ?? "Could not delete topic");
 }
