@@ -158,6 +158,7 @@ export function AdminDashboard() {
           <ActionTile href="/admin/announcements" label="Announcements" hint="Publish learner updates" icon={Megaphone} />
           <ActionTile href="/admin/enrollments" label="Enrollments" hint="Grant and manage access" icon={Users} />
           <ActionTile href="/admin/team" label="User directory" hint="Accounts and current roles" icon={UserRoundCog} />
+          <ActionTile href="/admin/certificates" label="Certificates" hint="Issue eligible certificates" icon={Award} />
         </div>
       </Reveal>
 
@@ -173,6 +174,12 @@ export function AdminDashboard() {
       ) : null}
 
       <Reveal i={6}>
+        <p className="text-xs leading-5 text-muted-foreground">
+          Financial reporting, payment/refund administration, team role changes, meeting-account management and organisation settings are not exposed by the current backend APIs, so they are intentionally not presented as working controls.
+        </p>
+      </Reveal>
+
+      <Reveal i={7}>
         <div className="rounded-xl border border-border bg-muted/30 p-4">
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
