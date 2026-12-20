@@ -628,3 +628,24 @@ export async function updateInstructorSession(
   );
   return requireData(response);
 }
+
+export interface InstructorQrAttendanceToken {
+  token: string;
+  expiresAt: string;
+  sessionId: string;
+  purpose: "CHECK_IN";
+}
+
+export async function openInstructorQrAttendance(sessionId: string): Promise<InstructorQrAttendanceToken> {
+  const response = await apiClient.post<InstructorQrAttendanceToken>(
+    `/instructor/sessions/${sessionId}/attendance/qr`,
+  );
+  return requireData(response);
+}
+
+export async function reconcileInstructorAttendance(sessionId: string): Promise<{ reconciled: number }> {
+  const response = await apiClient.post<{ reconciled: number }>(
+    `/instructor/sessions/${sessionId}/attendance/reconcile`,
+  );
+  return requireData(response);
+}
