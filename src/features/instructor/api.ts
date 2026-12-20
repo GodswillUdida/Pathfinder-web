@@ -29,13 +29,109 @@ export interface InstructorDashboardData {
   upcomingSessions: InstructorDashboardSession[];
 }
 
+export interface InstructorCohort {
+  id: string;
+  name: string;
+  slug: string;
+  centre: string | null;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  _count: {
+    members: number;
+    courses: number;
+  };
+}
+
+export interface InstructorSession {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  provider: "ZOOM" | "GOOGLE_MEET" | "MICROSOFT_TEAMS" | "JITSI" | "LIVEKIT" | "OTHER";
+  status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
+  deliveryMode: "ONLINE" | "PHYSICAL" | "HYBRID";
+  attendanceEnabled: boolean;
+  joinUrl: string | null;
+  fallbackJoinUrl: string | null;
+  course: { id: string; title: string; code: string | null } | null;
+  cohorts: Array<{ cohort: { id: string; name: string } }>;
+}
+
+export interface InstructorPageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CreateInstructorSessionInput {
+  title: string;
+  description?: string;
+  startsAt: string;
+  endsAt: string;
+  provider: InstructorSession["provider"];
+  joinUrl: string;
+  cohortIds: string[];
+  listedPublicly: boolean;
+}
+
+async function requireData<T>(response: {
+  success: boolean;
+  data?: T;
+  message?: string;
+}): Promise<T> {
+  if (!response.success || response.data == null) {
+    throw new Error(response.message ?? "The request could not be completed");
+  }
+  return response.data;
+}
+
 /** GET /api/v1/instructor/dashboard — scope is derived from the authenticated role. */
 export async function fetchInstructorDashboard(): Promise<InstructorDashboardData> {
   const response = await apiClient.get<InstructorDashboardData>("/instructor/dashboard");
+  return requireData(response);
+}
 
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Teaching overview is unavailable");
-  }
+export async function fetchInstructorCohorts(): Promise<InstructorCohort[]> {
+  const response = await apiClient.get<InstructorCohort[]>("/instructor/cohorts?page=1&limit=100");
+  return requireData(response);
+}
 
-  return response.data;
+export async function fetchInstructorSessions(
+  query: { page?: number; limit?: number; status?: InstructorSession["status"] } = {},
+): Promise<{ data: InstructorSession[]; meta?: InstructorPageMeta }> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.status) params.set("status", query.status);
+
+  const response = await apiClient.get<InstructorSession[]>(
+    `/instructor/sessions?${params.toString()}`,
+  );
+  return {
+    data: await requireData(response),
+    meta: response.meta as InstructorPageMeta | undefined,
+  };
+}
+
+export async function createInstructorSession(
+  input: CreateInstructorSessionInput,
+): Promise<InstructorSession> {
+  const response = await apiClient.post<InstructorSession>("/instructor/sessions", { ...input });
+  return requireData(response);
+}
+
+export async function transitionInstructorSession(
+  sessionId: string,
+  status: "LIVE" | "ENDED" | "CANCELLED",
+  reason?: string,
+): Promise<InstructorSession> {
+  const response = await apiClient.post<InstructorSession>(
+    `/instructor/sessions/${sessionId}/transition`,
+    { status, ...(reason ? { reason } : {}) },
+  );
+  return requireData(response);
 }
