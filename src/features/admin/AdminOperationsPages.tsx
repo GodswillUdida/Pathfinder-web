@@ -867,6 +867,7 @@ interface AdminProgramOption {
 
 export function AdminCoursesPage() {
   const client = useQueryClient();
+  const [courseOffset, setCourseOffset] = useState(0);
   const [programId, setProgramId] = useState("");
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -892,11 +893,11 @@ export function AdminCoursesPage() {
     },
   });
   const courses = useQuery({
-    queryKey: ["admin", "courses"],
+    queryKey: ["admin", "courses", courseOffset],
     queryFn: async () => {
-      const response = await apiClient.get<AdminCourse[]>("/courses?page=1&limit=50") as ApiList<AdminCourse>;
+      const response = await apiClient.get<AdminCourse[]>("/courses?limit=50&offset=" + courseOffset) as ApiList<AdminCourse>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load courses.");
-      return response.data;
+      return { items: response.data, meta: response.meta };
     },
   });
 
@@ -1002,10 +1003,10 @@ export function AdminCoursesPage() {
         {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
       </Panel>
 
-      <Panel title="Course catalogue">
-        {courses.isPending ? <EmptyState>Loading courses…</EmptyState> : courses.isError ? <ErrorMessage message={courses.error.message} /> : courses.data?.length ? (
+      <Panel title="Course catalogue" action={<span className="text-xs text-muted-foreground">{courses.data?.meta?.total ?? "—"} total</span>}>
+        {courses.isPending ? <EmptyState>Loading courses…</EmptyState> : courses.isError ? <ErrorMessage message={courses.error.message} /> : courses.data?.items.length ? (
           <div className="divide-y divide-border">
-            {courses.data.map((course) => (
+            {courses.data.items.map((course) => (
               <article key={course.id} className="flex flex-col gap-3 py-4 first:pt-1 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
                   <Link href={`/admin/courses/${course.id}`} className="font-semibold text-foreground hover:text-primary">{course.title}</Link>
@@ -1024,6 +1025,7 @@ export function AdminCoursesPage() {
             ))}
           </div>
         ) : <EmptyState>No courses found.</EmptyState>}
+        {courses.data?.meta?.hasMore || courseOffset > 0 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Showing {courseOffset + 1}–{courseOffset + (courses.data?.items.length ?? 0)} of {courses.data?.meta?.total ?? "—"}</p><div className="flex gap-2"><ActionButton disabled={courseOffset <= 0 || courses.isFetching} onClick={() => setCourseOffset((value) => Math.max(0, value - 50))}>Previous</ActionButton><ActionButton disabled={!courses.data?.meta?.hasMore || courses.isFetching} onClick={() => setCourseOffset((value) => value + 50)}>Next</ActionButton></div></div> : null}
       </Panel>
     </div>
   );
