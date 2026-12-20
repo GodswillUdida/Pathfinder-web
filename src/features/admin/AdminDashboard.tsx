@@ -169,11 +169,8 @@ export function AdminDashboard() {
             </p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-6">
-            {metrics.map((metric, index) => (
-              <div
-                key={metric.label}
-                className={`min-w-0 border-border py-4 ${index % 2 === 0 ? "border-r pr-4" : "pl-4"} sm:border-r sm:pr-4 sm:pl-0 lg:border-r lg:pl-4 lg:first:pl-0 lg:last:border-r-0`}
-              >
+            {metrics.map((metric) => (
+              <div key={metric.label} className="min-w-0 border-t border-border py-4">
                 <dt className="text-xs font-medium text-muted-foreground">{metric.label}</dt>
                 {query.isPending ? (
                   <dd className="mt-2 h-7 w-16 animate-pulse rounded-sm bg-muted" />
