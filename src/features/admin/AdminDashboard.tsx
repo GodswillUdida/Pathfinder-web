@@ -178,7 +178,7 @@ export function AdminDashboard() {
 
       <Reveal i={6}>
         <p className="text-xs leading-5 text-muted-foreground">
-          Financial reporting, payment/refund administration, team role changes, meeting-account management and organisation settings are not exposed by the current backend APIs, so they are intentionally not presented as working controls.
+          Payment verification remains buyer-owned; there is no admin payment/refund listing. Financial reporting, role editing, organisation settings, promotions and meeting-account administration are also not exposed by the current backend APIs, so they are intentionally not presented as working controls.
         </p>
       </Reveal>
 
