@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { InstructorCohortsPage } from "@/features/instructor/InstructorCohortsPage";
+import { AdminCohortsPage } from "@/features/admin/AdminOperationsPages";
 
 export const metadata: Metadata = { title: "Cohorts" };
 
 export default function AdminCohortsRoute() {
-  return <InstructorCohortsPage />;
+  return <AdminCohortsPage />;
 }
