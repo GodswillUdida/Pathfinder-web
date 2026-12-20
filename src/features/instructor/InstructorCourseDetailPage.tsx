@@ -1,196 +1,340 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookOpen,
-  Clock3,
-  GraduationCap,
-  Layers3,
-  PlayCircle,
+  CircleAlert,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  Users,
+  X,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
-import { getInstructorCourse } from "@/features/instructor/api";
+import {
+  createInstructorModule,
+  createInstructorVideoTopic,
+  deleteInstructorModule,
+  deleteInstructorTopic,
+  fetchInstructorCourse,
+  fetchInstructorCourseStudents,
+  fetchInstructorModuleTopics,
+  updateInstructorModule,
+  updateInstructorTopic,
+  type InstructorModule,
+} from "./api";
 
 function formatDuration(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "Not set";
+  if (!seconds) return "—";
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.round((seconds % 3600) / 60);
-  if (hours && minutes) return `${hours}h ${minutes}m`;
-  if (hours) return `${hours}h`;
-  return `${minutes}m`;
+  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+function ModuleEditor({
+  courseId,
+  module,
+  canManage,
+}: {
+  courseId: string;
+  module: InstructorModule;
+  canManage: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(module.title);
+  const [editDescription, setEditDescription] = useState(module.description ?? "");
+  const [addingTopic, setAddingTopic] = useState(false);
+  const [topicTitle, setTopicTitle] = useState("");
+  const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
+  const [editTopicTitle, setEditTopicTitle] = useState("");
+  const [video, setVideo] = useState<File | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const topics = useQuery({
+    queryKey: ["instructor-module-topics", module.id],
+    queryFn: () => fetchInstructorModuleTopics(module.id),
+    staleTime: 15_000,
+  });
+
+  const invalidate = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["instructor-course", courseId] }),
+      queryClient.invalidateQueries({ queryKey: ["instructor-module-topics", module.id] }),
+      queryClient.invalidateQueries({ queryKey: ["instructor-courses"] }),
+    ]);
+  };
+
+  const update = useMutation({
+    mutationFn: () => updateInstructorModule(module.id, {
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+    }),
+    onSuccess: async () => {
+      setEditing(false);
+      await invalidate();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () => deleteInstructorModule(module.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["instructor-course", courseId] });
+    },
+  });
+  const addTopic = useMutation({
+    mutationFn: () => {
+      if (!video) throw new Error("Choose a video file.");
+      return createInstructorVideoTopic(module.id, { title: topicTitle.trim(), video });
+    },
+    onSuccess: async () => {
+      setAddingTopic(false);
+      setTopicTitle("");
+      setVideo(null);
+      await invalidate();
+    },
+  });
+  const renameTopic = useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) => updateInstructorTopic(id, { title }),
+    onSuccess: invalidate,
+  });
+  const removeTopic = useMutation({
+    mutationFn: deleteInstructorTopic,
+    onSuccess: invalidate,
+  });
+
+  function submitModule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (editTitle.trim().length < 2) {
+      setFormError("Module title must contain at least two characters.");
+      return;
+    }
+    setFormError(null);
+    update.mutate();
+  }
+
+  function submitTopic(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    if (topicTitle.trim().length < 2 || !video) {
+      setFormError("Enter a topic title and select a video.");
+      return;
+    }
+    if (!video.type.startsWith("video/")) {
+      setFormError("Select a valid video file.");
+      return;
+    }
+    addTopic.mutate();
+  }
+
+  function submitTopicRename(event: FormEvent<HTMLFormElement>, topicId: string) {
+    event.preventDefault();
+    if (editTopicTitle.trim().length < 2) {
+      setFormError("Topic title must contain at least two characters.");
+      return;
+    }
+    setFormError(null);
+    renameTopic.mutate({ id: topicId, title: editTopicTitle.trim() }, {
+      onSuccess: () => setEditingTopicId(null),
+    });
+  }
+
+  return (
+    <article className="rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        {editing ? (
+          <form onSubmit={submitModule} className="grid min-w-0 flex-1 gap-2">
+            <input value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={200} aria-label="Module title" className="h-9 rounded-lg border border-input bg-background px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} maxLength={500} rows={2} aria-label="Module description" placeholder="Optional module description" className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <div className="flex gap-2">
+              <button type="submit" disabled={update.isPending} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"><Save className="size-3.5" aria-hidden />{update.isPending ? "Saving…" : "Save"}</button>
+              <button type="button" onClick={() => { setEditing(false); setEditTitle(module.title); setEditDescription(module.description ?? ""); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium"><X className="size-3.5" aria-hidden />Cancel</button>
+            </div>
+          </form>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold text-foreground">{module.title}</h3>
+            {module.description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{module.description}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{module.topics.length} curriculum topics · {formatDuration(module.totalDurationSeconds)}</p>
+          </div>
+        )}
+        {canManage && !editing && (
+          <div className="flex shrink-0 gap-1">
+            <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${module.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => { if (window.confirm(`Delete module “${module.title}” and its curriculum from this course?`)) remove.mutate(); }} disabled={remove.isPending} aria-label={`Delete ${module.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><Trash2 className="size-4" aria-hidden /></button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 border-t border-border pt-3">
+        {topics.isPending ? <div className="h-12 animate-pulse rounded-lg bg-secondary" /> : topics.isError ? <div className="flex items-center gap-2 text-xs text-destructive"><CircleAlert className="size-3.5" aria-hidden />{topics.error instanceof Error ? topics.error.message : "Could not load topics."}<button type="button" onClick={() => void topics.refetch()} className="font-semibold underline">Retry</button></div> : topics.data?.length ? (
+          <ol className="divide-y divide-border">
+            {topics.data.map((topic, index) => (
+              <li key={topic.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-[11px] font-semibold text-secondary-foreground">{index + 1}</span>
+                {editingTopicId === topic.id ? (
+                  <form onSubmit={(event) => submitTopicRename(event, topic.id)} className="flex min-w-0 flex-1 items-center gap-2">
+                    <input autoFocus value={editTopicTitle} onChange={(event) => setEditTopicTitle(event.target.value)} maxLength={200} aria-label="Topic title" className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    <button type="submit" disabled={renameTopic.isPending} aria-label="Save topic title" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground disabled:opacity-50"><Save className="size-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => setEditingTopicId(null)} aria-label="Cancel topic edit" className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground"><X className="size-3.5" aria-hidden /></button>
+                  </form>
+                ) : (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{topic.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.videoAsset?.status?.toLowerCase() ?? "video pending"} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
+                  </div>
+                )}
+                {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
+              </li>
+            ))}
+          </ol>
+        ) : <p className="py-3 text-xs text-muted-foreground">No topics in this module yet.</p>}
+      </div>
+
+      {canManage && (
+        <div className="mt-3 border-t border-border pt-3">
+          {addingTopic ? (
+            <form onSubmit={submitTopic} className="grid gap-3">
+              <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
+                <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-foreground">Video file
+                <input type="file" accept="video/*" required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
+                <span className="text-[11px] font-normal text-muted-foreground">Video processing runs asynchronously after upload.</span>
+              </label>
+              {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? "Uploading…" : "Upload topic"}</button></div>
+            </form>
+          ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add video topic</button>}
+        </div>
+      )}
+      {(formError || update.isError || remove.isError || renameTopic.isError || removeTopic.isError) && <p role="alert" className="mt-2 text-xs text-destructive">{formError ?? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) instanceof Error ? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) as Error).message : "A curriculum operation failed.")}</p>}
+    </article>
+  );
 }
 
 export function InstructorCourseDetailPage({ courseId }: { courseId: string }) {
-  const courseQuery = useQuery({
-    queryKey: ["instructor", "courses", courseId],
-    queryFn: () => getInstructorCourse(courseId),
-    staleTime: 60_000,
-    retry: 1,
+  const { user } = useAuth();
+  const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
+  const canManageCourse = (course: { instructorId: string | null }) => isAdmin || course.instructorId === user?.id;
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [showCreateModule, setShowCreateModule] = useState(false);
+  const [moduleTitle, setModuleTitle] = useState("");
+  const [moduleDescription, setModuleDescription] = useState("");
+  const [moduleError, setModuleError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const course = useQuery({
+    queryKey: ["instructor-course", courseId],
+    queryFn: () => fetchInstructorCourse(courseId),
+  });
+  const learners = useQuery({
+    queryKey: ["instructor-course-students", courseId, search],
+    queryFn: () => fetchInstructorCourseStudents(courseId, { page: 1, limit: 50, search }),
+    enabled: !!course.data,
+  });
+  const createModule = useMutation({
+    mutationFn: () => createInstructorModule(courseId, { title: moduleTitle.trim(), description: moduleDescription.trim() || undefined }),
+    onSuccess: async () => {
+      setShowCreateModule(false);
+      setModuleTitle("");
+      setModuleDescription("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["instructor-course", courseId] }),
+        queryClient.invalidateQueries({ queryKey: ["instructor-courses"] }),
+      ]);
+    },
   });
 
-  if (courseQuery.isPending) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div className="h-7 w-40 animate-pulse rounded bg-secondary" />
-        <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
-        <div className="h-72 animate-pulse rounded-2xl border border-border bg-card" />
-      </div>
-    );
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSearch(searchInput.trim());
   }
 
-  if (courseQuery.isError || !courseQuery.data) {
-    return (
-      <div className="mx-auto max-w-6xl">
-        <Panel>
-          <div className="py-10 text-center">
-            <h1 className="text-base font-semibold text-foreground">Course unavailable</h1>
-            <p role="alert" className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              This course could not be loaded. It may have been removed or may no longer be assigned to your account.
-            </p>
-            <div className="mt-4 flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => void courseQuery.refetch()}
-                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-              >
-                Try again
-              </button>
-              <Link
-                href="/instructor/courses"
-                className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
-              >
-                Back to courses
-              </Link>
-            </div>
-          </div>
-        </Panel>
-      </div>
-    );
+  function submitModule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setModuleError(null);
+    if (moduleTitle.trim().length < 2) {
+      setModuleError("Module title must contain at least two characters.");
+      return;
+    }
+    createModule.mutate();
   }
-
-  const course = courseQuery.data;
-  const topicCount = course.modules.reduce((total, module) => total + module.topics.length, 0);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Reveal>
-        <PageHeader
-          eyebrow="My courses / Course overview"
-          title={course.title}
-          description={course.description || "Review the curriculum and learning structure for this assigned course."}
-          actions={
-            <Link
-              href="/instructor/courses"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              All courses
-            </Link>
-          }
-        />
+        <Link href="/instructor/courses" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden /> Back to courses</Link>
+        <div className="mt-4">
+          <PageHeader
+            eyebrow={isAdmin ? "Teaching operations · Organisation-wide" : "Teaching operations"}
+            title={course.data?.title ?? "Course details"}
+            description={course.data?.description ?? "Course structure and enrolled learners."}
+            actions={course.data && canManageCourse(course.data) ? <button type="button" onClick={() => setShowCreateModule((value) => !value)} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" aria-hidden /> Add module</button> : undefined}
+          />
+        </div>
       </Reveal>
 
-      <Reveal i={1}>
-        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                {course.code ? (
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{course.code}</span>
-                ) : null}
-                <span className="rounded-full border border-border bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {course.status.toLowerCase().replaceAll("_", " ")}
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {course.level.toLowerCase().replaceAll("_", " ")} · Updated {new Date(course.updatedAt).toLocaleDateString("en-NG", { dateStyle: "medium" })}
-              </p>
-            </div>
-            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-              <BookOpen className="size-5" aria-hidden />
-            </div>
-          </div>
+      {course.isPending ? <Panel><div className="h-24 animate-pulse rounded-xl bg-secondary" /></Panel> : course.isError ? (
+        <Panel><p role="alert" className="text-sm text-destructive">{course.error instanceof Error ? course.error.message : "Could not load this course."}</p><button type="button" onClick={() => void course.refetch()} className="mt-3 text-sm font-semibold text-primary hover:underline">Retry</button></Panel>
+      ) : course.data ? (
+        <>
+          {showCreateModule && canManageCourse(course.data) && <Reveal i={1}><Panel title="Add course module"><form onSubmit={submitModule} className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-medium text-foreground">Module title<input value={moduleTitle} onChange={(event) => setModuleTitle(event.target.value)} required minLength={2} maxLength={200} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label><label className="grid gap-1.5 text-xs font-medium text-foreground">Description (optional)<input value={moduleDescription} onChange={(event) => setModuleDescription(event.target.value)} maxLength={500} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>{(moduleError || createModule.isError) && <p role="alert" className="text-sm text-destructive sm:col-span-2">{moduleError ?? (createModule.error instanceof Error ? createModule.error.message : "Could not create module.")}</p>}<div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={() => setShowCreateModule(false)} className="h-9 rounded-lg border border-border px-3 text-sm font-medium">Cancel</button><button type="submit" disabled={createModule.isPending} className="h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">{createModule.isPending ? "Creating…" : "Create module"}</button></div></form></Panel></Reveal>}
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Modules</p>
-              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{course.modules.length}</p>
-            </div>
-            <div className="rounded-xl border border-border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Topics</p>
-              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{topicCount}</p>
-            </div>
-            <div className="col-span-2 rounded-xl border border-border bg-background p-3 sm:col-span-1">
-              <p className="text-xs text-muted-foreground">Enrolments</p>
-              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{course._count.enrollments.toLocaleString("en-NG")}</p>
-            </div>
-          </div>
-        </section>
-      </Reveal>
+          <Reveal i={2} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Course status</p><p className="mt-2 text-sm font-semibold text-foreground">{course.data.status.toLowerCase()}</p></div>
+            <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Modules</p><p className="mt-2 text-xl font-semibold tabular-nums text-foreground">{course.data.modules.length}</p></div>
+            <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Topics</p><p className="mt-2 text-xl font-semibold tabular-nums text-foreground">{course.data.modules.reduce((sum, module) => sum + module.topics.length, 0)}</p></div>
+            <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Enrolled learners</p><p className="mt-2 text-xl font-semibold tabular-nums text-foreground">{course.data._count.enrollments}</p></div>
+          </Reveal>
 
-      <Reveal i={2}>
-        <Panel
-          title="Course curriculum"
-          action={
-            <span className="text-xs text-muted-foreground">
-              {formatDuration(course.totalDurationSeconds)} total
-            </span>
-          }
-        >
-          {course.modules.length ? (
-            <ol className="divide-y divide-border">
-              {course.modules.map((module, moduleIndex) => (
-                <li key={module.id} className="py-4 first:pt-1 last:pb-1">
-                  <div className="flex items-start gap-3">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-xs font-semibold tabular-nums text-secondary-foreground">
-                      {String(moduleIndex + 1).padStart(2, "0")}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-foreground">{module.title}</h3>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Clock3 className="size-3.5" aria-hidden />
-                          {formatDuration(module.totalDurationSeconds)}
-                        </span>
-                      </div>
-                      {module.topics.length ? (
-                        <ol className="mt-3 space-y-2 border-l border-border pl-4">
-                          {module.topics.map((topic, topicIndex) => (
-                            <li key={topic.id} className="flex items-center justify-between gap-3 text-sm">
-                              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                                <PlayCircle className="size-3.5 shrink-0" aria-hidden />
-                                <span className="truncate">{topicIndex + 1}. {topic.title}</span>
-                              </span>
-                              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                {formatDuration(topic.durationSeconds)}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      ) : (
-                        <p className="mt-2 text-xs text-muted-foreground">No topics in this module yet.</p>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <div className="grid justify-items-center py-10 text-center">
-              <Layers3 className="size-6 text-muted-foreground" aria-hidden />
-              <p className="mt-3 text-sm font-medium text-foreground">Curriculum not available yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Modules added to this course will appear here.</p>
-            </div>
-          )}
-        </Panel>
-      </Reveal>
+          <Reveal i={3}>
+            <Panel title="Course curriculum" action={<span className="text-xs text-muted-foreground">{formatDuration(course.data.totalDurationSeconds)} total</span>}>
+              {canManageCourse(course.data) && <p className="mb-4 text-xs text-muted-foreground">You can manage modules and video topics for this course. Video processing continues in the background after upload.</p>}
+              {course.data.modules.length ? (
+                <ol className="space-y-3">
+                  {course.data.modules.map((module) => (
+                    <li key={module.id}>
+                      <ModuleEditor
+                        courseId={courseId}
+                        module={{
+                          id: module.id,
+                          title: module.title,
+                          description: module.description,
+                          slug: "",
+                          courseId,
+                          position: module.position,
+                          totalDurationSeconds: module.totalDurationSeconds,
+                          topics: module.topics.map((topic) => ({ ...topic, slug: "" })),
+                        }}
+                        canManage={canManageCourse(course.data)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              ) : <div className="grid place-items-center py-8 text-center"><BookOpen className="size-5 text-muted-foreground" aria-hidden /><p className="mt-3 text-sm font-semibold text-foreground">No curriculum published</p><p className="mt-1 text-xs text-muted-foreground">{canManageCourse(course.data) ? "Add a module to start building this course." : "Modules and topics will appear when added to this course."}</p></div>}
+            </Panel>
+          </Reveal>
 
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <GraduationCap className="size-3.5" aria-hidden />
-        Learner and curriculum access is limited to your assigned teaching scope.
-      </p>
+          <Reveal i={4}>
+            <Panel title="Enrolled learners" action={<span className="text-xs text-muted-foreground">{learners.data?.meta?.total ?? course.data._count.enrollments} total</span>}>
+              <form onSubmit={submitSearch} className="mb-4 flex gap-2">
+                <label className="relative min-w-0 flex-1"><input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search learner name or email" aria-label="Search learners" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
+                <button type="submit" className="h-10 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Search</button>
+              </form>
+              {learners.isPending ? <div className="h-28 animate-pulse rounded-xl bg-secondary" /> : learners.isError ? <p role="alert" className="text-sm text-destructive">{learners.error instanceof Error ? learners.error.message : "Could not load learners."}</p> : learners.data?.data.length ? (
+                <div className="overflow-x-auto"><table className="w-full min-w-[38rem] text-left text-sm"><thead><tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground"><th className="pb-3 pr-3 font-medium">Learner</th><th className="pb-3 pr-3 font-medium">Enrollment</th><th className="pb-3 pr-3 font-medium">Progress</th><th className="pb-3 font-medium">Started</th></tr></thead><tbody className="divide-y divide-border">{learners.data.data.map((row) => <tr key={row.id}><td className="py-3 pr-3"><Link href={`/instructor/learners/${row.user.id}`} className="font-medium text-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">{row.user.name || "Unnamed learner"}</Link><span className="block text-xs text-muted-foreground">{row.user.email}</span></td><td className="py-3 pr-3 text-xs text-muted-foreground">{row.status.toLowerCase()}</td><td className="py-3 pr-3"><div className="flex items-center gap-2"><div className="h-1.5 w-20 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, row.progressPercentage))}%` }} /></div><span className="text-xs tabular-nums text-muted-foreground">{Math.round(row.progressPercentage)}%</span></div></td><td className="py-3 text-xs text-muted-foreground">{new Date(row.startedAt).toLocaleDateString("en-NG")}</td></tr>)}</tbody></table></div>
+              ) : <div className="grid place-items-center py-8 text-center"><Users className="size-5 text-muted-foreground" aria-hidden /><p className="mt-3 text-sm font-semibold text-foreground">No enrolled learners found</p></div>}
+            </Panel>
+          </Reveal>
+        </>
+      ) : null}
     </div>
   );
 }
