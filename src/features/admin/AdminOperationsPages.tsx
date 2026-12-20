@@ -430,10 +430,11 @@ interface AdminUsersResponse {
 }
 
 export function AdminTeamPage() {
+  const [page, setPage] = useState(1);
   const users = useQuery({
-    queryKey: ["admin", "users"],
+    queryKey: ["admin", "users", page],
     queryFn: async () => {
-      const response = await apiClient.get<unknown>("/auth/users?page=1&pageSize=50") as AdminUsersResponse;
+      const response = await apiClient.get<unknown>("/auth/users?page=" + page + "&pageSize=50") as AdminUsersResponse;
       if (!response.success || !response.users) throw new Error(response.message ?? "Could not load user directory.");
       return response;
     },
@@ -452,6 +453,7 @@ export function AdminTeamPage() {
             </table>
           </div>
         ) : <EmptyState>No user accounts found.</EmptyState>}
+        {users.data?.totalPages && users.data.totalPages > 1 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Page {users.data.page ?? page} of {users.data.totalPages} · {users.data.total ?? 0} accounts</p><div className="flex gap-2"><ActionButton disabled={page <= 1 || users.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</ActionButton><ActionButton disabled={page >= users.data.totalPages || users.isFetching} onClick={() => setPage((value) => value + 1)}>Next</ActionButton></div></div> : null}
       </Panel>
     </div>
   );
