@@ -53,11 +53,13 @@ function SessionCard({
   onTransition,
   onEdit,
   isTransitioning,
+  isAdmin,
 }: {
   session: InstructorSession;
   onTransition: (id: string, status: "LIVE" | "ENDED" | "CANCELLED") => void;
   onEdit: (session: InstructorSession) => void;
   isTransitioning: boolean;
+  isAdmin: boolean;
 }) {
   const cohorts = session.cohorts.map(({ cohort }) => cohort.name);
 
@@ -98,7 +100,7 @@ function SessionCard({
         <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
           {session.attendanceEnabled && (
             <Link
-              href={`/instructor/sessions/${session.id}/attendance`}
+              href={`/${isAdmin ? "admin" : "instructor"}/sessions/${session.id}/attendance`}
               className="inline-flex h-8 items-center rounded-lg border border-border px-2.5 text-xs font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
               Attendance
@@ -395,15 +397,16 @@ export function InstructorSessionsPage() {
   const { user } = useAuth();
   const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
   const [filter, setFilter] = useState<SessionStatusFilter>("ALL");
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const [editingSession, setEditingSession] = useState<InstructorSession | null>(null);
   const queryClient = useQueryClient();
 
   const sessions = useQuery({
-    queryKey: ["instructor-sessions", filter],
+    queryKey: ["instructor-sessions", filter, page],
     queryFn: () => fetchInstructorSessions({
-      page: 1,
-      limit: 50,
+      page,
+      limit: 20,
       ...(filter === "ALL" ? {} : { status: filter }),
     }),
     staleTime: 30_000,
@@ -487,7 +490,7 @@ export function InstructorSessionsPage() {
             <select
               aria-label="Filter sessions by status"
               value={filter}
-              onChange={(event) => setFilter(event.target.value as SessionStatusFilter)}
+              onChange={(event) => { setFilter(event.target.value as SessionStatusFilter); setPage(1); }}
               className="h-8 rounded-lg border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="ALL">All statuses</option>
@@ -521,6 +524,7 @@ export function InstructorSessionsPage() {
                   onTransition={(id, status) => transition.mutate({ id, status })}
                   onEdit={setEditingSession}
                   isTransitioning={transition.isPending}
+                  isAdmin={isAdmin}
                 />
               ))}
             </div>
@@ -531,6 +535,15 @@ export function InstructorSessionsPage() {
               <p className="mt-1 text-xs text-muted-foreground">Change the status filter or schedule a new session.</p>
             </div>
           )}
+          {sessions.data?.meta && sessions.data.meta.totalPages > 1 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">Page {sessions.data.meta.page} of {sessions.data.meta.totalPages} · {sessions.data.meta.total} sessions</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={page <= 1 || sessions.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="h-9 rounded-md border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">Previous</button>
+                <button type="button" disabled={page >= sessions.data.meta.totalPages || sessions.isFetching} onClick={() => setPage((value) => value + 1)} className="h-9 rounded-md border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">Next</button>
+              </div>
+            </div>
+          ) : null}
           {transition.isError && (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {transition.error instanceof Error ? transition.error.message : "Could not update the session."}
