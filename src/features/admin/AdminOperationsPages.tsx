@@ -869,6 +869,7 @@ export function AdminCoursesPage() {
   const client = useQueryClient();
   const [courseOffset, setCourseOffset] = useState(0);
   const [programId, setProgramId] = useState("");
+  const [programSearch, setProgramSearch] = useState("");
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [code, setCode] = useState("");
@@ -885,9 +886,11 @@ export function AdminCoursesPage() {
   const [error, setError] = useState("");
 
   const programs = useQuery({
-    queryKey: ["admin", "program-options"],
+    queryKey: ["admin", "program-options", programSearch],
     queryFn: async () => {
-      const response = await apiClient.get<AdminProgramOption[]>("/programs?limit=50&offset=0") as ApiList<AdminProgramOption>;
+      const params = new URLSearchParams({ limit: "50", offset: "0" });
+      if (programSearch.trim()) params.set("q", programSearch.trim());
+      const response = await apiClient.get<AdminProgramOption[]>("/programs?" + params.toString()) as ApiList<AdminProgramOption>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load programmes.");
       return response.data;
     },
@@ -968,12 +971,15 @@ export function AdminCoursesPage() {
       <PageHeader eyebrow="Catalogue" title="Course management" description="Create course records, configure pricing and manage publishing. Open a course to author its curriculum." />
       <Panel title={editingCourseId ? "Edit course" : "Create a course"}>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
-          <label className="grid gap-1.5 text-sm font-medium text-foreground sm:col-span-2">Programme
-            <select value={programId} onChange={(e) => setProgramId(e.target.value)} required={!editingCourseId} disabled={!!editingCourseId} className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal">
-              <option value="">Select programme</option>
-              {programs.data?.map((program) => <option key={program.id} value={program.id}>{program.title} · {program.status.toLowerCase()}</option>)}
-            </select>
-          </label>
+          <div className="grid gap-2 sm:col-span-2">
+            <Field label="Find programme" value={programSearch} onChange={(e) => setProgramSearch(e.target.value)} placeholder="Search programme title" disabled={!!editingCourseId} />
+            <label className="grid gap-1.5 text-sm font-medium text-foreground">Programme
+              <select value={programId} onChange={(e) => setProgramId(e.target.value)} required={!editingCourseId} disabled={!!editingCourseId} className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal">
+                <option value="">Select programme</option>
+                {programs.data?.map((program) => <option key={program.id} value={program.id}>{program.title} · {program.status.toLowerCase()}</option>)}
+              </select>
+            </label>
+          </div>
           <Field label="Course title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
           <Field label="Course code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={2} maxLength={50} />
           <label className="grid gap-1.5 text-sm font-medium text-foreground">Level
