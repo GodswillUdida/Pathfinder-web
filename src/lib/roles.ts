@@ -74,7 +74,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const WORKSPACE_META: Record<Workspace, { label: string; blurb: string }> = {
   student: { label: "Learning", blurb: "Courses, progress, community" },
   instructor: { label: "Teaching", blurb: "Your courses and learners" },
-  admin: { label: "Administration", blurb: "Catalog, people, revenue" },
+  admin: { label: "Administration", blurb: "Catalog, people, operations" },
   support: { label: "Support", blurb: "Assistance and troubleshooting" },
 };
 
