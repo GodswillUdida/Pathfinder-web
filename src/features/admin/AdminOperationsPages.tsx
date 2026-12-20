@@ -993,7 +993,7 @@ export function AdminCoursesPage() {
             <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={isFree} disabled={!!editingCourseId} onChange={(e) => { setIsFree(e.target.checked); if (e.target.checked) setPrice("0"); }} /> Free course</label>
             <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={issuesCertificate} onChange={(e) => setIssuesCertificate(e.target.checked)} /> Issues a certificate</label>
           </div>
-          {editingCourseId ? <p className="text-xs text-muted-foreground sm:col-span-2">Existing pricing tiers are preserved. Manage pricing separately rather than replacing multi-tier pricing with this single-tier creation form.</p> : null}
+          {editingCourseId ? <p className="text-xs text-muted-foreground sm:col-span-2">Existing pricing tiers are preserved. The current backend does not expose separate pricing-tier management, so existing prices cannot be edited from this workspace.</p> : null}
           <div className="sm:col-span-2"><button type="submit" disabled={save.isPending || (!editingCourseId && !programId) || !title.trim() || !code.trim() || !description.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingCourseId ? "Save course" : "Create draft course"}</button>
             {editingCourseId ? <ActionButton onClick={() => { setEditingCourseId(null); setTitle(""); setCode(""); setDescription(""); setThumbnail(""); setVideoPreview(""); setPrice("0"); setIsFree(false); setAccessDays(""); setIssuesCertificate(false); }}>Cancel edit</ActionButton> : null}</div>
         </form>
