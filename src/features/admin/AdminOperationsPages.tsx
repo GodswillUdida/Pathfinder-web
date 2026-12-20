@@ -180,6 +180,7 @@ export function AdminProgramsPage() {
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{program.description}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Link href={`/admin/programs/${program.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50">Course order</Link>
                     <ActionButton onClick={() => edit(program)}>Edit</ActionButton>
                     {program.status === "DRAFT" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "publish" })}>Publish</ActionButton> : null}
                     {program.status === "PUBLISHED" ? <ActionButton disabled={transition.isPending} onClick={() => transition.mutate({ id: program.id, action: "archive" })}>Archive</ActionButton> : null}
