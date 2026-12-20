@@ -141,14 +141,14 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
   const mutationFailed = (reason: unknown) => { setError(reason instanceof Error ? reason.message : "The operation could not be completed."); setNotice(""); };
   const assignInstructor = useCohortMutation<string>(cohortId, async (userId) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/instructors`, { userId })), mutationSucceeded, mutationFailed);
   const removeInstructor = useCohortMutation<string>(cohortId, async (userId) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/instructors/${userId}`)), mutationSucceeded, mutationFailed);
-  const addCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/courses`, { courseId: id })), mutationSucceeded);
-  const removeCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/courses/${id}`)), mutationSucceeded);
+  const addCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/courses`, { courseId: id })), mutationSucceeded, mutationFailed);
+  const removeCourse = useCohortMutation<string>(cohortId, async (id) => unwrap(await apiClient.delete(`/admin/cohorts/${cohortId}/courses/${id}`)), mutationSucceeded, mutationFailed);
   const grantMember = useCohortMutation<void>(cohortId, async () => unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/members`, {
     userId: grantStudentId,
     expiresAt: grantExpiry ? new Date(grantExpiry).toISOString() : undefined,
     reason: grantReason.trim(),
   })), mutationSucceeded, mutationFailed);
-  const changeMember = useCohortMutation<{ id: string; action: "suspend" | "remove" | "reactivate" | "complete"; reason: string }>(cohortId, async ({ id, action, reason }) => unwrap(await apiClient.post(`/admin/cohorts/members/${id}/${action}`, { reason: reason.trim() || undefined })), mutationSucceeded);
+  const changeMember = useCohortMutation<{ id: string; action: "suspend" | "remove" | "reactivate" | "complete"; reason: string }>(cohortId, async ({ id, action, reason }) => unwrap(await apiClient.post(`/admin/cohorts/members/${id}/${action}`, { reason: reason.trim() || undefined })), mutationSucceeded, mutationFailed);
   const saveOffer = useCohortMutation<void>(cohortId, async () => {
     const price = Number(offerPrice);
     const bonusDays = Number(offerBonusDays);
@@ -168,7 +168,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
     if (offerEditingId) return unwrap(await apiClient.patch(`/admin/cohorts/offers/${offerEditingId}`, payload));
     return unwrap(await apiClient.post(`/admin/cohorts/${cohortId}/offers`, payload));
   }, mutationSucceeded, mutationFailed);
-  const toggleOffer = useCohortMutation<{ id: string; active: boolean }>(cohortId, async ({ id, active }) => unwrap(await apiClient.post(`/admin/cohorts/offers/${id}/${active ? "activate" : "deactivate"}`)), mutationSucceeded);
+  const toggleOffer = useCohortMutation<{ id: string; active: boolean }>(cohortId, async ({ id, active }) => unwrap(await apiClient.post(`/admin/cohorts/offers/${id}/${active ? "activate" : "deactivate"}`)), mutationSucceeded, mutationFailed);
 
   const assignedInstructorIds = useMemo(() => new Set(cohort.data?.instructors.map((row) => row.userId) ?? []), [cohort.data?.instructors]);
   const instructorOptions = (users.data?.users ?? []).filter((user) =>
