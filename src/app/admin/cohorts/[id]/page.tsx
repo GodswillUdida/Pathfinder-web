@@ -1,5 +1,13 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { InstructorCohortDetailPage } from "@/features/instructor/InstructorCohortDetailPage";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Cohort overview" };
+
+export default async function AdminCohortRoute({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  return <InstructorCohortDetailPage cohortId={id} />;
 }
