@@ -101,7 +101,7 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
     <div className="mx-auto max-w-6xl space-y-6">
       <Reveal>
         <Link
-          href="/instructor/sessions"
+          href={isAdmin ? "/admin/sessions" : "/instructor/sessions"}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" aria-hidden />
