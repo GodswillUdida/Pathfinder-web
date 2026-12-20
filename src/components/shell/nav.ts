@@ -2,7 +2,7 @@
 import {
   Award, Bell, BookOpen, CalendarClock, Compass, CreditCard, FolderKanban,
   GraduationCap, Layers, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
-  Receipt, Settings, ShieldCheck, Star, Ticket, Users, UsersRound, Video,
+  Receipt, Settings, ShieldCheck, Ticket, Users, UsersRound, Video,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/domain";
