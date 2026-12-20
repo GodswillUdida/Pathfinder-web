@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -47,18 +47,6 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
     staleTime: 15_000,
   });
 
-  useEffect(() => {
-    if (!attendance.data) return;
-    setPresentByUser(
-      Object.fromEntries(
-        attendance.data.map((row) => [
-          row.userId,
-          COUNTS_AS_PRESENT.has(row.outcome),
-        ]),
-      ),
-    );
-  }, [attendance.data]);
-
   const refreshAttendance = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["instructor-attendance", sessionId] }),
@@ -76,9 +64,12 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
       sessionId,
       (attendance.data ?? [])
         .filter((row) => !isLocked(row))
-        .map((row) => ({ userId: row.userId, present: presentByUser[row.userId] ?? false })),
+        .map((row) => ({ userId: row.userId, present: presentByUser[row.userId] ?? COUNTS_AS_PRESENT.has(row.outcome) })),
     ),
-    onSuccess: refreshAttendance,
+    onSuccess: async () => {
+      setPresentByUser({});
+      await refreshAttendance();
+    },
   });
   const finalize = useMutation({
     mutationFn: () => finalizeInstructorSessionAttendance(sessionId),
@@ -234,7 +225,7 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
                                 <input
                                   type="checkbox"
                                   aria-label={`Mark ${row.user.name || row.user.email} present`}
-                                  checked={presentByUser[row.userId] ?? false}
+                                  checked={presentByUser[row.userId] ?? COUNTS_AS_PRESENT.has(row.outcome)}
                                   onChange={(event) => setPresentByUser((current) => ({
                                     ...current,
                                     [row.userId]: event.target.checked,
