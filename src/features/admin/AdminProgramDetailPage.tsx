@@ -98,8 +98,8 @@ export function AdminProgramDetailPage({ programId }: { programId: string }) {
               </div>
               <Link href={`/admin/courses/${course.id}`} className="hidden text-xs font-semibold text-primary hover:underline sm:inline">Manage course</Link>
               <div className="flex gap-1">
-                <button type="button" aria-label={`Move ${course.title} up`} className={buttonClass} disabled={index === 0 || reorder.isPending} onClick={() => reorder.mutate({ courseId: course.id, position: orderedCourses[index - 1].position })}><ArrowUp className="size-3.5" aria-hidden /></button>
-                <button type="button" aria-label={`Move ${course.title} down`} className={buttonClass} disabled={index === orderedCourses.length - 1 || reorder.isPending} onClick={() => reorder.mutate({ courseId: course.id, position: orderedCourses[index + 1].position })}><ArrowDown className="size-3.5" aria-hidden /></button>
+                <button type="button" aria-label={`Move ${course.title} up`} className={buttonClass} disabled={index === 0 || reorder.isPending} onClick={() => reorder.mutate({ courseId: course.id, position: orderedCourses[index - 1]?.position ?? course.position })}><ArrowUp className="size-3.5" aria-hidden /></button>
+                <button type="button" aria-label={`Move ${course.title} down`} className={buttonClass} disabled={index === orderedCourses.length - 1 || reorder.isPending} onClick={() => reorder.mutate({ courseId: course.id, position: orderedCourses[index + 1]?.position ?? course.position })}><ArrowDown className="size-3.5" aria-hidden /></button>
               </div>
             </li>
           ))}
