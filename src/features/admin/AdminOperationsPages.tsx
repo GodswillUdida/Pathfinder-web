@@ -576,15 +576,6 @@ export function AdminCohortsPage() {
     onError: (e) => setError(e instanceof Error ? e.message : "Could not change cohort status."),
   });
 
-  const archive = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiClient.post<AdminCohort>(`/admin/cohorts/${id}/archive`, { reason: "Archived from the administration workspace" });
-      if (!response.success) throw new Error(response.message ?? "Could not archive cohort.");
-    },
-    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "cohorts"] }),
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not archive cohort."),
-  });
-
   const deleteCohort = useMutation({
     mutationFn: async (id: string) => {
       const response = await apiClient.delete<{ deleted: boolean }>("/admin/cohorts/" + encodeURIComponent(id));
@@ -643,9 +634,8 @@ export function AdminCohortsPage() {
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/admin/cohorts/${cohort.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50">Details</Link>
                   <ActionButton onClick={() => edit(cohort)}>Edit</ActionButton>
-                  {cohort.status !== "ARCHIVED" && cohort.status !== "COMPLETED" && cohort.status !== "CANCELLED" ? <ActionButton disabled={archive.isPending} onClick={() => archive.mutate(cohort.id)}>Archive</ActionButton> : null}
                   {(() => { const allowed: Record<AdminCohort["status"], AdminCohort["status"][]> = { DRAFT: ["UPCOMING", "CANCELLED"], UPCOMING: ["DRAFT", "ACTIVE", "CANCELLED"], ACTIVE: ["COMPLETED", "CANCELLED", "ARCHIVED"], COMPLETED: ["ARCHIVED"], CANCELLED: ["ARCHIVED"], ARCHIVED: [] }; return allowed[cohort.status].length ? <select aria-label={"Change " + cohort.name + " status"} value="" onChange={(e) => { if (e.target.value) transition.mutate({ id: cohort.id, status: e.target.value as AdminCohort["status"] }); }} disabled={transition.isPending} className="h-9 rounded-lg border border-input bg-background px-2 text-xs"><option value="">Change status…</option>{allowed[cohort.status].map((value) => <option key={value} value={value}>{value.toLowerCase()}</option>)}</select> : null; })()}
-                  <ActionButton variant="danger" disabled={deleteCohort.isPending} onClick={() => { if (window.confirm("Soft-delete cohort " + cohort.name + "? This preserves its audit history.")) deleteCohort.mutate(cohort.id); }}>Delete</ActionButton>
+                  {["DRAFT", "CANCELLED", "ARCHIVED"].includes(cohort.status) ? <ActionButton variant="danger" disabled={deleteCohort.isPending} onClick={() => { if (window.confirm("Soft-delete cohort " + cohort.name + "? This preserves its audit history.")) deleteCohort.mutate(cohort.id); }}>Delete</ActionButton> : null}
                 </div>
               </article>
             ))}
