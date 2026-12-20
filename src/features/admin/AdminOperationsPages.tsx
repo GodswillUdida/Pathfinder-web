@@ -92,7 +92,7 @@ export function AdminProgramsPage() {
         title: title.trim(),
         description: description.trim(),
         ...(slug.trim() ? { slug: slug.trim() } : {}),
-        image: image.trim() || null,
+        ...(editingId ? { image: image.trim() || null } : image.trim() ? { image: image.trim() } : {}),
       };
       const response = editingId
         ? await apiClient.patch<AdminProgram>(`/programs/${encodeURIComponent(editingId)}`, payload)
