@@ -444,3 +444,292 @@ export function AdminCertificatesPage() {
     </div>
   );
 }
+
+
+interface AdminCohort {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  centre: string | null;
+  status: "DRAFT" | "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED" | "CANCELLED";
+  startsAt: string | null;
+  endsAt: string | null;
+  capacity: number | null;
+  _count?: { members: number; courses: number };
+}
+
+export function AdminCohortsPage() {
+  const client = useQueryClient();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [centre, setCentre] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [error, setError] = useState("");
+
+  const cohorts = useQuery({
+    queryKey: ["admin", "cohorts"],
+    queryFn: async () => {
+      const response = await apiClient.get<AdminCohort[]>("/admin/cohorts?page=1&limit=50") as ApiList<AdminCohort>;
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load cohorts.");
+      return response.data;
+    },
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        name: name.trim(),
+        ...(slug.trim() ? { slug: slug.trim() } : {}),
+        description: description.trim() || null,
+        centre: centre.trim() || null,
+        startsAt: startsAt || null,
+        endsAt: endsAt || null,
+        capacity: capacity ? Number(capacity) : null,
+      };
+      const response = editingId
+        ? await apiClient.patch<AdminCohort>(`/admin/cohorts/${editingId}`, payload)
+        : await apiClient.post<AdminCohort>("/admin/cohorts", payload);
+      if (!response.success) throw new Error(response.message ?? "Could not save cohort.");
+    },
+    onSuccess: async () => {
+      setEditingId(null); setName(""); setSlug(""); setDescription(""); setCentre(""); setStartsAt(""); setEndsAt(""); setCapacity(""); setError("");
+      await client.invalidateQueries({ queryKey: ["admin", "cohorts"] });
+    },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not save cohort."),
+  });
+
+  const transition = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: AdminCohort["status"] }) => {
+      const response = await apiClient.post<AdminCohort>(`/admin/cohorts/${id}/transition`, { status });
+      if (!response.success) throw new Error(response.message ?? "Could not change cohort status.");
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "cohorts"] }),
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not change cohort status."),
+  });
+
+  const archive = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiClient.post<AdminCohort>(`/admin/cohorts/${id}/archive`, { reason: "Archived from the administration workspace" });
+      if (!response.success) throw new Error(response.message ?? "Could not archive cohort.");
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "cohorts"] }),
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not archive cohort."),
+  });
+
+  function edit(cohort: AdminCohort) {
+    setEditingId(cohort.id);
+    setName(cohort.name);
+    setSlug(cohort.slug);
+    setDescription(cohort.description ?? "");
+    setCentre(cohort.centre ?? "");
+    setStartsAt(cohort.startsAt ? cohort.startsAt.slice(0, 16) : "");
+    setEndsAt(cohort.endsAt ? cohort.endsAt.slice(0, 16) : "");
+    setCapacity(cohort.capacity ? String(cohort.capacity) : "");
+    setError("");
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader eyebrow="Learning operations" title="Cohorts" description="Create and maintain cohorts, manage lifecycle status, and inspect their memberships." />
+      <Panel title={editingId ? "Edit cohort" : "Create cohort"}>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); save.mutate(); }}>
+          <Field label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} />
+          <Field label="Slug (optional)" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="cohort-slug" />
+          <Field label="Centre / location" value={centre} onChange={(e) => setCentre(e.target.value)} />
+          <Field label="Capacity (optional)" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+          <Field label="Starts at" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          <Field label="Ends at" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+          <div className="sm:col-span-2">
+            <label className="grid gap-1.5 text-sm font-medium text-foreground">Description
+              <textarea rows={3} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <button type="submit" disabled={save.isPending || !name.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? "Saving…" : editingId ? "Save changes" : "Create draft cohort"}</button>
+            {editingId ? <ActionButton onClick={() => { setEditingId(null); setName(""); setSlug(""); setDescription(""); setCentre(""); setStartsAt(""); setEndsAt(""); setCapacity(""); }}>Cancel edit</ActionButton> : null}
+          </div>
+        </form>
+        {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
+      </Panel>
+
+      <Panel title="Cohort register">
+        {cohorts.isPending ? <EmptyState>Loading cohorts…</EmptyState> : cohorts.isError ? <ErrorMessage message={cohorts.error.message} /> : cohorts.data?.length ? (
+          <div className="divide-y divide-border">
+            {cohorts.data.map((cohort) => (
+              <article key={cohort.id} className="flex flex-col gap-3 py-4 first:pt-1 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-foreground">{cohort.name}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{cohort.slug} · {cohort.status.toLowerCase()} · {cohort.centre ?? "No centre set"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{cohort._count?.members ?? 0} members · {cohort._count?.courses ?? 0} courses{cohort.capacity ? ` · Capacity ${cohort.capacity}` : ""}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/admin/cohorts/${cohort.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50">Details</Link>
+                  <ActionButton onClick={() => edit(cohort)}>Edit</ActionButton>
+                  {cohort.status !== "ARCHIVED" && cohort.status !== "COMPLETED" && cohort.status !== "CANCELLED" ? <ActionButton disabled={archive.isPending} onClick={() => archive.mutate(cohort.id)}>Archive</ActionButton> : null}
+                  <select aria-label={`Change ${cohort.name} status`} value={cohort.status} onChange={(e) => transition.mutate({ id: cohort.id, status: e.target.value as AdminCohort["status"] })} disabled={transition.isPending} className="h-9 rounded-lg border border-input bg-background px-2 text-xs">
+                    {["DRAFT", "UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED", "CANCELLED"].map((value) => <option key={value} value={value}>{value.toLowerCase()}</option>)}
+                  </select>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <EmptyState>No cohorts have been created.</EmptyState>}
+      </Panel>
+    </div>
+  );
+}
+
+interface AdminStudent {
+  id: string;
+  userId: string;
+  studentCode: string | null;
+  status: "ACTIVE" | "SUSPENDED" | "ALUMNI" | "WITHDRAWN";
+  registrationSource: string;
+  registeredAt: string;
+  user: { id: string; name: string | null; email: string; phone: string | null };
+}
+
+interface AdminStudentList {
+  items: AdminStudent[];
+  nextCursor: { cursorCreatedAt: string; cursorId: string } | null;
+}
+
+export function AdminStudentsPage() {
+  const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [studentCode, setStudentCode] = useState("");
+  const [cohortId, setCohortId] = useState("");
+  const [fileUrl, setFileUrl] = useState("");
+  const [sendInvite, setSendInvite] = useState(true);
+  const [reasonById, setReasonById] = useState<Record<string, string>>({});
+  const [statusById, setStatusById] = useState<Record<string, AdminStudent["status"]>>({});
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const students = useQuery({
+    queryKey: ["admin", "students", search, statusFilter],
+    queryFn: async () => {
+      const query = new URLSearchParams({ limit: "50" });
+      if (search.trim()) query.set("search", search.trim());
+      if (statusFilter) query.set("status", statusFilter);
+      const response = await apiClient.get<AdminStudentList>(`/students?${query.toString()}`);
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load students.");
+      return response.data;
+    },
+  });
+
+  const register = useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.post<AdminStudent>("/students", {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim() || undefined,
+        studentCode: studentCode.trim() || undefined,
+        cohortId: cohortId.trim() || undefined,
+      });
+      if (!response.success) throw new Error(response.message ?? "Could not register student.");
+    },
+    onSuccess: async () => {
+      setName(""); setEmail(""); setPhone(""); setStudentCode(""); setCohortId(""); setError(""); setMessage("Student profile created.");
+      await client.invalidateQueries({ queryKey: ["admin", "students"] });
+    },
+    onError: (e) => { setError(e instanceof Error ? e.message : "Could not register student."); setMessage(""); },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status, reason }: { id: string; status: AdminStudent["status"]; reason: string }) => {
+      const response = await apiClient.patch<AdminStudent>(`/students/${id}/status`, { status, reason });
+      if (!response.success) throw new Error(response.message ?? "Could not update student status.");
+    },
+    onSuccess: async () => {
+      setMessage("Student status updated."); setError("");
+      await client.invalidateQueries({ queryKey: ["admin", "students"] });
+    },
+    onError: (e) => { setError(e instanceof Error ? e.message : "Could not update student status."); setMessage(""); },
+  });
+
+  const importBatch = useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.post<{ id: string }>("/students/imports", {
+        fileUrl: fileUrl.trim(),
+        cohortId: cohortId.trim() || undefined,
+        sendInvite,
+      });
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not queue student import.");
+      return response.data;
+    },
+    onSuccess: async (batch) => {
+      setMessage(`Student import queued. Batch ID: ${batch.id}`); setError(""); setFileUrl("");
+      await client.invalidateQueries({ queryKey: ["admin", "students"] });
+    },
+    onError: (e) => { setError(e instanceof Error ? e.message : "Could not queue student import."); setMessage(""); },
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader eyebrow="People" title="Student management" description="Register student profiles, monitor their status and queue CSV imports." />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Register a student">
+          <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setError(""); setMessage(""); register.mutate(); }}>
+            <Field label="Full name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
+            <Field label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Field label="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Field label="Student code (optional)" value={studentCode} onChange={(e) => setStudentCode(e.target.value)} />
+            <div className="sm:col-span-2"><Field label="Cohort ID (optional)" value={cohortId} onChange={(e) => setCohortId(e.target.value)} placeholder="UUID of an existing cohort" /></div>
+            <div className="sm:col-span-2"><button type="submit" disabled={register.isPending || !name.trim() || !email.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{register.isPending ? "Registering…" : "Register student"}</button></div>
+          </form>
+        </Panel>
+        <Panel title="Import students from CSV">
+          <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); setError(""); setMessage(""); importBatch.mutate(); }}>
+            <Field label="Pre-uploaded CSV file URL" type="url" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} required placeholder="https://" />
+            <Field label="Cohort ID (optional)" value={cohortId} onChange={(e) => setCohortId(e.target.value)} placeholder="UUID of an existing cohort" />
+            <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} /> Send account invitations</label>
+            <button type="submit" disabled={importBatch.isPending || !fileUrl.trim()} className="h-10 w-fit rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">{importBatch.isPending ? "Queueing…" : "Queue CSV import"}</button>
+          </form>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">The backend accepts a hosted file URL; direct CSV upload is not exposed by the current API.</p>
+        </Panel>
+      </div>
+      {message ? <p role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">{message}</p> : null}
+      {error ? <ErrorMessage message={error} /> : null}
+      <Panel title="Student register" action={
+        <div className="flex flex-wrap gap-2">
+          <input aria-label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email or student code" className="h-9 w-56 rounded-lg border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <select aria-label="Filter students by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-lg border border-input bg-background px-2 text-xs"><option value="">All statuses</option>{["ACTIVE", "SUSPENDED", "ALUMNI", "WITHDRAWN"].map((v) => <option key={v} value={v}>{v.toLowerCase()}</option>)}</select>
+        </div>
+      }>
+        {students.isPending ? <EmptyState>Loading students…</EmptyState> : students.isError ? <ErrorMessage message={students.error.message} /> : students.data.items.length ? (
+          <div className="divide-y divide-border">
+            {students.data.items.map((student) => (
+              <article key={student.id} className="flex flex-col gap-3 py-4 first:pt-1">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <Link href={`/admin/students/${student.user.id}`} className="font-semibold text-foreground hover:text-primary">{student.user.name ?? "Unnamed student"}</Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{student.user.email} · {student.studentCode ?? "No student code"} · {student.registrationSource.toLowerCase().replaceAll("_", " ")}</p>
+                  </div>
+                  <span className="w-fit rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">{student.status.toLowerCase()}</span>
+                </div>
+                <form className="grid gap-2 sm:grid-cols-[minmax(8rem,0.7fr)_minmax(12rem,1fr)_auto]" onSubmit={(event) => { event.preventDefault(); updateStatus.mutate({ id: student.id, status: statusById[student.id] ?? student.status, reason: reasonById[student.id] ?? "" }); }}>
+                  <select aria-label={`New status for ${student.user.name ?? student.user.email}`} value={statusById[student.id] ?? student.status} onChange={(e) => setStatusById((current) => ({ ...current, [student.id]: e.target.value as AdminStudent["status"] }))} className="h-9 rounded-lg border border-input bg-background px-2 text-xs">
+                    {["ACTIVE", "SUSPENDED", "ALUMNI", "WITHDRAWN"].map((v) => <option key={v} value={v}>{v.toLowerCase()}</option>)}
+                  </select>
+                  <input aria-label={`Reason for updating ${student.user.name ?? student.user.email}`} value={reasonById[student.id] ?? ""} onChange={(e) => setReasonById((current) => ({ ...current, [student.id]: e.target.value }))} minLength={3} maxLength={500} required placeholder="Reason for status change" className="h-9 rounded-lg border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  <button type="submit" disabled={updateStatus.isPending || (statusById[student.id] ?? student.status) === student.status || (reasonById[student.id] ?? "").trim().length < 3} className="h-9 rounded-lg border border-border px-3 text-xs font-semibold text-foreground disabled:opacity-50">Update status</button>
+                </form>
+              </article>
+            ))}
+          </div>
+        ) : <EmptyState>No students match this filter.</EmptyState>}
+        {students.data?.nextCursor ? <p className="pt-3 text-xs text-muted-foreground">More students are available. Refine the search to narrow this register.</p> : null}
+      </Panel>
+    </div>
+  );
+}
