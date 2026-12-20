@@ -17,7 +17,7 @@ import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import {
   createInstructorAnnouncement,
-  fetchInstructorAnnouncements,
+  fetchInstructorAnnouncementsPage,
   fetchInstructorCohorts,
   transitionInstructorAnnouncement,
   type CreateInstructorAnnouncementInput,
@@ -238,14 +238,15 @@ export function InstructorAnnouncementsPage() {
   const { user } = useAuth();
   const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
   const [filter, setFilter] = useState<AnnouncementFilter>("ALL");
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const queryClient = useQueryClient();
 
   const announcements = useQuery({
-    queryKey: ["instructor-announcements", filter],
-    queryFn: () => fetchInstructorAnnouncements({
-      page: 1,
-      limit: 50,
+    queryKey: ["instructor-announcements", filter, page],
+    queryFn: () => fetchInstructorAnnouncementsPage({
+      page,
+      limit: 20,
       ...(filter === "ALL" ? {} : { status: filter }),
     }),
     staleTime: 30_000,
@@ -305,7 +306,7 @@ export function InstructorAnnouncementsPage() {
             <select
               aria-label="Filter announcements by status"
               value={filter}
-              onChange={(event) => setFilter(event.target.value as AnnouncementFilter)}
+              onChange={(event) => { setFilter(event.target.value as AnnouncementFilter); setPage(1); }}
               className="h-8 rounded-lg border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="ALL">All statuses</option>
@@ -332,9 +333,9 @@ export function InstructorAnnouncementsPage() {
                 <RefreshCw className="size-3.5" aria-hidden /> Retry
               </button>
             </div>
-          ) : announcements.data?.length ? (
+          ) : announcements.data?.data.length ? (
             <div className="space-y-3">
-              {announcements.data.map((item) => (
+              {announcements.data.data.map((item) => (
                 <AnnouncementCard
                   key={item.id}
                   announcement={item}
@@ -350,6 +351,15 @@ export function InstructorAnnouncementsPage() {
               <p className="mt-1 text-xs text-muted-foreground">Create a draft to start communicating with learners.</p>
             </div>
           )}
+          {announcements.data?.meta && announcements.data.meta.totalPages > 1 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">Page {announcements.data.meta.page} of {announcements.data.meta.totalPages} · {announcements.data.meta.total} announcements</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={page <= 1 || announcements.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="h-9 rounded-md border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">Previous</button>
+                <button type="button" disabled={page >= announcements.data.meta.totalPages || announcements.isFetching} onClick={() => setPage((value) => value + 1)} className="h-9 rounded-md border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">Next</button>
+              </div>
+            </div>
+          ) : null}
           {action.isError && (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {action.error instanceof Error ? action.error.message : "The announcement action failed."}
