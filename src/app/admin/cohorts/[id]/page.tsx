@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { InstructorCohortDetailPage } from "@/features/instructor/InstructorCohortDetailPage";
+import { AdminCohortDetailPage } from "@/features/admin/AdminCohortDetailPage";
 
-export const metadata: Metadata = { title: "Cohort overview" };
+export const metadata: Metadata = { title: "Cohort administration" };
 
 export default async function AdminCohortRoute({
   params,
@@ -9,5 +9,5 @@ export default async function AdminCohortRoute({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <InstructorCohortDetailPage cohortId={id} />;
+  return <AdminCohortDetailPage cohortId={id} />;
 }
