@@ -1,1 +1,206 @@
-PLACEHOLDER
+"use client";
+
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes, ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
+
+export type ApiList<T> = {
+  success: boolean;
+  message?: string;
+  data?: T[];
+  meta?: {
+    total?: number;
+    page?: number;
+    pages?: number;
+    hasMore?: boolean;
+    offset?: number;
+    limit?: number;
+    pagination?: { total?: number };
+  };
+};
+
+export function ErrorMessage({ message }: { message: string }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+    >
+      {message}
+    </p>
+  );
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </div>
+  );
+}
+
+export function Field({
+  label,
+  className,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className={cn("grid gap-1.5 text-sm font-medium text-foreground", className)}>
+      {label}
+      <input
+        {...props}
+        className="h-10 min-w-0 rounded-lg border border-input bg-background px-3 text-sm font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      />
+    </label>
+  );
+}
+
+export function TextAreaField({
+  label,
+  className,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  return (
+    <label className={cn("grid gap-1.5 text-sm font-medium text-foreground", className)}>
+      {label}
+      <textarea
+        {...props}
+        className="min-h-[5rem] rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      />
+    </label>
+  );
+}
+
+export function ActionButton({
+  children,
+  onClick,
+  disabled,
+  variant = "default",
+  type = "button",
+  className,
+  ...rest
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  variant?: "default" | "danger" | "primary";
+  type?: "button" | "submit" | "reset";
+  className?: string;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const base =
+    "inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  const variants = {
+    default: "border border-border text-foreground hover:bg-muted/60",
+    danger: "border border-destructive/30 text-destructive hover:bg-destructive/5",
+    primary: "bg-primary text-primary-foreground hover:brightness-110 border border-transparent",
+  };
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(base, variants[variant], className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function StatusBadge({
+  children,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  tone?: "neutral" | "success" | "warning" | "danger" | "info";
+}) {
+  const tones = {
+    neutral: "border-border text-muted-foreground",
+    success: "border-success/40 bg-success/10 text-success",
+    warning: "border-warning/40 bg-warning/15 text-warning-foreground",
+    danger: "border-destructive/30 bg-destructive/5 text-destructive",
+    info: "border-info/30 bg-info/10 text-info",
+  };
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize",
+        tones[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function ListRow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <article
+      className={cn(
+        "flex flex-col gap-3 py-4 first:pt-1 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
+      {children}
+    </article>
+  );
+}
+
+export function PaginationBar({
+  offset,
+  pageSize,
+  total,
+  hasMore,
+  isFetching,
+  onPrev,
+  onNext,
+}: {
+  offset: number;
+  pageSize: number;
+  total?: number | string;
+  hasMore?: boolean;
+  isFetching?: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const show = hasMore || offset > 0;
+  if (!show) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+      <p className="text-xs text-muted-foreground">
+        Showing {offset + 1}–
+        {offset +
+          (typeof total === "number"
+            ? Math.min(pageSize, Math.max(0, total - offset))
+            : pageSize)}{" "}
+        of {total ?? "—"}
+      </p>
+      <div className="flex gap-2">
+        <ActionButton disabled={offset <= 0 || isFetching} onClick={onPrev}>
+          Previous
+        </ActionButton>
+        <ActionButton disabled={!hasMore || isFetching} onClick={onNext}>
+          Next
+        </ActionButton>
+      </div>
+    </div>
+  );
+}
+
+export function PrimarySubmit({
+  pending,
+  children,
+  disabled,
+}: {
+  pending?: boolean;
+  children: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+    >
+      {pending ? "Saving…" : children}
+    </button>
+  );
+}
