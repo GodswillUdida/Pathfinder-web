@@ -135,3 +135,70 @@ export async function transitionInstructorSession(
   );
   return requireData(response);
 }
+
+
+export interface InstructorAttendanceRow {
+  id: string;
+  sessionId: string;
+  userId: string;
+  outcome: "PRESENT" | "LATE" | "LEFT_EARLY" | "ABSENT" | "EXCUSED" | "UNVERIFIED";
+  state: "PROVISIONAL" | "FINALIZED" | "REOPENED";
+  attendedSeconds: number;
+  requiredSeconds: number;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    profileImage: string | null;
+  };
+}
+
+export interface InstructorSessionDetail extends InstructorSession {
+  qrAttendanceEnabled: boolean;
+  passcode?: string | null;
+  recordingUrl?: string | null;
+  _count?: { attendances: number };
+}
+
+export async function fetchInstructorSession(sessionId: string): Promise<InstructorSessionDetail> {
+  const response = await apiClient.get<InstructorSessionDetail>(`/instructor/sessions/${sessionId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorSessionAttendance(
+  sessionId: string,
+): Promise<InstructorAttendanceRow[]> {
+  const response = await apiClient.get<InstructorAttendanceRow[]>(
+    `/instructor/sessions/${sessionId}/attendance`,
+  );
+  return requireData(response);
+}
+
+export async function initializeInstructorAttendanceRoster(
+  sessionId: string,
+): Promise<{ rosterSize: number; created: number }> {
+  const response = await apiClient.post<{ rosterSize: number; created: number }>(
+    `/instructor/sessions/${sessionId}/attendance/roster`,
+  );
+  return requireData(response);
+}
+
+export async function submitInstructorAttendanceSheet(
+  sessionId: string,
+  entries: Array<{ userId: string; present: boolean }>,
+): Promise<unknown> {
+  const response = await apiClient.post<unknown>(
+    `/instructor/sessions/${sessionId}/attendance/sheet`,
+    { entries },
+  );
+  return requireData(response);
+}
+
+export async function finalizeInstructorSessionAttendance(
+  sessionId: string,
+): Promise<{ finalized: number; skippedUnverified: number }> {
+  const response = await apiClient.post<{ finalized: number; skippedUnverified: number }>(
+    `/instructor/sessions/${sessionId}/attendance/finalize`,
+  );
+  return requireData(response);
+}
