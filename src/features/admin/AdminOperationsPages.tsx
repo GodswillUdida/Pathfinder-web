@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
@@ -8,6 +8,17 @@ import { intakeApi } from "@/features/intake/api";
 import type { ApplicantResponse } from "@/types/intake";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import { ErrorMessage, EmptyState, Field, ActionButton, type ApiList } from "@/features/admin/ui";
+
+function useDebouncedValue(value: string, delay = 250) {
+  const [debouncedValue, setDebouncedValue] = useState(value.trim());
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedValue(value.trim()), delay);
+    return () => window.clearTimeout(timeout);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
 
 interface AdminProgram {
   id: string;
@@ -22,6 +33,9 @@ interface AdminProgram {
 export function AdminProgramsPage() {
   const client = useQueryClient();
   const [offset, setOffset] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDebouncedValue(searchInput);
+  const [statusFilter, setStatusFilter] = useState<AdminProgram["status"] | "">("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
@@ -30,9 +44,12 @@ export function AdminProgramsPage() {
   const [restoreId, setRestoreId] = useState("");
   const [error, setError] = useState("");
   const programs = useQuery({
-    queryKey: ["admin", "programs", offset],
+    queryKey: ["admin", "programs", search, statusFilter, offset],
     queryFn: async () => {
-      const response = await apiClient.get<AdminProgram[]>("/programs?limit=50&offset=" + offset) as ApiList<AdminProgram>;
+      const params = new URLSearchParams({ limit: "50", offset: String(offset) });
+      if (search) params.set("q", search);
+      if (statusFilter) params.set("status", statusFilter);
+      const response = await apiClient.get<AdminProgram[]>("/programs?" + params.toString()) as ApiList<AdminProgram>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load programmes.");
       return { items: response.data, meta: response.meta };
     },
@@ -120,7 +137,16 @@ export function AdminProgramsPage() {
         </Panel>
       </Reveal>
       <Reveal i={3}>
-        <Panel title="Programme catalogue" action={<span className="text-xs text-muted-foreground">{programs.data?.meta?.total ?? "—"} total</span>}>
+        <Panel title="Programme catalogue" action={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <input type="search" aria-label="Search programmes" value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setOffset(0); }} placeholder="Search programmes" className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-48" />
+            <select aria-label="Filter programmes by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as AdminProgram["status"] | ""); setOffset(0); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="">All statuses</option>
+              {(["DRAFT", "PUBLISHED", "ARCHIVED"] as const).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}
+            </select>
+            <span className="text-xs text-muted-foreground sm:whitespace-nowrap">{programs.data?.meta?.total ?? "—"} total</span>
+          </div>
+        }>
           {programs.isPending ? <EmptyState>Loading programmes…</EmptyState> : programs.isError ? <ErrorMessage message={programs.error.message} /> : programs.data?.items.length ? (
             <div className="divide-y divide-border">
               {programs.data.items.map((program) => (
@@ -141,7 +167,7 @@ export function AdminProgramsPage() {
                 </article>
               ))}
             </div>
-          ) : <EmptyState>No programmes found.</EmptyState>}
+          ) : <EmptyState>{search || statusFilter ? "No programmes match these filters." : "No programmes found."}</EmptyState>}
           {programs.data?.meta?.hasMore || offset > 0 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Showing {offset + 1}–{offset + (programs.data?.items.length ?? 0)} of {programs.data?.meta?.total ?? "—"}</p><div className="flex gap-2"><ActionButton disabled={offset <= 0 || programs.isFetching} onClick={() => setOffset((value) => Math.max(0, value - 50))}>Previous</ActionButton><ActionButton disabled={!programs.data?.meta?.hasMore || programs.isFetching} onClick={() => setOffset((value) => value + 50)}>Next</ActionButton></div></div> : null}
         </Panel>
       </Reveal>
@@ -770,6 +796,9 @@ interface AdminProgramOption {
 export function AdminCoursesPage() {
   const client = useQueryClient();
   const [courseOffset, setCourseOffset] = useState(0);
+  const [courseSearchInput, setCourseSearchInput] = useState("");
+  const courseSearch = useDebouncedValue(courseSearchInput);
+  const [courseStatusFilter, setCourseStatusFilter] = useState<AdminCourse["status"] | "">("");
   const [programId, setProgramId] = useState("");
   const [programSearch, setProgramSearch] = useState("");
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
@@ -798,9 +827,12 @@ export function AdminCoursesPage() {
     },
   });
   const courses = useQuery({
-    queryKey: ["admin", "courses", courseOffset],
+    queryKey: ["admin", "courses", courseSearch, courseStatusFilter, courseOffset],
     queryFn: async () => {
-      const response = await apiClient.get<AdminCourse[]>("/courses?limit=50&offset=" + courseOffset) as ApiList<AdminCourse>;
+      const params = new URLSearchParams({ limit: "50", offset: String(courseOffset) });
+      if (courseSearch) params.set("q", courseSearch);
+      if (courseStatusFilter) params.set("status", courseStatusFilter);
+      const response = await apiClient.get<AdminCourse[]>("/courses?" + params.toString()) as ApiList<AdminCourse>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load courses.");
       return { items: response.data, meta: response.meta };
     },
@@ -911,7 +943,16 @@ export function AdminCoursesPage() {
         {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
       </Panel>
 
-      <Panel title="Course catalogue" action={<span className="text-xs text-muted-foreground">{courses.data?.meta?.total ?? "—"} total</span>}>
+      <Panel title="Course catalogue" action={
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <input type="search" aria-label="Search courses" value={courseSearchInput} onChange={(event) => { setCourseSearchInput(event.target.value); setCourseOffset(0); }} placeholder="Search courses" className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-48" />
+          <select aria-label="Filter courses by status" value={courseStatusFilter} onChange={(event) => { setCourseStatusFilter(event.target.value as AdminCourse["status"] | ""); setCourseOffset(0); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <option value="">All statuses</option>
+            {(["DRAFT", "PUBLISHED", "ARCHIVED"] as const).map((status) => <option key={status} value={status}>{status.toLowerCase()}</option>)}
+          </select>
+          <span className="text-xs text-muted-foreground sm:whitespace-nowrap">{courses.data?.meta?.total ?? "—"} total</span>
+        </div>
+      }>
         {courses.isPending ? <EmptyState>Loading courses…</EmptyState> : courses.isError ? <ErrorMessage message={courses.error.message} /> : courses.data?.items.length ? (
           <div className="divide-y divide-border">
             {courses.data.items.map((course) => (
@@ -932,7 +973,7 @@ export function AdminCoursesPage() {
               </article>
             ))}
           </div>
-        ) : <EmptyState>No courses found.</EmptyState>}
+        ) : <EmptyState>{courseSearch || courseStatusFilter ? "No courses match these filters." : "No courses found."}</EmptyState>}
         {courses.data?.meta?.hasMore || courseOffset > 0 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Showing {courseOffset + 1}–{courseOffset + (courses.data?.items.length ?? 0)} of {courses.data?.meta?.total ?? "—"}</p><div className="flex gap-2"><ActionButton disabled={courseOffset <= 0 || courses.isFetching} onClick={() => setCourseOffset((value) => Math.max(0, value - 50))}>Previous</ActionButton><ActionButton disabled={!courses.data?.meta?.hasMore || courses.isFetching} onClick={() => setCourseOffset((value) => value + 50)}>Next</ActionButton></div></div> : null}
       </Panel>
     </div>
