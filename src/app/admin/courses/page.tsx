@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { InstructorCoursesPage } from "@/features/instructor/InstructorCoursesPage";
+import { AdminCoursesPage } from "@/features/admin/AdminOperationsPages";
 
-export const metadata: Metadata = { title: "Courses" };
+export const metadata: Metadata = { title: "Course management" };
 
 export default function AdminCoursesRoute() {
-  return <InstructorCoursesPage />;
+  return <AdminCoursesPage />;
 }
