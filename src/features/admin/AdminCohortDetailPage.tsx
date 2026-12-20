@@ -107,7 +107,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(memberPage), limit: "50" });
       if (memberStatus) params.set("status", memberStatus);
-      const response = await apiClient.get<CohortMember[]>(`/admin/cohorts/${encodeURIComponent(cohortId)}/members?${params}`);
+      const response = await apiClient.get<CohortMember[]>(`/admin/cohorts/${encodeURIComponent(cohortId)}/members?${params}`) as Envelope<CohortMember[]>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load cohort members.");
       return { rows: response.data, total: response.meta?.total ?? response.data.length, page: response.meta?.page ?? memberPage, pages: response.meta?.pages ?? 1, hasMore: response.meta?.hasMore ?? false };
     },
@@ -220,7 +220,7 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
           <div><dt className="text-xs text-muted-foreground">Capacity</dt><dd className="mt-1 font-medium">{data.capacity ?? "Unlimited"}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Created</dt><dd className="mt-1 font-medium">{formatDate(data.createdAt)}</dd></div>
         </dl>
-        <p className="mt-4 text-xs text-muted-foreground">Edit the cohort's core details from the <Link href="/admin/cohorts" className="font-semibold text-primary hover:underline">cohort register</Link>. Seat grants and membership changes are audited by the backend.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Edit the cohort&apos;s core details from the <Link href="/admin/cohorts" className="font-semibold text-primary hover:underline">cohort register</Link>. Seat grants and membership changes are audited by the backend.</p>
       </Panel>
 
       <Panel title="Instructor assignments" action={<span className="text-xs text-muted-foreground">{data.instructors.length} assigned</span>}>
