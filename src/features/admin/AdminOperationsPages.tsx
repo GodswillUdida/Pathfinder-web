@@ -14,7 +14,7 @@ type ApiList<T> = {
   success: boolean;
   message?: string;
   data?: T[];
-  meta?: { total?: number; pagination?: { total?: number } };
+  meta?: { total?: number; page?: number; pages?: number; hasMore?: boolean; pagination?: { total?: number } };
 };
 
 function ErrorMessage({ message }: { message: string }) {
@@ -501,6 +501,9 @@ interface AdminCohort {
 
 export function AdminCohortsPage() {
   const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -512,11 +515,14 @@ export function AdminCohortsPage() {
   const [error, setError] = useState("");
 
   const cohorts = useQuery({
-    queryKey: ["admin", "cohorts"],
+    queryKey: ["admin", "cohorts", search, statusFilter, page],
     queryFn: async () => {
-      const response = await apiClient.get<AdminCohort[]>("/admin/cohorts?page=1&limit=50") as ApiList<AdminCohort>;
+      const params = new URLSearchParams({ page: String(page), limit: "20" });
+      if (search.trim()) params.set("search", search.trim());
+      if (statusFilter) params.set("status", statusFilter);
+      const response = await apiClient.get<AdminCohort[]>("/admin/cohorts?" + params.toString()) as ApiList<AdminCohort>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load cohorts.");
-      return response.data;
+      return { items: response.data, meta: response.meta };
     },
   });
 
@@ -561,6 +567,15 @@ export function AdminCohortsPage() {
     onError: (e) => setError(e instanceof Error ? e.message : "Could not archive cohort."),
   });
 
+  const deleteCohort = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiClient.delete<{ deleted: boolean }>("/admin/cohorts/" + encodeURIComponent(id));
+      if (!response.success) throw new Error(response.message ?? "Could not delete cohort.");
+    },
+    onSuccess: async () => { setError(""); await client.invalidateQueries({ queryKey: ["admin", "cohorts"] }); },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not delete cohort."),
+  });
+
   function edit(cohort: AdminCohort) {
     setEditingId(cohort.id);
     setName(cohort.name);
@@ -597,10 +612,10 @@ export function AdminCohortsPage() {
         {error ? <div className="mt-3"><ErrorMessage message={error} /></div> : null}
       </Panel>
 
-      <Panel title="Cohort register">
-        {cohorts.isPending ? <EmptyState>Loading cohorts…</EmptyState> : cohorts.isError ? <ErrorMessage message={cohorts.error.message} /> : cohorts.data?.length ? (
+      <Panel title="Cohort register" action={<div className="flex flex-wrap gap-2"><input aria-label="Search cohorts" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name or centre" className="h-9 w-48 rounded-lg border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" /><select aria-label="Filter cohorts by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-2 text-xs"><option value="">All statuses</option>{["DRAFT", "UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED", "CANCELLED"].map((value) => <option key={value} value={value}>{value.toLowerCase()}</option>)}</select></div>}>
+        {cohorts.isPending ? <EmptyState>Loading cohorts…</EmptyState> : cohorts.isError ? <ErrorMessage message={cohorts.error.message} /> : cohorts.data?.items.length ? (
           <div className="divide-y divide-border">
-            {cohorts.data.map((cohort) => (
+            {cohorts.data.items.map((cohort) => (
               <article key={cohort.id} className="flex flex-col gap-3 py-4 first:pt-1 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-foreground">{cohort.name}</h3>
@@ -611,14 +626,14 @@ export function AdminCohortsPage() {
                   <Link href={`/admin/cohorts/${cohort.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted/50">Details</Link>
                   <ActionButton onClick={() => edit(cohort)}>Edit</ActionButton>
                   {cohort.status !== "ARCHIVED" && cohort.status !== "COMPLETED" && cohort.status !== "CANCELLED" ? <ActionButton disabled={archive.isPending} onClick={() => archive.mutate(cohort.id)}>Archive</ActionButton> : null}
-                  <select aria-label={`Change ${cohort.name} status`} value={cohort.status} onChange={(e) => transition.mutate({ id: cohort.id, status: e.target.value as AdminCohort["status"] })} disabled={transition.isPending} className="h-9 rounded-lg border border-input bg-background px-2 text-xs">
-                    {["DRAFT", "UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED", "CANCELLED"].map((value) => <option key={value} value={value}>{value.toLowerCase()}</option>)}
-                  </select>
+                  {(() => { const allowed: Record<AdminCohort["status"], AdminCohort["status"][]> = { DRAFT: ["UPCOMING", "CANCELLED"], UPCOMING: ["DRAFT", "ACTIVE", "CANCELLED"], ACTIVE: ["COMPLETED", "CANCELLED", "ARCHIVED"], COMPLETED: ["ARCHIVED"], CANCELLED: ["ARCHIVED"], ARCHIVED: [] }; return allowed[cohort.status].length ? <select aria-label={"Change " + cohort.name + " status"} value="" onChange={(e) => { if (e.target.value) transition.mutate({ id: cohort.id, status: e.target.value as AdminCohort["status"] }); }} disabled={transition.isPending} className="h-9 rounded-lg border border-input bg-background px-2 text-xs"><option value="">Change status…</option>{allowed[cohort.status].map((value) => <option key={value} value={value}>{value.toLowerCase()}</option>)}</select> : null; })()}
+                  <ActionButton variant="danger" disabled={deleteCohort.isPending} onClick={() => { if (window.confirm("Soft-delete cohort " + cohort.name + "? This preserves its audit history.")) deleteCohort.mutate(cohort.id); }}>Delete</ActionButton>
                 </div>
               </article>
             ))}
           </div>
-        ) : <EmptyState>No cohorts have been created.</EmptyState>}
+         ) : <EmptyState>No cohorts match these filters.</EmptyState>}
+        {cohorts.data?.meta?.pages && cohorts.data.meta.pages > 1 ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><p className="text-xs text-muted-foreground">Page {cohorts.data.meta.page ?? page} of {cohorts.data.meta.pages} · {cohorts.data.meta.total ?? 0} cohorts</p><div className="flex gap-2"><ActionButton disabled={page <= 1 || cohorts.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</ActionButton><ActionButton disabled={!cohorts.data.meta.hasMore || cohorts.isFetching} onClick={() => setPage((value) => value + 1)}>Next</ActionButton></div></div> : null}
       </Panel>
     </div>
   );
