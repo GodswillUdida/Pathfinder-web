@@ -662,6 +662,18 @@ interface AdminStudentList {
   nextCursor: { cursorCreatedAt: string; cursorId: string } | null;
 }
 
+interface AdminStudentImportBatch {
+  id: string;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "COMPLETED_WITH_ERRORS" | "FAILED";
+  totalRows: number;
+  successRows: number;
+  failedRows: number;
+  errors: Array<{ row?: number; email?: string; code?: string; message?: string }> | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
 export function AdminStudentsPage() {
   const client = useQueryClient();
   const [search, setSearch] = useState("");
@@ -674,6 +686,7 @@ export function AdminStudentsPage() {
   const [importCohortId, setImportCohortId] = useState("");
   const [fileUrl, setFileUrl] = useState("");
   const [sendInvite, setSendInvite] = useState(true);
+  const [importBatchId, setImportBatchId] = useState("");
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const [statusById, setStatusById] = useState<Record<string, AdminStudent["status"]>>({});
   const [message, setMessage] = useState("");
@@ -738,10 +751,24 @@ export function AdminStudentsPage() {
       return response.data;
     },
     onSuccess: async (batch) => {
-      setMessage(`Student import queued. Batch ID: ${batch.id}`); setError(""); setFileUrl("");
+      setImportBatchId(batch.id); setMessage("Student import queued. Processing status will update below."); setError(""); setFileUrl("");
       await client.invalidateQueries({ queryKey: ["admin", "students"] });
     },
     onError: (e) => { setError(e instanceof Error ? e.message : "Could not queue student import."); setMessage(""); },
+  });
+
+  const importStatus = useQuery({
+    queryKey: ["admin", "student-import", importBatchId],
+    enabled: !!importBatchId,
+    queryFn: async () => {
+      const response = await apiClient.get<AdminStudentImportBatch>(`/students/imports/${encodeURIComponent(importBatchId)}`);
+      if (!response.success || !response.data) throw new Error(response.message ?? "Could not load import status.");
+      return response.data;
+    },
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "COMPLETED" || status === "COMPLETED_WITH_ERRORS" || status === "FAILED" ? false : 4_000;
+    },
   });
 
   return (
@@ -770,6 +797,16 @@ export function AdminStudentsPage() {
       </div>
       {message ? <p role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">{message}</p> : null}
       {error ? <ErrorMessage message={error} /> : null}
+      {importBatchId ? <Panel title="CSV import processing" action={<span className="text-xs text-muted-foreground">Batch {importBatchId.slice(0, 8)}</span>}>
+        {importStatus.isPending ? <EmptyState>Checking import status…</EmptyState> : importStatus.isError ? <div className="flex flex-wrap items-center gap-3"><ErrorMessage message={importStatus.error.message} /><ActionButton onClick={() => void importStatus.refetch()}>Retry status</ActionButton></div> : importStatus.data ? <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[["Status", importStatus.data.status.replaceAll("_", " ").toLowerCase()], ["Rows", String(importStatus.data.totalRows)], ["Imported", String(importStatus.data.successRows)], ["Failed", String(importStatus.data.failedRows)]].map(([label, value]) => <div key={label} className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-semibold capitalize tabular-nums">{value}</p></div>)}
+          </div>
+          {importStatus.data.status === "QUEUED" || importStatus.data.status === "PROCESSING" ? <p className="mt-4 text-xs text-muted-foreground">This batch refreshes automatically while the worker is processing it.</p> : null}
+          {importStatus.data.errors?.length ? <div className="mt-4 border-t border-border pt-3"><p className="text-sm font-semibold">Import errors ({importStatus.data.errors.length})</p><div className="mt-2 max-h-64 overflow-auto divide-y divide-border">{importStatus.data.errors.slice(0, 50).map((item, index) => <div key={index} className="py-2 text-xs"><p className="font-medium text-foreground">Row {item.row ?? "—"} · {item.email ?? "Unknown email"}</p><p className="mt-0.5 text-muted-foreground">{item.message ?? item.code ?? "Import failed"}</p></div>)}</div></div> : null}
+          {importStatus.data.completedAt ? <p className="mt-3 text-xs text-muted-foreground">Completed {new Date(importStatus.data.completedAt).toLocaleString("en-NG")}</p> : null}
+        </> : null}
+      </Panel> : null}
       <Panel title="Student register" action={
         <div className="flex flex-wrap gap-2">
           <input aria-label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email or student code" className="h-9 w-56 rounded-lg border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
