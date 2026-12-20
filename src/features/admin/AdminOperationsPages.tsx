@@ -369,7 +369,7 @@ export function AdminEnrollmentsPage() {
   const courseOptions = useQuery({
     queryKey: ["admin", "enrollment-course-options"],
     queryFn: async () => {
-      const response = await apiClient.get<AdminCourse[]>("/courses?page=1&limit=100") as ApiList<AdminCourse>;
+      const response = await apiClient.get<AdminCourse[]>("/courses?page=1&limit=50") as ApiList<AdminCourse>;
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load courses.");
       return response.data;
     },
