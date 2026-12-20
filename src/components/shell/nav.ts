@@ -59,11 +59,13 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       label: "Teaching",
       items: [
         { label: "Live sessions", href: "/instructor/sessions", icon: Video, ready: true },
+        { label: "Announcements", href: "/instructor/announcements", icon: Megaphone, ready: true },
+        { label: "Cohort chat", href: "/instructor/community", icon: MessagesSquare, ready: true },
       ],
     },
     {
       label: "Account",
-      items: [{ label: "Settings", href: "/instructor/settings", icon: Settings }],
+      items: [{ label: "Profile settings", href: "/instructor/settings", icon: Settings, ready: true }],
     },
   ],
   admin: [
@@ -86,6 +88,7 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       items: [
         { label: "Live sessions & attendance", href: "/admin/sessions", icon: Video, ready: true },
         { label: "Announcements", href: "/admin/announcements", icon: Megaphone, ready: true },
+        { label: "Cohort chat", href: "/admin/community", icon: MessagesSquare, ready: true },
       ],
     },
     {
