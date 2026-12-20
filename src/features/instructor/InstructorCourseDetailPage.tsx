@@ -29,7 +29,6 @@ import {
   updateInstructorModule,
   updateInstructorTopic,
   type InstructorModule,
-  type InstructorTopic,
 } from "./api";
 
 function formatDuration(seconds: number) {
@@ -215,7 +214,7 @@ function ModuleEditor({
           ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add video topic</button>}
         </div>
       )}
-      {(update.isError || remove.isError || renameTopic.isError || removeTopic.isError) && <p role="alert" className="mt-2 text-xs text-destructive">{[update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) instanceof Error ? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) as Error).message : "A curriculum operation failed."}</p>}
+      {(formError || update.isError || remove.isError || renameTopic.isError || removeTopic.isError) && <p role="alert" className="mt-2 text-xs text-destructive">{formError ?? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) instanceof Error ? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) as Error).message : "A curriculum operation failed.")}</p>}
     </article>
   );
 }
