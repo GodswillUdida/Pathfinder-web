@@ -3,7 +3,8 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
 import { intakeApi } from "@/features/intake/api";
 import type { ApplicantResponse } from "@/types/intake";
@@ -487,8 +488,8 @@ export function AdminCohortsPage() {
         ...(slug.trim() ? { slug: slug.trim() } : {}),
         description: description.trim() || null,
         centre: centre.trim() || null,
-        startsAt: startsAt || null,
-        endsAt: endsAt || null,
+        startsAt: startsAt ? new Date(startsAt).toISOString() : null,
+        endsAt: endsAt ? new Date(endsAt).toISOString() : null,
         capacity: capacity ? Number(capacity) : null,
       };
       const response = editingId
@@ -607,7 +608,8 @@ export function AdminStudentsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [studentCode, setStudentCode] = useState("");
-  const [cohortId, setCohortId] = useState("");
+  const [registerCohortId, setRegisterCohortId] = useState("");
+  const [importCohortId, setImportCohortId] = useState("");
   const [fileUrl, setFileUrl] = useState("");
   const [sendInvite, setSendInvite] = useState(true);
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
@@ -615,16 +617,22 @@ export function AdminStudentsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const students = useQuery({
+  const students = useInfiniteQuery({
     queryKey: ["admin", "students", search, statusFilter],
-    queryFn: async () => {
+    initialPageParam: null as AdminStudentList["nextCursor"],
+    queryFn: async ({ pageParam }) => {
       const query = new URLSearchParams({ limit: "50" });
       if (search.trim()) query.set("search", search.trim());
       if (statusFilter) query.set("status", statusFilter);
+      if (pageParam) {
+        query.set("cursorCreatedAt", pageParam.cursorCreatedAt);
+        query.set("cursorId", pageParam.cursorId);
+      }
       const response = await apiClient.get<AdminStudentList>(`/students?${query.toString()}`);
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not load students.");
       return response.data;
     },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
   const register = useMutation({
@@ -634,12 +642,12 @@ export function AdminStudentsPage() {
         email: email.trim(),
         phone: phone.trim() || undefined,
         studentCode: studentCode.trim() || undefined,
-        cohortId: cohortId.trim() || undefined,
+        cohortId: registerCohortId.trim() || undefined,
       });
       if (!response.success) throw new Error(response.message ?? "Could not register student.");
     },
     onSuccess: async () => {
-      setName(""); setEmail(""); setPhone(""); setStudentCode(""); setCohortId(""); setError(""); setMessage("Student profile created.");
+      setName(""); setEmail(""); setPhone(""); setStudentCode(""); setRegisterCohortId(""); setError(""); setMessage("Student profile created.");
       await client.invalidateQueries({ queryKey: ["admin", "students"] });
     },
     onError: (e) => { setError(e instanceof Error ? e.message : "Could not register student."); setMessage(""); },
@@ -661,7 +669,7 @@ export function AdminStudentsPage() {
     mutationFn: async () => {
       const response = await apiClient.post<{ id: string }>("/students/imports", {
         fileUrl: fileUrl.trim(),
-        cohortId: cohortId.trim() || undefined,
+        cohortId: importCohortId.trim() || undefined,
         sendInvite,
       });
       if (!response.success || !response.data) throw new Error(response.message ?? "Could not queue student import.");
@@ -684,14 +692,14 @@ export function AdminStudentsPage() {
             <Field label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <Field label="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Field label="Student code (optional)" value={studentCode} onChange={(e) => setStudentCode(e.target.value)} />
-            <div className="sm:col-span-2"><Field label="Cohort ID (optional)" value={cohortId} onChange={(e) => setCohortId(e.target.value)} placeholder="UUID of an existing cohort" /></div>
+            <div className="sm:col-span-2"><Field label="Cohort ID (optional)" value={registerCohortId} onChange={(e) => setRegisterCohortId(e.target.value)} placeholder="UUID of an existing cohort" /></div>
             <div className="sm:col-span-2"><button type="submit" disabled={register.isPending || !name.trim() || !email.trim()} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{register.isPending ? "Registering…" : "Register student"}</button></div>
           </form>
         </Panel>
         <Panel title="Import students from CSV">
           <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); setError(""); setMessage(""); importBatch.mutate(); }}>
             <Field label="Pre-uploaded CSV file URL" type="url" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} required placeholder="https://" />
-            <Field label="Cohort ID (optional)" value={cohortId} onChange={(e) => setCohortId(e.target.value)} placeholder="UUID of an existing cohort" />
+            <Field label="Cohort ID (optional)" value={importCohortId} onChange={(e) => setImportCohortId(e.target.value)} placeholder="UUID of an existing cohort" />
             <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} /> Send account invitations</label>
             <button type="submit" disabled={importBatch.isPending || !fileUrl.trim()} className="h-10 w-fit rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">{importBatch.isPending ? "Queueing…" : "Queue CSV import"}</button>
           </form>
@@ -706,9 +714,9 @@ export function AdminStudentsPage() {
           <select aria-label="Filter students by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-lg border border-input bg-background px-2 text-xs"><option value="">All statuses</option>{["ACTIVE", "SUSPENDED", "ALUMNI", "WITHDRAWN"].map((v) => <option key={v} value={v}>{v.toLowerCase()}</option>)}</select>
         </div>
       }>
-        {students.isPending ? <EmptyState>Loading students…</EmptyState> : students.isError ? <ErrorMessage message={students.error.message} /> : students.data.items.length ? (
+        {students.isPending ? <EmptyState>Loading students…</EmptyState> : students.isError ? <ErrorMessage message={students.error.message} /> : (students.data?.pages.flatMap((page) => page.items) ?? []).length ? (
           <div className="divide-y divide-border">
-            {students.data.items.map((student) => (
+            {(students.data?.pages.flatMap((page) => page.items) ?? []).map((student) => (
               <article key={student.id} className="flex flex-col gap-3 py-4 first:pt-1">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
@@ -728,7 +736,7 @@ export function AdminStudentsPage() {
             ))}
           </div>
         ) : <EmptyState>No students match this filter.</EmptyState>}
-        {students.data?.nextCursor ? <p className="pt-3 text-xs text-muted-foreground">More students are available. Refine the search to narrow this register.</p> : null}
+        {students.hasNextPage ? <div className="pt-4 text-center"><button type="button" onClick={() => void students.fetchNextPage()} disabled={students.isFetchingNextPage} className="h-9 rounded-lg border border-border px-4 text-xs font-semibold text-foreground disabled:opacity-50">{students.isFetchingNextPage ? "Loading…" : "Load more students"}</button></div> : null}
       </Panel>
     </div>
   );
