@@ -177,19 +177,23 @@ export function AdminProgramsPage() {
 
 export function AdminApplicationsPage() {
   const client = useQueryClient();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<ApplicantResponse["status"] | "">("");
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDebouncedValue(searchInput);
   const applicants = useQuery({
-    queryKey: ["admin", "applications", status],
+    queryKey: ["admin", "applications", status, search, page],
     queryFn: async () => {
       const response = await intakeApi.listApplicants({
-        page: 1,
-        limit: 50,
-        ...(status ? { status: status as ApplicantResponse["status"] } : {}),
+        page,
+        limit: 20,
+        ...(status ? { status } : {}),
+        ...(search ? { search } : {}),
         sortBy: "createdAt",
         sortOrder: "desc",
       });
-      if (!response.success) throw new Error("Could not load applications.");
-      return response.data;
+      if (!response.success) throw new Error(response.message ?? "Could not load applications.");
+      return { items: response.data, pagination: response.meta?.pagination };
     },
   });
   const update = useMutation({
@@ -204,13 +208,17 @@ export function AdminApplicationsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader eyebrow="Admissions" title="Applications" description="Review applicant records and update their admission status." />
       <Panel title="Applicant register" action={
-        <select aria-label="Filter applications by status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 rounded-lg border border-input bg-background px-2 text-sm">
-          <option value="">All statuses</option><option value="PENDING">Pending</option><option value="REVIEWED">Reviewed</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
-        </select>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <input type="search" aria-label="Search applicants" maxLength={100} value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setPage(1); }} placeholder="Search name, email or phone" className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-52" />
+          <select aria-label="Filter applications by status" value={status} onChange={(event) => { setStatus(event.target.value as ApplicantResponse["status"] | ""); setPage(1); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <option value="">All statuses</option><option value="PENDING">Pending</option><option value="REVIEWED">Reviewed</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
+          </select>
+          <span className="text-xs text-muted-foreground sm:whitespace-nowrap">{applicants.data?.pagination?.total ?? "—"} total</span>
+        </div>
       }>
-        {applicants.isPending ? <EmptyState>Loading applications…</EmptyState> : applicants.isError ? <ErrorMessage message={applicants.error.message} /> : applicants.data?.length ? (
+        {applicants.isPending ? <EmptyState>Loading applications…</EmptyState> : applicants.isError ? <ErrorMessage message={applicants.error.message} /> : applicants.data?.items.length ? (
           <div className="divide-y divide-border">
-            {applicants.data.map((applicant) => (
+            {applicants.data.items.map((applicant) => (
               <article key={applicant.id} className="flex flex-col gap-3 py-4 first:pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-foreground">{applicant.fullName}</h3>
@@ -226,7 +234,16 @@ export function AdminApplicationsPage() {
               </article>
             ))}
           </div>
-        ) : <EmptyState>No applications match this filter.</EmptyState>}
+        ) : <EmptyState>{search || status ? "No applications match these filters." : "No applications have been submitted."}</EmptyState>}
+        {applicants.data?.pagination && applicants.data.pagination.pages > 1 ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">Page {applicants.data.pagination.page} of {applicants.data.pagination.pages} · {applicants.data.pagination.total} applications</p>
+            <div className="flex gap-2">
+              <ActionButton disabled={page <= 1 || applicants.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</ActionButton>
+              <ActionButton disabled={page >= applicants.data.pagination.pages || applicants.isFetching} onClick={() => setPage((value) => value + 1)}>Next</ActionButton>
+            </div>
+          </div>
+        ) : null}
         {update.isError ? <div className="mt-3"><ErrorMessage message={update.error.message} /></div> : null}
       </Panel>
     </div>
