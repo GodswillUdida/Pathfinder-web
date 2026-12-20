@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { InstructorLearnersPage } from "@/features/instructor/InstructorLearnersPage";
+import { AdminStudentsPage } from "@/features/admin/AdminOperationsPages";
 
-export const metadata: Metadata = { title: "Learners" };
+export const metadata: Metadata = { title: "Student management" };
 
 export default function AdminStudentsRoute() {
-  return <InstructorLearnersPage />;
+  return <AdminStudentsPage />;
 }
