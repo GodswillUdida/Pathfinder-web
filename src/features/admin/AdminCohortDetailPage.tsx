@@ -25,7 +25,7 @@ interface AdminCohortDetail {
   id: string; name: string; slug: string; description: string | null; centre: string | null; status: CohortStatus;
   startsAt: string | null; endsAt: string | null; capacity: number | null; createdAt: string;
   courses: CohortCourse[]; offers: CohortOffer[]; instructors: CohortInstructor[]; _count: { members: number };
-  seats?: { capacity: number | null; occupied: number; available: number | null; pendingHolds: number };
+  seats?: { capacity: number | null; heldSeats: number; available: number | null; pendingHolds: number };
 }
 interface CohortMember {
   id: string; userId: string; status: MemberStatus; source: string; joinedAt: string; leftAt: string | null; expiresAt: string | null;
@@ -203,11 +203,12 @@ export function AdminCohortDetailPage({ cohortId }: { cohortId: string }) {
       {notice ? <p role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">{notice}</p> : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="border-l-2 border-primary pl-3"><p className="text-xs text-muted-foreground">Current members</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data._count.members}</p></div>
         <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Assigned courses</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.courses.length}</p></div>
         <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Instructors</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.instructors.length}</p></div>
-        <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Capacity</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.capacity ?? "Unlimited"}</p></div>
+        <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Seats used</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.seats?.heldSeats ?? data._count.members}</p></div>
+        <div className="border-l-2 border-border pl-3"><p className="text-xs text-muted-foreground">Seats available</p><p className="mt-1 text-2xl font-semibold tabular-nums">{data.seats?.available ?? (data.capacity === null ? "Unlimited" : "—")}</p></div>
       </div>
 
       <Panel title="Cohort record">
