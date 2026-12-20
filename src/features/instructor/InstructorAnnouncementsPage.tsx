@@ -224,7 +224,7 @@ function CreateAnnouncementForm({
           )}
           <div className="flex justify-end gap-2 border-t border-border pt-3">
             <button type="button" onClick={onClose} className="h-9 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Close</button>
-            <button type="submit" disabled={create.isPending || !cohorts.data?.length} className="h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="submit" disabled={create.isPending} className="h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">
               {create.isPending ? "Saving…" : "Save draft"}
             </button>
           </div>
