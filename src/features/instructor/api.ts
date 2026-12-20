@@ -264,3 +264,198 @@ export async function transitionInstructorAnnouncement(
   );
   return requireData(response);
 }
+
+
+// Read-only course and cohort management contracts exposed by the Instructor API.
+export interface InstructorCourseSummary {
+  id: string;
+  title: string;
+  slug: string;
+  code: string | null;
+  description: string | null;
+  thumbnail: string | null;
+  level: string | null;
+  status: string;
+  totalDurationSeconds: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InstructorCourse extends InstructorCourseSummary {
+  modules: Array<{
+    id: string;
+    title: string;
+    position: number;
+    totalDurationSeconds: number;
+    topics: Array<{
+      id: string;
+      title: string;
+      position: number;
+      durationSeconds: number;
+    }>;
+  }>;
+  _count: { enrollments: number; cohortCourses: number };
+}
+
+export interface InstructorCohortDetail extends InstructorCohort {
+  description: string | null;
+  completionPolicy: string;
+  courses: Array<{
+    course: { id: string; title: string; code: string | null; status: string };
+  }>;
+  instructors?: Array<{
+    user: { id: string; name: string | null; profileImage: string | null };
+  }>;
+}
+
+export interface InstructorCohortStudent {
+  id: string;
+  status: string;
+  source: string;
+  joinedAt: string;
+  leftAt: string | null;
+  expiresAt: string | null;
+  student: {
+    id: string;
+    studentCode: string | null;
+    status: string;
+    user: {
+      id: string;
+      name: string | null;
+      email: string;
+      phone: string | null;
+      profileImage: string | null;
+    };
+  };
+}
+
+export interface InstructorCourseStudent {
+  id: string;
+  status: string;
+  source: string;
+  startedAt: string;
+  expiresAt: string | null;
+  progressPercentage: number;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    phone: string | null;
+    profileImage: string | null;
+    studentProfile: { studentCode: string | null; status: string } | null;
+  };
+}
+
+export interface InstructorStudent {
+  id: string;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  profileImage: string | null;
+  createdAt: string;
+  studentProfile: {
+    id: string;
+    studentCode: string | null;
+    status: string;
+    registrationSource: string;
+    registeredAt: string;
+    cohortMemberships: Array<{
+      id: string;
+      status: string;
+      joinedAt: string;
+      expiresAt: string | null;
+      cohort: { id: string; name: string; status: string };
+    }>;
+  } | null;
+  enrollments: Array<{
+    id: string;
+    status: string;
+    source: string;
+    startedAt: string;
+    expiresAt: string | null;
+    progressPercentage: number;
+    course: { id: string; title: string; code: string | null };
+  }>;
+}
+
+export interface InstructorProfile {
+  id: string;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  profileImage: string | null;
+  role: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+async function fetchPaged<T>(path: string): Promise<{ data: T[]; meta?: InstructorPageMeta }> {
+  const response = await apiClient.get<T[]>(path);
+  return { data: await requireData(response), meta: response.meta as InstructorPageMeta | undefined };
+}
+
+export async function fetchInstructorCourses(query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 20),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCourseSummary>(`/instructor/courses?${params.toString()}`);
+}
+
+export async function fetchInstructorCourse(courseId: string): Promise<InstructorCourse> {
+  const response = await apiClient.get<InstructorCourse>(`/instructor/courses/${courseId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorCourseStudents(courseId: string, query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCourseStudent>(`/instructor/courses/${courseId}/students?${params.toString()}`);
+}
+
+export async function fetchInstructorCohortList(query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCohort>(`/instructor/cohorts?${params.toString()}`);
+}
+
+export async function fetchInstructorCohort(cohortId: string): Promise<InstructorCohortDetail> {
+  const response = await apiClient.get<InstructorCohortDetail>(`/instructor/cohorts/${cohortId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorCohortStudents(cohortId: string, query: { page?: number; limit?: number; search?: string; status?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  return fetchPaged<InstructorCohortStudent>(`/instructor/cohorts/${cohortId}/students?${params.toString()}`);
+}
+
+export async function fetchInstructorStudent(studentId: string): Promise<InstructorStudent> {
+  const response = await apiClient.get<InstructorStudent>(`/instructor/students/${studentId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorProfile(): Promise<InstructorProfile> {
+  const response = await apiClient.get<InstructorProfile>("/instructor/profile");
+  return requireData(response);
+}
+
+export async function updateInstructorProfile(input: {
+  name?: string | null;
+  phone?: string | null;
+  profileImage?: string | null;
+}): Promise<InstructorProfile> {
+  const response = await apiClient.patch<InstructorProfile>("/instructor/profile", input);
+  return requireData(response);
+}
