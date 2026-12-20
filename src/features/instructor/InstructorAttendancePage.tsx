@@ -146,7 +146,7 @@ export function InstructorAttendancePage({ sessionId }: { sessionId: string }) {
             <div>
               <h2 className="text-sm font-semibold text-foreground">Attendance is disabled</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Attendance tracking is not enabled for this session. Update the session configuration before recording attendance.
+                Attendance tracking is disabled for this session, so no attendance records can be managed here.
               </p>
             </div>
           </div>
