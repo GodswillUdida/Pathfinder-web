@@ -221,7 +221,9 @@ export function CatalogBrowser({
   const isRefreshing = activeQuery.isPlaceholderData;
   const hasActiveFilters = level !== "all" || programmeSlug !== "all";
   const hasQuery = Boolean(searchInput.trim()) || hasActiveFilters;
-  const hasResults = isPrograms ? programs.length > 0 : courses.length > 0;
+  const hasResults = isPrograms
+    ? programs.length > 0
+    : !invalidProgramme && courses.length > 0;
 
   const loadedCount = isPrograms ? programs.length : courses.length;
   const totalCount = isPrograms ? programs.length : totalCourses;
@@ -451,7 +453,7 @@ export function CatalogBrowser({
             <CatalogSkeleton />
           ) : isError ? (
             <CatalogState
-              title="We couldn’t load the " + copy.noun
+              title={"We couldn’t load the " + copy.noun}
               description="The catalogue service didn’t respond. Check your connection and try again."
               action={
                 <Button
