@@ -84,7 +84,14 @@ export interface LearnerTopicResource {
   position: number;
 }
 
-export interface LearnerModuleTopic { id: string; resources: LearnerTopicResource[]; }
+export interface LearnerModuleTopic {
+  id: string;
+  contentType: "VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF";
+  contentBody: string | null;
+  contentUrl: string | null;
+  videoAsset: { status: string; provider: string; thumbnailUrl: string | null; durationSeconds: number | null; readyAt: string | null } | null;
+  resources: LearnerTopicResource[];
+}
 
 export interface LearnerLiveSession {
   id: string;
