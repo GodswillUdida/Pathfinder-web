@@ -1,6 +1,5 @@
 "use client";
 
-// src/app/cart/page.tsx
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,9 +25,10 @@ function money(amount: number, currency: string): string {
 }
 
 function formatContentDuration(seconds?: number | null): string {
-  if (!seconds) return "Self-paced course";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "Duration not listed";
+  const totalMinutes = Math.ceil(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (hours > 0) {
     return `${hours}h${minutes > 0 ? ` ${minutes}m` : ""} of content`;
   }
@@ -43,10 +43,10 @@ function CartSkeleton() {
         <div className="mt-3 h-10 w-64 rounded-xs bg-secondary" />
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
-            <div className="h-32 rounded-xl bg-secondary/80" />
-            <div className="h-32 rounded-xl bg-secondary/80" />
+            <div className="h-32 rounded-lg bg-secondary/80" />
+            <div className="h-32 rounded-lg bg-secondary/80" />
           </div>
-          <div className="h-80 rounded-xl border border-border bg-card p-6">
+          <div className="h-80 rounded-lg border border-border bg-card p-6">
             <div className="h-6 w-36 rounded-xs bg-secondary" />
             <div className="mt-6 space-y-3">
               <div className="h-4 w-full rounded-xs bg-secondary/70" />
@@ -83,8 +83,8 @@ export default function CartPage() {
   if (!items.length) {
     return (
       <section className="page-container section-y">
-        <div className="mx-auto flex min-h-96 max-w-xl flex-col items-center justify-center rounded-xl border border-border/80 bg-card/50 px-6 py-16 text-center">
-          <span className="grid size-14 place-items-center rounded-xl border border-border bg-background text-(--pf-accent) shadow-2xs">
+        <div className="mx-auto flex min-h-96 max-w-xl flex-col items-center justify-center rounded-lg border border-border/80 bg-card/50 px-6 py-16 text-center">
+          <span className="grid size-14 place-items-center rounded-lg border border-border bg-background text-primary ">
             <ShoppingBag className="size-6" aria-hidden />
           </span>
           <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight text-foreground">
@@ -108,10 +108,10 @@ export default function CartPage() {
   return (
     <section className="page-container section-y">
       <div className="mx-auto max-w-5xl">
-        {/* Editorial Header */}
+        {/* Cart heading */}
         <header className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-(--pf-accent)">
+            <p className="text-xs font-semibold tracking-wide text-primary">
               Your selection
             </p>
             <h1 className="mt-2 font-display text-headline text-foreground">
@@ -134,16 +134,16 @@ export default function CartPage() {
           </Link>
         </header>
 
-        {/* Main Grid: Line Items + Sticky Order Summary */}
+        {/* Cart items and order summary */}
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           {/* Cart Line Items */}
-          <div className="space-y-4">
+          <div className="overflow-hidden rounded-lg border border-border bg-card divide-y divide-border">
             {items.map((item) => (
               <article
                 key={item.pricingId}
-                className="flex flex-col gap-4 rounded-xl border border-border/80 bg-card p-3.5 transition-colors hover:border-foreground/20 sm:flex-row sm:items-center sm:p-4"
+                className="flex flex-col gap-4 p-4 transition-colors sm:flex-row sm:items-center sm:p-5"
               >
-                {/* Concentric 16:9 Thumbnail */}
+                {/* Course thumbnail */}
                 <div className="relative aspect-16/9 w-full shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-40">
                   {item.thumbnail ? (
                     <Image
@@ -155,7 +155,7 @@ export default function CartPage() {
                       className="object-cover"
                     />
                   ) : (
-                    <div className="grid size-full place-items-center bg-linear-to-br from-brand-50 to-secondary text-(--pf-accent) dark:from-brand-950 dark:to-background">
+                    <div className="grid size-full place-items-center bg-muted text-primary">
                       <BookOpen className="size-6 opacity-80" aria-hidden />
                     </div>
                   )}
@@ -199,9 +199,9 @@ export default function CartPage() {
             ))}
           </div>
 
-          {/* Sticky Order Summary Dock */}
+          {/* Order summary */}
           <aside className="lg:sticky lg:top-24">
-            <div className="rounded-xl border border-border/90 bg-card p-6 shadow-xs">
+            <div className="rounded-lg border border-border/90 bg-card p-6 ">
               <h2 className="font-display text-lg font-semibold text-foreground">
                 Order summary
               </h2>
@@ -228,7 +228,7 @@ export default function CartPage() {
                 These are cart estimates. Pathfinder recalculates the authoritative total when your order is created, before payment begins.
               </p>
 
-                           {/* Validation Guardrails */}
+                           {/* Checkout requirements */}
               {mixedCurrencies ? (
                 <div
                   role="alert"
@@ -259,17 +259,17 @@ export default function CartPage() {
                 size="lg"
                 disabled={!canCheckout}
                 onClick={() => router.push("/checkout")}
-                className="mt-6 h-12 w-full rounded-lg text-sm font-semibold"
+                className="mt-6 h-12 w-full rounded-md text-sm font-semibold"
               >
                 Continue to checkout
                 <ArrowRight className="size-4" aria-hidden />
               </Button>
 
-              {/* Institutional Disclosure */}
-              <div className="mt-5 flex items-start gap-2.5 rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
-                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-(--pf-accent)" aria-hidden />
+              {/* Course access information */}
+              <div className="mt-5 flex items-start gap-2.5 rounded-md bg-muted/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
                 <p>
-                  Course access is activated immediately after payment succeeds. Buying a standalone course does not create registered-student status.
+                  Course access becomes available after successful order fulfilment. Buying a standalone course does not create registered-student status.
                 </p>
               </div>
             </div>
