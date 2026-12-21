@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { CourseDiscovery } from "@/features/catalog/components/CourseDiscovery";
-import { CatalogSkeleton } from "@/features/catalog/components/CatalogState";
+import { CourseDiscovery, CourseDiscoverySkeleton } from "@/features/catalog/components/CourseDiscovery";
 
 export const metadata: Metadata = {
   title: "Courses",
