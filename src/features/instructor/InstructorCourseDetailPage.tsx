@@ -215,7 +215,7 @@ function ModuleEditor({
                 ) : (
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{topic.title}</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.videoAsset?.status?.toLowerCase() ?? "video pending"} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.contentType.toLowerCase()} · {topic.videoAsset?.status?.toLowerCase() ?? (topic.contentType === "VIDEO" ? "video pending" : "ready")} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
                   </div>
                 )}
                 {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
