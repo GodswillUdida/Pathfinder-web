@@ -16,7 +16,7 @@ import { PublicCourseCard } from "./PublicCourseCard";
 
 const PAGE_SIZE = 24;
 
-export function CourseDiscoverySkeleton() {
+function CourseGridSkeleton() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
       {Array.from({ length: 6 }, (_, index) => (
