@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type Ref } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
@@ -308,8 +308,18 @@ export function DebouncedSearchInput({
         value={input}
         onChange={(event) => setInput(event.target.value)}
         placeholder={placeholder}
-        className="h-10 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="h-10 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       />
+      {input ? (
+        <button
+          type="button"
+          onClick={() => setInput("")}
+          aria-label={`Clear ${label.toLowerCase()}`}
+          className="absolute right-2 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3.5" aria-hidden="true"/>
+        </button>
+      ) : null}
     </div>
   );
 }
