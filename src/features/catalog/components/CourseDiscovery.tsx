@@ -11,6 +11,7 @@ import { courseApi } from "@/lib/courses";
 import { LEVEL_OPTIONS, isLevelValue } from "@/lib/format";
 import { programApi } from "@/features/catalog/api";
 import { CatalogState } from "@/features/catalog/components/CatalogState";
+import type { CourseCatalogItem } from "@/types/catalog";
 import { PublicCourseCard } from "./PublicCourseCard";
 
 const PAGE_SIZE = 24;
@@ -96,7 +97,7 @@ export function CourseDiscovery() {
   });
 
   const courses = useMemo(() => {
-    const unique = new Map<string, (typeof coursesQuery.data.pages)[number]["data"][number]>();
+    const unique = new Map<string, CourseCatalogItem>();
     coursesQuery.data?.pages.forEach((page) => page.data.forEach((course) => unique.set(course.id, course)));
     return [...unique.values()];
   }, [coursesQuery.data]);
