@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Users } from "lucide-react";
@@ -66,12 +66,17 @@ function CohortsWorkspace() {
     router[mode](query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [params, pathname, router]);
 
-  useEffect(() => { setSearchInput(urlSearch); }, [urlSearch]);
+  const lastUrlSearch = useRef(urlSearch);
   useEffect(() => {
-    navigate({ q: search }, "replace");
-    // Search is debounced; the URL is the shareable source of truth.
+    if (lastUrlSearch.current !== urlSearch) {
+      lastUrlSearch.current = urlSearch;
+      setSearchInput(urlSearch);
+      return;
+    }
+    if (search !== urlSearch) navigate({ q: search }, "replace");
+    // URL changes from browser history take precedence over stale debounced input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, urlSearch]);
 
   const filters = useMemo<CohortFilters>(() => ({ search, status, page }), [search, status, page]);
   const cohorts = useQuery({
@@ -115,6 +120,7 @@ function CohortsWorkspace() {
 
   const total = cohorts.data?.meta?.total;
   const pages = cohorts.data?.meta?.pages ?? 1;
+  const hasMore = cohorts.data?.meta?.hasMore ?? page < pages;
   const items = cohorts.data?.items ?? [];
   const hasFilters = Boolean(search || status);
   const busy = save.isPending || transition.isPending || remove.isPending;
@@ -155,7 +161,7 @@ function CohortsWorkspace() {
         : <div className="flex flex-col items-center gap-3 px-6 py-14 text-center"><div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"><Users className="size-5" aria-hidden/></div><p className="text-sm font-semibold">{hasFilters ? "No cohorts match" : "No cohorts yet"}</p><p className="max-w-sm text-sm text-muted-foreground">{hasFilters ? "Try another search or status filter." : "Create a cohort to organise learners, instructors, course delivery and seat access."}</p>{hasFilters ? <ActionButton onClick={()=>{setSearchInput("");navigate({q:"",status:""});}}>Clear filters</ActionButton> : <ActionButton variant="primary" onClick={openCreate}>Create first cohort</ActionButton>}</div>}
 
         <div className="px-4 pb-4 sm:px-5">
-          <PaginationBar offset={(page-1)*COHORTS_PAGE_SIZE} pageSize={COHORTS_PAGE_SIZE} total={total} hasMore={page<pages} isFetching={cohorts.isFetching} onPrev={()=>navigate({page:Math.max(1,page-1)})} onNext={()=>navigate({page:page+1})}/>
+          <PaginationBar offset={(page-1)*COHORTS_PAGE_SIZE} pageSize={COHORTS_PAGE_SIZE} total={total} hasMore={hasMore} isFetching={cohorts.isFetching} onPrev={()=>navigate({page:Math.max(1,page-1)})} onNext={()=>navigate({page:page+1})}/>
         </div>
       </section>
 
