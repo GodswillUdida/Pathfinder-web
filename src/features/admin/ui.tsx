@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type Ref } from "react";
 import { Search } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes, ButtonHTMLAttributes } from "react";
@@ -273,12 +273,14 @@ export function DebouncedSearchInput({
   placeholder,
   label,
   maxLength = 100,
+  inputRef,
 }: {
   value: string;
   onSearch: (value: string) => void;
   placeholder: string;
   label: string;
   maxLength?: number;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const [input, setInput] = useState(value);
   const debounced = useDebouncedValue(input, 250).trim();
@@ -291,6 +293,7 @@ export function DebouncedSearchInput({
     <div className="relative sm:w-72">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <input
+        ref={inputRef}
         type="search"
         maxLength={maxLength}
         aria-label={label}
