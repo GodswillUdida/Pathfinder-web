@@ -10,7 +10,17 @@ const CHUNK_SIZE = 8 * 1024 * 1024;
 const RETRY_DELAYS = [1_000, 3_000, 5_000, 10_000, 20_000];
 
 function encodeMetadata(value: string): string {
-  return btoa(unescape(encodeURIComponent(value)));
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+
+class TusRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "TusRequestError";
+  }
 }
 
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
@@ -50,7 +60,7 @@ export async function uploadBunnyTus(
       headers: { ...headers, "Upload-Length": String(file.size), "Upload-Metadata": metadata },
       signal,
     });
-    if (!response.ok) throw new Error(`Bunny upload initialisation failed (${response.status}).`);
+    if (!response.ok) throw new TusRequestError(`Bunny upload initialisation failed (${response.status}).`, response.status);
     const location = response.headers.get("Location");
     if (!location) throw new Error("Bunny did not return a resumable upload URL.");
     uploadUrl = new URL(location, credentials.endpoint).toString();
@@ -65,9 +75,9 @@ export async function uploadBunnyTus(
       if (!head.ok) {
         if (head.status === 404) {
           localStorage.removeItem(storageKey);
-          throw new Error("The resumable upload expired. Start a new upload.");
+          throw new TusRequestError("The resumable upload expired. Start a new upload.", 404);
         }
-        throw new Error(`Could not resume upload (${head.status}).`);
+        throw new TusRequestError(`Could not resume upload (${head.status}).`, head.status);
       }
       const offset = Number(head.headers.get("Upload-Offset") ?? "0");
       if (!Number.isFinite(offset) || offset < 0 || offset > file.size) {
@@ -85,7 +95,7 @@ export async function uploadBunnyTus(
         body: chunk,
         signal,
       });
-      if (!patch.ok) throw new Error(`Bunny upload chunk failed (${patch.status}).`);
+      if (!patch.ok) throw new TusRequestError(`Bunny upload chunk failed (${patch.status}).`, patch.status);
       const nextOffset = Number(patch.headers.get("Upload-Offset"));
       if (!Number.isFinite(nextOffset) || nextOffset <= offset) {
         throw new Error("Bunny did not acknowledge the uploaded chunk.");
@@ -94,6 +104,7 @@ export async function uploadBunnyTus(
       retry = 0;
     } catch (error) {
       if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      if (error instanceof TusRequestError && error.status >= 400 && error.status < 500 && error.status !== 409 && error.status !== 423) throw error;
       if (retry >= RETRY_DELAYS.length) throw error;
       await delay(RETRY_DELAYS[retry++], signal);
     }
