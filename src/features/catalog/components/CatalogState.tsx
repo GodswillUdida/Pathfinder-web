@@ -33,20 +33,20 @@ export function CatalogState({
 export function CatalogSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div
-      className="grid gap-6 md:grid-cols-2 xl:grid-cols-3"
+      className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
       aria-busy="true"
       aria-label="Loading catalogue"
     >
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className="flex flex-col rounded-xl border border-border/80 bg-card p-3 motion-safe:animate-pulse"
+          className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 motion-safe:animate-pulse"
         >
           {/* 16:9 Thumbnail Skeleton */}
-          <div className="aspect-16/9 rounded-lg bg-secondary/80" />
+          <div className="aspect-[16/10] rounded-lg bg-secondary/80" />
 
           {/* Content Skeleton */}
-          <div className="flex flex-1 flex-col px-2 pt-4 pb-2">
+          <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-4 sm:px-3">
             {/* Programme eyebrow */}
             <div className="h-3.5 w-24 rounded-xs bg-secondary" />
             {/* Course title */}
