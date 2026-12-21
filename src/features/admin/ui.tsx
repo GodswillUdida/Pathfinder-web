@@ -1,6 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { Search } from "lucide-react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
@@ -258,5 +260,45 @@ export function PrimarySubmit({
     >
       {pending ? "Saving…" : children}
     </button>
+  );
+}
+
+/**
+ * Debounced search whose input is remounted when the URL value changes.
+ * This keeps browser back/forward navigation in sync without effect-driven setState.
+ */
+export function DebouncedSearchInput({
+  value,
+  onSearch,
+  placeholder,
+  label,
+  maxLength = 100,
+}: {
+  value: string;
+  onSearch: (value: string) => void;
+  placeholder: string;
+  label: string;
+  maxLength?: number;
+}) {
+  const [input, setInput] = useState(value);
+  const debounced = useDebouncedValue(input, 250).trim();
+
+  useEffect(() => {
+    if (debounced !== value) onSearch(debounced);
+  }, [debounced, value, onSearch]);
+
+  return (
+    <div className="relative sm:w-72">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <input
+        type="search"
+        maxLength={maxLength}
+        aria-label={label}
+        value={input}
+        onChange={(event) => setInput(event.target.value)}
+        placeholder={placeholder}
+        className="h-10 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      />
+    </div>
   );
 }
