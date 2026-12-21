@@ -110,8 +110,11 @@ function ModuleEditor({
         onProgress: setUploadProgress,
       });
     },
-    onError: (error) => {
-      if (error instanceof InstructorTopicUploadError) setPendingVideoTopicId(error.topicId);
+    onError: async (error) => {
+      if (error instanceof InstructorTopicUploadError) {
+        setPendingVideoTopicId(error.topicId);
+        await invalidate();
+      }
     },
     onSuccess: async () => {
       setPendingVideoTopicId(null);
@@ -162,8 +165,8 @@ function ModuleEditor({
       setFormError("Enter a topic title.");
       return;
     }
-    if (topicType === "VIDEO" && (!video || !video.type.startsWith("video/"))) {
-      setFormError("Select a valid video file.");
+    if (topicType === "VIDEO" && (!video || !["video/mp4", "video/webm", "video/quicktime"].includes(video.type) || video.size > 2 * 1024 * 1024 * 1024)) {
+      setFormError("Choose an MP4, WebM or MOV video up to 2 GB.");
       return;
     }
     if ((topicType === "FILE" || topicType === "PDF") && !video) {
