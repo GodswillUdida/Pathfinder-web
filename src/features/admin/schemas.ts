@@ -46,3 +46,40 @@ export const announcementFormSchema = z.object({
 });
 
 export type AnnouncementFormValues = z.infer<typeof announcementFormSchema>;
+
+
+export const cohortFormSchema = z.object({
+  name: z.string().trim().min(2, "Enter at least 2 characters").max(200),
+  slug: z.string().trim().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens").optional().or(z.literal("")),
+  description: z.string().trim().max(5000),
+  centre: z.string().trim().max(200),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  capacity: z.string().refine((value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1), "Capacity must be a whole number greater than zero"),
+}).superRefine((value, ctx) => {
+  if (value.startsAt && value.endsAt && new Date(value.endsAt) < new Date(value.startsAt)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "End date must be after the start date", path: ["endsAt"] });
+  }
+});
+export type CohortFormValues = z.infer<typeof cohortFormSchema>;
+
+export const courseFormSchema = z.object({
+  title: z.string().trim().min(2, "Enter at least 2 characters").max(200),
+  code: z.string().trim().min(2, "Course code is required").max(50),
+  description: z.string().trim().min(10, "Description must be at least 10 characters").max(5000),
+  level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "PROFESSIONAL"]),
+  programId: z.string().min(1, "Select a programme"),
+  pricingName: z.string().trim().min(1).max(100),
+  price: z.string().refine((value) => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0, "Enter a valid non-negative price"),
+  currency: z.string().trim().regex(/^[A-Za-z]{3}$/, "Use a 3-letter currency code"),
+  isFree: z.boolean(),
+  accessDays: z.string().refine((value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 3650), "Enter 1–3650 days"),
+  thumbnail: z.string().trim().url("Enter a valid URL").optional().or(z.literal("")),
+  videoPreview: z.string().trim().url("Enter a valid URL").optional().or(z.literal("")),
+  issuesCertificate: z.boolean(),
+}).superRefine((value, ctx) => {
+  if (value.isFree && Number(value.price) !== 0) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Free courses must have a zero price", path: ["price"] });
+  }
+});
+export type CourseFormValues = z.infer<typeof courseFormSchema>;
