@@ -19,7 +19,7 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
-import { getAdminDashboardData } from "@/features/admin/api";
+import { getAdminDashboardData } from "@/features/admin/programApi";
 import { PageHeader, Reveal } from "@/features/dashboard/parts";
 
 const numberFormat = new Intl.NumberFormat("en-NG");

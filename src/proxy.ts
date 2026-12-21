@@ -44,6 +44,7 @@ const PROTECTED_PREFIXES = [
   "/community",
   "/admin",
   "/instructor",
+  "/support"
 ] as const;
 
 const AUTH_ROUTES = [

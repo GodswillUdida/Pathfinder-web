@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
@@ -37,35 +38,90 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
+/** Loading placeholder. Decorative: pair it with a visually hidden status message. */
+export function Skeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("animate-pulse rounded-md bg-muted motion-reduce:animate-none", className)}
+    />
+  );
+}
+
+const controlBase =
+  "rounded-md border border-input bg-background px-3 text-sm font-normal outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60";
+
+function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+  if (error) {
+    return (
+      <p id={`${id}-error`} className="text-xs leading-5 text-destructive">
+        {error}
+      </p>
+    );
+  }
+  if (hint) {
+    return (
+      <p id={`${id}-hint`} className="text-xs leading-5 text-muted-foreground">
+        {hint}
+      </p>
+    );
+  }
+  return null;
+}
+
 export function Field({
   label,
+  hint,
+  error,
   className,
+  id,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
-    <label className={cn("grid gap-1.5 text-sm font-medium text-foreground", className)}>
-      {label}
+    <div className={cn("grid gap-1.5", className)}>
+      <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+        {label}
+      </label>
       <input
         {...props}
-        className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm font-normal outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60"
+        id={inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={cn("h-10 min-w-0", controlBase)}
       />
-    </label>
+      <FieldMessage id={inputId} error={error} hint={hint} />
+    </div>
   );
 }
 
 export function TextAreaField({
   label,
+  hint,
+  error,
   className,
+  id,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string; error?: string }) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
-    <label className={cn("grid gap-1.5 text-sm font-medium text-foreground", className)}>
-      {label}
+    <div className={cn("grid gap-1.5", className)}>
+      <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+        {label}
+      </label>
       <textarea
         {...props}
-        className="min-h-[5rem] rounded-md border border-input bg-background px-3 py-2 text-sm font-normal outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60"
+        id={inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={cn("min-h-[5rem] py-2", controlBase)}
       />
-    </label>
+      <FieldMessage id={inputId} error={error} hint={hint} />
+    </div>
   );
 }
 
