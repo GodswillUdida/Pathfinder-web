@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { ActionButton, ErrorMessage, Field, PrimarySubmit, TextAreaField } from "@/features/admin/ui";
@@ -60,7 +60,7 @@ export function ProgramEditorSheet({ open, program, pending, error, onClose, onS
       onClick={(event) => {
         if (event.target === event.currentTarget) requestClose();
       }}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-none translate-x-full overflow-hidden border-l border-border bg-background p-0 text-foreground shadow-xl transition-transform duration-200 ease-out backdrop:bg-foreground/40 open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none sm:w-[30rem]"
+      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-none translate-x-full overflow-hidden border-l border-border bg-background p-0 text-foreground shadow-xl transition-transform duration-200 ease-out backdrop:bg-foreground/40 open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none sm:w-120"
     >
       {open ? (
         <ProgramForm
@@ -131,7 +131,7 @@ function ProgramForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors, isDirty },
   } = useForm<ProgrammeFormValues>({
@@ -149,8 +149,11 @@ function ProgramForm({
     onDirtyChange(isDirty || file !== null);
   }, [isDirty, file, onDirtyChange]);
 
-  const imageUrl = (watch("image") ?? "").trim();
-  const descriptionLength = watch("description").length;
+  const image = useWatch({ control, name: "image" });
+  const description = useWatch({ control, name: "description" });
+  const title = useWatch({ control, name: "title" });
+  const imageUrl = (image ?? "").trim();
+  const descriptionLength = description.length;
 
   return (
     <form noValidate onSubmit={handleSubmit((values) => onSubmit(values, file))} className="flex h-full flex-col">
@@ -212,7 +215,7 @@ function ProgramForm({
           <ImageDropzone
             file={file}
             currentUrl={imageUrl}
-            title={watch("title")}
+            title={title}
             enabled={isImageUploadConfigured}
             error={fileError}
             onSelect={(next) => {

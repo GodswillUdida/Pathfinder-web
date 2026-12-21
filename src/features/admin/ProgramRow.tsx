@@ -48,7 +48,7 @@ export function ProgramRow({
       aria-busy={busy || undefined}
       className={cn(
         "grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 transition-colors sm:px-5 lg:grid-cols-[3.5rem_minmax(0,1fr)_auto] lg:items-center",
-        confirmingDelete ? "bg-destructive/[0.04]" : "hover:bg-muted/30",
+        confirmingDelete ? "bg-destructive/4" : "hover:bg-muted/30",
         busy && "opacity-70",
       )}
     >
