@@ -623,7 +623,7 @@ export async function resumeInstructorTopicVideo(
   }
   const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
     `/topics/${topicId}/video-upload`,
-    {},
+    { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
   );
   const credentials = requireData(credentialsResponse);
   await uploadBunnyTus(file, credentials, topicId, onProgress);
@@ -669,7 +669,7 @@ export async function createInstructorTopic(
     try {
       const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
         `/topics/${topic.id}/video-upload`,
-        {},
+        { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
       );
       const credentials = requireData(credentialsResponse);
       await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
