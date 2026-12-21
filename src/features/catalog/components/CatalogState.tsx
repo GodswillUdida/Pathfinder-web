@@ -42,7 +42,7 @@ export function CatalogSkeleton({ count = 6 }: { count?: number }) {
           key={index}
           className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 motion-safe:animate-pulse"
         >
-          {/* 16:9 Thumbnail Skeleton */}
+          {/* Course card thumbnail ratio */}
           <div className="aspect-[16/10] rounded-lg bg-secondary/80" />
 
           {/* Content Skeleton */}
