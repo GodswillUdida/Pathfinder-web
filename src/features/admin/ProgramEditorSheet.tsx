@@ -54,7 +54,6 @@ export function ProgramEditorSheet({ open, program, pending, error, onClose, onS
       onClose={() => {
         dirtyRef.current = false;
         setConfirmDiscard(false);
-        onClose();
       }}
       onCancel={(event) => {
         event.preventDefault();
