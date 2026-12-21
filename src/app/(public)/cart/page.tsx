@@ -189,7 +189,7 @@ export default function CartPage() {
                     type="button"
                     onClick={() => removeItem(item.pricingId)}
                     aria-label={`Remove ${item.title} from cart`}
-                    className="inline-flex h-9 w-fit shrink-0 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/5 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-9 w-fit shrink-0 items-center gap-1.5 rounded-md border border-border/80 bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/5 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="size-3.5" aria-hidden />
                     Remove
@@ -201,7 +201,7 @@ export default function CartPage() {
 
           {/* Order summary */}
           <aside className="lg:sticky lg:top-24">
-            <div className="rounded-lg border border-border/90 bg-card p-6 ">
+            <div className="rounded-lg border border-border/90 bg-card p-6">
               <h2 className="font-display text-lg font-semibold text-foreground">
                 Order summary
               </h2>
