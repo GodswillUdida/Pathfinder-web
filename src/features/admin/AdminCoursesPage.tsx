@@ -1,12 +1,11 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Plus, Search } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { PageHeader } from "@/features/dashboard/parts";
-import { ActionButton, EmptyState, ErrorMessage, PaginationBar, Skeleton } from "@/features/admin/ui";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { ActionButton, DebouncedSearchInput, ErrorMessage, PaginationBar, Skeleton } from "@/features/admin/ui";
 import { type CourseFormValues } from "@/features/admin/schemas";
 import {
   COURSES_PAGE_SIZE, courseKeys, listCourses, saveCourse, transitionCourse,
@@ -43,8 +42,7 @@ function CoursesWorkspace() {
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const offset = (page-1)*COURSES_PAGE_SIZE;
   const urlSearch = params.get("q") ?? "";
-  const [searchInput,setSearchInput]=useState(urlSearch);
-  const search=useDebouncedValue(searchInput,250).trim();
+  const search=urlSearch;
   const [editorOpen,setEditorOpen]=useState(false);
   const [editing,setEditing]=useState<AdminCourse|null>(null);
   const [notice,setNotice]=useState("");
@@ -58,17 +56,7 @@ function CoursesWorkspace() {
     const query=next.toString();router[mode](query?`${pathname}?${query}`:pathname,{scroll:false});
   },[params,pathname,router]);
 
-  const lastUrlSearch=useRef(urlSearch);
-  useEffect(()=>{
-    if(lastUrlSearch.current!==urlSearch){
-      lastUrlSearch.current=urlSearch;
-      setSearchInput(urlSearch);
-      return;
-    }
-    if(search!==urlSearch)navigate({q:search},"replace");
-    // URL changes from browser history take precedence over stale debounced input.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[search,urlSearch]);
+
 
   const filters=useMemo<CourseFilters>(()=>({search,status,offset}),[search,status,offset]);
   const courses=useQuery({queryKey:courseKeys.list(filters),queryFn:()=>listCourses(filters),placeholderData:keepPreviousData});
@@ -113,10 +101,7 @@ function CoursesWorkspace() {
         <h2 id="course-register-heading" className="sr-only">Course catalogue</h2>
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden/>
-              <input type="search" maxLength={100} aria-label="Search courses" value={searchInput} onChange={(event)=>setSearchInput(event.target.value)} placeholder="Search title, code or description" className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"/>
-            </div>
+            <DebouncedSearchInput key={urlSearch} value={urlSearch} onSearch={(value)=>navigate({q:value},"replace")} label="Search courses" placeholder="Search title, code or description"/>
             <div role="group" aria-label="Filter courses by status" className="flex gap-1 rounded-md border border-border bg-muted/30 p-1">
               {STATUS_OPTIONS.map((option)=><button key={option.value||"all"} type="button" aria-pressed={status===option.value} onClick={()=>navigate({status:option.value})} className={`min-h-8 rounded px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${status===option.value?"bg-background text-foreground shadow-sm":"text-muted-foreground hover:text-foreground"}`}>{option.label}</button>)}
             </div>
