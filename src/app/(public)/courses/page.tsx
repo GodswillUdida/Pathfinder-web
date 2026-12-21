@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function CoursesPage() {
   return (
     <section className="page-container section-y">
-      <Suspense fallback={<CatalogSkeleton />}>
+      <Suspense fallback={<CourseDiscoverySkeleton />}>
         <CourseDiscovery />
       </Suspense>
     </section>
