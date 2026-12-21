@@ -78,7 +78,7 @@ function CohortsWorkspace() {
       const parsed = cohortFormSchema.parse(values);
       return saveCohort(id, {
         name: parsed.name.trim(),
-        ...(parsed.slug.trim() ? { slug: parsed.slug.trim() } : {}),
+        ...(parsed.slug?.trim() ? { slug: parsed.slug.trim() } : {}),
         description: parsed.description.trim() || null,
         centre: parsed.centre.trim() || null,
         startsAt: parsed.startsAt ? new Date(parsed.startsAt).toISOString() : null,
