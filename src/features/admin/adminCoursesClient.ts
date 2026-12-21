@@ -67,8 +67,8 @@ export async function saveCourse(id: string | null, values: CourseFormValues) {
     description: values.description.trim(),
     level: values.level,
     issuesCertificate: values.issuesCertificate,
-    thumbnail: values.thumbnail.trim() || undefined,
-    videoPreview: values.videoPreview.trim() || undefined,
+    thumbnail: values.thumbnail?.trim() || undefined,
+    videoPreview: values.videoPreview?.trim() || undefined,
   };
   const response = id
     ? await apiClient.patch<AdminCourse>(`/courses/${encodeURIComponent(id)}`, metadata)
