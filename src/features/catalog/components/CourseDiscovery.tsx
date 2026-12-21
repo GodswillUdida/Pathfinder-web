@@ -16,7 +16,7 @@ import { PublicCourseCard } from "./PublicCourseCard";
 
 const PAGE_SIZE = 24;
 
-function CourseGridSkeleton() {
+export function CourseDiscoverySkeleton() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
       {Array.from({ length: 6 }, (_, index) => (
@@ -225,7 +225,7 @@ export function CourseDiscovery() {
 
         <div aria-busy={isPending || coursesQuery.isPlaceholderData} className="space-y-5">
           {isPending ? (
-            <CourseGridSkeleton />
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading courses"><CourseGridSkeleton /></div>
           ) : isError ? (
             <CatalogState
               title="We couldn’t load the courses"
