@@ -39,7 +39,14 @@ export function CoursePlayer({ courseSlug, topicId }: { courseSlug: string; topi
     queryKey: ["learner", "module-topics", selected?.moduleId],
     queryFn: () => learnerApi.moduleTopics(selected!.moduleId),
     enabled: Boolean(selected?.moduleId),
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: (query) =>
+      query.state.data?.data?.some((topic) =>
+        topic.id === selected?.id &&
+        topic.contentType === "VIDEO" &&
+        topic.videoAsset?.status !== "READY" &&
+        ["QUEUED", "PROCESSING", "UPLOADED"].includes(topic.videoAsset?.status ?? "QUEUED"),
+      ) ? 5_000 : false,
   });
   const selectedTopicContent = moduleTopicsQuery.data?.data?.find((topic) => topic.id === selected?.id);
   const selectedResources = selectedTopicContent?.resources ?? [];
