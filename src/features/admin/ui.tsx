@@ -289,6 +289,14 @@ export function DebouncedSearchInput({
     if (debounced !== value) onSearch(debounced);
   }, [debounced, value, onSearch]);
 
+  useEffect(() => {
+    const syncFromHistory = () => {
+      setInput(new URLSearchParams(window.location.search).get("q") ?? "");
+    };
+    window.addEventListener("popstate", syncFromHistory);
+    return () => window.removeEventListener("popstate", syncFromHistory);
+  }, []);
+
   return (
     <div className="relative sm:w-72">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
