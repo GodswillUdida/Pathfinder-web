@@ -537,3 +537,14 @@ function ProgramsWorkspace() {
     </div>
   );
 }
+
+export {
+  AdminApplicationsPage,
+  AdminAnnouncementsPage,
+  AdminEnrollmentsPage,
+  AdminCertificatesPage,
+  AdminCohortsPage,
+  AdminStudentsPage,
+  AdminCoursesPage,
+} from "./AdminOtherOperationsPages";
+export { AdminTeamPage } from "./AdminTeamPage";
