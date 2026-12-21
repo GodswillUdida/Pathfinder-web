@@ -50,7 +50,6 @@ function CohortsWorkspace() {
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const urlSearch = params.get("q") ?? "";
   const search = urlSearch;
-  const [searchResetKey, setSearchResetKey] = useState(0);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCohort | null>(null);
   const [notice, setNotice] = useState("");
@@ -133,7 +132,7 @@ function CohortsWorkspace() {
         <h2 id="cohort-register-heading" className="sr-only">Cohort register</h2>
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <DebouncedSearchInput key={searchResetKey} value={urlSearch} onSearch={(value) => navigate({ q: value }, "replace")} label="Search cohorts" placeholder="Search name, slug or centre"/>
+            <DebouncedSearchInput value={urlSearch} onSearch={(value) => navigate({ q: value }, "replace")} label="Search cohorts" placeholder="Search name, slug or centre"/>
             <div role="group" aria-label="Filter cohorts by status" className="flex flex-wrap gap-1 rounded-md border border-border bg-muted/30 p-1">
               {STATUS_OPTIONS.map((option) => <button key={option.value || "all"} type="button" aria-pressed={status === option.value} onClick={() => navigate({ status: option.value })} className={`min-h-8 rounded px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${status === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{option.label}</button>)}
             </div>
@@ -144,7 +143,7 @@ function CohortsWorkspace() {
         {cohorts.isPending ? <div aria-label="Loading cohorts" className="divide-y divide-border">{Array.from({length:5},(_,i)=><div key={i} className="flex gap-4 px-5 py-5"><Skeleton className="h-10 w-10"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/3"/><Skeleton className="h-3 w-2/3"/></div></div>)}</div>
         : cohorts.isError && !cohorts.data ? <div className="p-5"><ErrorMessage message={cohorts.error.message}/><ActionButton className="mt-3" onClick={() => void cohorts.refetch()}>Try again</ActionButton></div>
         : items.length ? <ul className={`divide-y divide-border ${cohorts.isPlaceholderData ? "opacity-60" : ""}`}>{items.map((cohort)=><CohortRow key={cohort.id} cohort={cohort} busy={busy} onEdit={()=>openEdit(cohort)} onTransition={(next)=>{setError("");setNotice("");transition.mutate({id:cohort.id,status:next});}} onDelete={()=>{if(window.confirm(`Delete cohort “${cohort.name}”? Its audit history will be preserved.`)){setError("");setNotice("");remove.mutate(cohort.id);}}}/>)}</ul>
-        : <div className="flex flex-col items-center gap-3 px-6 py-14 text-center"><div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"><Users className="size-5" aria-hidden/></div><p className="text-sm font-semibold">{hasFilters ? "No cohorts match" : "No cohorts yet"}</p><p className="max-w-sm text-sm text-muted-foreground">{hasFilters ? "Try another search or status filter." : "Create a cohort to organise learners, instructors, course delivery and seat access."}</p>{hasFilters ? <ActionButton onClick={()=>{setSearchResetKey((key)=>key+1);navigate({q:"",status:""});}}>Clear filters</ActionButton> : <ActionButton variant="primary" onClick={openCreate}>Create first cohort</ActionButton>}</div>}
+        : <div className="flex flex-col items-center gap-3 px-6 py-14 text-center"><div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"><Users className="size-5" aria-hidden/></div><p className="text-sm font-semibold">{hasFilters ? "No cohorts match" : "No cohorts yet"}</p><p className="max-w-sm text-sm text-muted-foreground">{hasFilters ? "Try another search or status filter." : "Create a cohort to organise learners, instructors, course delivery and seat access."}</p>{!hasFilters ? <ActionButton variant="primary" onClick={openCreate}>Create first cohort</ActionButton> : null}</div>}
 
         <div className="px-4 pb-4 sm:px-5">
           <PaginationBar offset={(page-1)*COHORTS_PAGE_SIZE} pageSize={COHORTS_PAGE_SIZE} total={total} hasMore={hasMore} isFetching={cohorts.isFetching} onPrev={()=>navigate({page:Math.max(1,page-1)})} onNext={()=>navigate({page:page+1})}/>
