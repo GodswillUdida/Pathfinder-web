@@ -635,7 +635,7 @@ export async function createInstructorTopic(
   },
 ): Promise<InstructorTopic> {
   const { file, onProgress, signal, ...content } = input;
-  let response;
+  let topic: InstructorTopic;
   if (file) {
     const form = new FormData();
     form.append("title", content.title);
@@ -649,11 +649,10 @@ export async function createInstructorTopic(
       }]));
       form.append("resourceFiles", file);
     }
-    response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, form);
+    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, form));
   } else {
-    response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, content);
+    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, content));
   }
-  const topic = requireData(response);
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
     localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
