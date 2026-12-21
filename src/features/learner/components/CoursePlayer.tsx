@@ -39,13 +39,22 @@ export function CoursePlayer({ courseSlug, topicId }: { courseSlug: string; topi
     queryKey: ["learner", "module-topics", selected?.moduleId],
     queryFn: () => learnerApi.moduleTopics(selected!.moduleId),
     enabled: Boolean(selected?.moduleId),
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: (query) =>
+      query.state.data?.data?.some((topic) =>
+        topic.id === selected?.id &&
+        topic.contentType === "VIDEO" &&
+        topic.videoAsset?.status !== "READY" &&
+        ["QUEUED", "PROCESSING", "UPLOADED"].includes(topic.videoAsset?.status ?? "QUEUED"),
+      ) ? 5_000 : false,
   });
-  const selectedResources = moduleTopicsQuery.data?.data?.find((topic) => topic.id === selected?.id)?.resources ?? [];
+  const selectedTopicContent = moduleTopicsQuery.data?.data?.find((topic) => topic.id === selected?.id);
+  const selectedResources = selectedTopicContent?.resources ?? [];
+  const contentType = selectedTopicContent?.contentType ?? "VIDEO";
   const playbackQuery = useQuery({
     queryKey: ["learner", "topic-playback", selected?.id],
     queryFn: () => learnerApi.topicPlayback(selected!.id),
-    enabled: Boolean(selected?.id && selected.videoAsset?.status === "READY"),
+    enabled: Boolean(selected?.id && contentType === "VIDEO" && selectedTopicContent?.videoAsset?.status === "READY"),
     staleTime: 8 * 60_000,
     refetchOnWindowFocus: true,
   });
@@ -83,20 +92,23 @@ export function CoursePlayer({ courseSlug, topicId }: { courseSlug: string; topi
     <div className="mx-auto grid max-w-[1600px] gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <main className="min-w-0">
         {selected ? <>
-          <div className="overflow-hidden rounded-2xl border border-border bg-black">
+          {contentType === "VIDEO" ? <div className="overflow-hidden rounded-xl border border-border bg-black">
             <div className="aspect-video">
-              {selected.videoAsset?.status === "READY" && playbackQuery.data?.data?.playbackUrl ? <iframe key={selected.id} src={playbackQuery.data.data.playbackUrl} title={selected.title} className="size-full" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
-                selected.videoAsset?.status === "READY" && playbackQuery.isPending ? <div className="grid size-full place-items-center text-sm text-white/70">Preparing secure playback…</div> :
-                selected.videoAsset?.status === "READY" && playbackQuery.isError ? <div className="grid size-full place-items-center px-6 text-center text-sm text-white/70">Video playback could not be prepared. Refresh this lesson to request a new secure link.</div> :
+              {selectedTopicContent?.videoAsset?.status === "READY" && playbackQuery.data?.data?.playbackUrl ? <iframe key={selected.id} src={playbackQuery.data.data.playbackUrl} title={selected.title} className="size-full" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
+                selectedTopicContent?.videoAsset?.status === "READY" && playbackQuery.isPending ? <div className="grid size-full place-items-center text-sm text-white/70">Preparing secure playback…</div> :
+                selectedTopicContent?.videoAsset?.status === "READY" && playbackQuery.isError ? <div className="grid size-full place-items-center px-6 text-center text-sm text-white/70">Video playback could not be prepared. Refresh this lesson to request a new secure link.</div> :
                 <div className="grid size-full place-items-center px-6 text-center text-white/70"><PlayCircle className="mb-3 size-10" /><span>This lesson’s video is not ready yet.</span></div>}
             </div>
-          </div>
+          </div> : contentType === "ARTICLE" ? <article className="rounded-xl border border-border bg-card p-5 sm:p-8"><div className="mx-auto max-w-3xl whitespace-pre-wrap text-sm leading-7 text-foreground">{selectedTopicContent?.contentBody}</div></article> :
+          contentType === "URL" ? <section className="rounded-xl border border-border bg-card p-6"><p className="text-sm text-muted-foreground">External learning resource</p>{selectedTopicContent?.contentUrl ? <a href={selectedTopicContent.contentUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Open learning resource</a> : <p className="mt-2 text-sm text-muted-foreground">The resource URL is unavailable.</p>}</section> :
+          contentType === "PDF" ? <section className="overflow-hidden rounded-xl border border-border bg-card">{selectedResources.some((resource) => resource.type === "PDF" && resource.status === "READY" && resource.url) ? <iframe title={selected.title + " PDF"} src={selectedResources.find((resource) => resource.type === "PDF" && resource.status === "READY" && resource.url)?.url ?? undefined} className="h-[75vh] w-full" /> : <p className="p-6 text-sm text-muted-foreground">The PDF is still processing or is not available.</p>}</section> :
+          <section className="rounded-xl border border-border bg-card p-6"><h2 className="font-display text-lg font-semibold">Learning file</h2><p className="mt-2 text-sm text-muted-foreground">Download the attached learning material below.</p></section>}
           <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0"><p className="pf-eyebrow">{selected.moduleTitle}</p><h1 className="mt-2 font-display text-title font-semibold tracking-tight">{selected.title}</h1><p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 className="size-3.5" /> {duration(selected.durationSeconds)}</p></div>
             <Button onClick={() => complete.mutate()} disabled={completed.has(selected.id) || complete.isPending} variant={completed.has(selected.id) ? "outline" : "default"}>{completed.has(selected.id) ? <><CheckCircle2 className="size-4" /> Completed</> : complete.isPending ? "Saving…" : "Mark complete"}</Button>
           </div>
           {complete.isError ? <p role="alert" className="mt-3 text-sm text-destructive">{complete.error.message || "Could not save lesson progress."}</p> : null}
-          {selectedResources.length > 0 ? <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-lg font-semibold">Lesson materials</h2><ul className="mt-3 divide-y divide-border border-y border-border">{selectedResources.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium">{resource.title}</p><p className="mt-1 text-xs text-muted-foreground">{resource.type} · {resource.status.toLowerCase()}</p></div>{resource.type === "LINK" && resource.url && resource.status === "READY" ? <a href={resource.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">Open resource</a> : resource.status === "READY" ? <span className="text-xs text-muted-foreground">File download is not exposed by the current API</span> : null}</li>)}</ul></section> : moduleTopicsQuery.isError ? <p className="mt-6 text-xs text-muted-foreground">Lesson materials could not be loaded.</p> : null}
+          {selectedResources.length > 0 ? <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-lg font-semibold">Lesson materials</h2><ul className="mt-3 divide-y divide-border border-y border-border">{selectedResources.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-sm font-medium">{resource.title}</p><p className="mt-1 text-xs text-muted-foreground">{resource.type} · {resource.status.toLowerCase()}</p></div>{resource.type === "LINK" && resource.url && resource.status === "READY" ? <a href={resource.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">Open resource</a> : resource.status === "READY" && resource.url ? <a href={resource.url} target="_blank" rel="noopener noreferrer" download className="text-sm font-semibold text-primary hover:underline">Open file</a> : resource.status === "READY" ? <span className="text-xs text-muted-foreground">File URL unavailable</span> : null}</li>)}</ul></section> : moduleTopicsQuery.isError ? <p className="mt-6 text-xs text-muted-foreground">Lesson materials could not be loaded.</p> : null}
           <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-border pt-5">
             {previous ? <Link href={"/learn/" + courseSlug + "/" + previous.id} className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Previous lesson</Link> : <span />}
             {next ? <Link href={"/learn/" + courseSlug + "/" + next.id} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Next lesson <ArrowRight className="size-4" /></Link> : <Link href="/my-learning" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Back to my learning <ArrowRight className="size-4" /></Link>}

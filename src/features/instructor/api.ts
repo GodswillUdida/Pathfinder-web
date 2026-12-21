@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { uploadBunnyTus, type BunnyTusCredentials } from "./bunnyTusUpload";
 
 export interface InstructorDashboardStatistics {
   assignedCourses: number;
@@ -545,6 +546,9 @@ export interface InstructorModule {
 export interface InstructorTopic {
   id: string;
   title: string;
+  contentType: "VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF";
+  contentBody: string | null;
+  contentUrl: string | null;
   slug: string;
   moduleId: string;
   position: number;
@@ -560,7 +564,7 @@ export interface InstructorTopic {
   } | null;
   resources: Array<{
     id: string;
-    type: "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+    type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
     title: string;
     url: string | null;
     mimeType: string | null;
@@ -596,15 +600,85 @@ export async function fetchInstructorModuleTopics(moduleId: string): Promise<Ins
   return requireData(response);
 }
 
-export async function createInstructorVideoTopic(
+export class InstructorTopicUploadError extends Error {
+  constructor(message: string, public readonly topicId: string) {
+    super(message);
+    this.name = "InstructorTopicUploadError";
+  }
+}
+
+export async function resumeInstructorTopicVideo(
   moduleId: string,
-  input: { title: string; video: File },
+  topicId: string,
+  file: File,
+  onProgress: (percentage: number) => void,
+): Promise<void> {
+  const identityKey = `pathfinder:pending-topic-file:${topicId}`;
+  const savedIdentity = localStorage.getItem(identityKey);
+  const currentIdentity = JSON.stringify({
+    name: file.name, size: file.size, lastModified: file.lastModified, type: file.type,
+  });
+  if (!savedIdentity || savedIdentity !== currentIdentity) {
+    throw new Error("Choose the exact original file to resume this upload.");
+  }
+  const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
+    `/topics/${topicId}/video-upload`,
+    { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
+  );
+  const credentials = await requireData(credentialsResponse);
+  await uploadBunnyTus(file, credentials, topicId, onProgress);
+  localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+  localStorage.removeItem(identityKey);
+}
+
+export async function createInstructorTopic(
+  moduleId: string,
+  input: {
+    title: string;
+    contentType: InstructorTopic["contentType"];
+    contentBody?: string;
+    contentUrl?: string;
+    file?: File;
+    onProgress?: (percentage: number) => void;
+    signal?: AbortSignal;
+  },
 ): Promise<InstructorTopic> {
-  const form = new FormData();
-  form.append("title", input.title);
-  form.append("video", input.video);
-  const response = await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form);
-  return requireData(response);
+  const { file, onProgress, signal, ...content } = input;
+  let topic: InstructorTopic;
+  if (file && content.contentType !== "VIDEO") {
+    const form = new FormData();
+    form.append("title", content.title);
+    form.append("contentType", content.contentType);
+    form.append("resources", JSON.stringify([{
+      type: content.contentType === "PDF" ? "PDF" : "FILE",
+      title: file.name,
+    }]));
+    form.append("resourceFiles", file);
+    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
+  } else {
+    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
+  }
+  if (content.contentType === "VIDEO") {
+    if (!file) throw new Error("Select a video file to upload.");
+    localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
+    localStorage.setItem(`pathfinder:pending-topic-file:${topic.id}`, JSON.stringify({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type }));
+    try {
+      const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
+        `/topics/${topic.id}/video-upload`,
+        { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
+      );
+      const credentials = await requireData(credentialsResponse);
+      await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
+      localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+      localStorage.removeItem(`pathfinder:pending-topic-file:${topic.id}`);
+    } catch (error) {
+      throw new InstructorTopicUploadError(
+        error instanceof Error ? error.message : "Video upload was interrupted.",
+        topic.id,
+      );
+    }
+  }
+  return topic;
 }
 
 export async function updateInstructorTopic(
