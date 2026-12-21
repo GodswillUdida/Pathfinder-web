@@ -613,6 +613,14 @@ export async function resumeInstructorTopicVideo(
   file: File,
   onProgress: (percentage: number) => void,
 ): Promise<void> {
+  const identityKey = `pathfinder:pending-topic-file:${topicId}`;
+  const savedIdentity = localStorage.getItem(identityKey);
+  const currentIdentity = JSON.stringify({
+    name: file.name, size: file.size, lastModified: file.lastModified, type: file.type,
+  });
+  if (!savedIdentity || savedIdentity !== currentIdentity) {
+    throw new Error("Choose the exact original file to resume this upload.");
+  }
   const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
     `/topics/${topicId}/video-upload`,
     {},
@@ -620,6 +628,7 @@ export async function resumeInstructorTopicVideo(
   const credentials = requireData(credentialsResponse);
   await uploadBunnyTus(file, credentials, topicId, onProgress);
   localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+  localStorage.removeItem(identityKey);
 }
 
 export async function createInstructorTopic(
@@ -656,6 +665,7 @@ export async function createInstructorTopic(
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
     localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
+    localStorage.setItem(`pathfinder:pending-topic-file:${topic.id}`, JSON.stringify({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type }));
     try {
       const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
         `/topics/${topic.id}/video-upload`,
@@ -664,6 +674,7 @@ export async function createInstructorTopic(
       const credentials = requireData(credentialsResponse);
       await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
       localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+      localStorage.removeItem(`pathfinder:pending-topic-file:${topic.id}`);
     } catch (error) {
       throw new InstructorTopicUploadError(
         error instanceof Error ? error.message : "Video upload was interrupted.",
