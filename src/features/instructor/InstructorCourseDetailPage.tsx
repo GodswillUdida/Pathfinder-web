@@ -134,8 +134,10 @@ function ModuleEditor({
     },
     onSuccess: async () => {
       setPendingVideoTopicId(null);
+      setAddingTopic(false);
       setVideo(null);
       setUploadProgress(0);
+      addTopic.reset();
       await invalidate();
     },
   });
@@ -285,7 +287,7 @@ function ModuleEditor({
                 {resumeUpload.isError ? <p role="alert" className="text-xs text-destructive">{resumeUpload.error.message}</p> : null}
               </div> : null}
               {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : "Create topic"}</button></div>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending || !!pendingVideoTopicId} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : "Create topic"}</button></div>
             </form>
           ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add topic</button>}
         </div>
