@@ -564,7 +564,7 @@ export interface InstructorTopic {
   } | null;
   resources: Array<{
     id: string;
-    type: "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+    type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
     title: string;
     url: string | null;
     mimeType: string | null;
@@ -619,7 +619,7 @@ export async function createInstructorTopic(
     form.append("title", content.title);
     form.append("contentType", content.contentType);
     form.append("resources", JSON.stringify([{
-      type: content.contentType === "PDF" ? "PDF" : content.contentType === "FILE" ? "WORD" : "PDF",
+      type: content.contentType === "PDF" ? "PDF" : "FILE",
       title: file.name,
     }]));
     form.append("resourceFiles", file);
