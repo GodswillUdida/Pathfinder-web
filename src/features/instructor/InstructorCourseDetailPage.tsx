@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -62,11 +62,6 @@ function ModuleEditor({
   const [topicUrl, setTopicUrl] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
-  useEffect(() => {
-    const pendingId = localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`);
-    setPendingVideoTopicId(pendingId);
-    if (pendingId) setAddingTopic(true);
-  }, [module.id]);
   const [formError, setFormError] = useState<string | null>(null);
 
   const topics = useQuery({
@@ -262,9 +257,9 @@ function ModuleEditor({
         <div className="mt-3 border-t border-border pt-3">
           {addingTopic ? (
             <form onSubmit={submitTopic} className="grid gap-3">
-              <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
+              {pendingVideoTopicId ? <p className="text-xs text-muted-foreground">Resuming the existing topic upload. No duplicate topic will be created.</p> : <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
                 <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-              </label>
+              </label>}
               <label className="grid gap-1 text-xs font-medium text-foreground">Topic type
                 <select value={topicType} disabled={!!pendingVideoTopicId} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
                   <option value="VIDEO">Video</option><option value="ARTICLE">Article</option><option value="PDF">PDF</option><option value="FILE">File</option><option value="URL">External URL</option>
@@ -281,6 +276,16 @@ function ModuleEditor({
                 <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
               </label> : null}
               {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
+              {!pendingVideoTopicId ? <button type="button" onClick={() => {
+                const pendingId = localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`);
+                if (pendingId) {
+                  setPendingVideoTopicId(pendingId);
+                  setTopicType("VIDEO");
+                  setFormError(null);
+                } else {
+                  setFormError("No interrupted video upload was found for this module.");
+                }
+              }} className="min-h-9 justify-self-start text-xs font-semibold text-primary hover:underline">Resume an interrupted video upload</button> : null}
               {pendingVideoTopicId ? <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">An upload for this topic was interrupted. Select the same original file to resume from the last acknowledged chunk.</p>
                 <label className="grid gap-1 text-xs font-medium">Original video file
