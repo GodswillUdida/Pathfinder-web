@@ -83,6 +83,7 @@ export async function uploadBunnyTus(
       if (!Number.isFinite(offset) || offset < 0 || offset > file.size) {
         throw new Error("Bunny returned an invalid upload offset.");
       }
+      onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
       if (offset === file.size) {
         localStorage.removeItem(storageKey);
         onProgress(100);
