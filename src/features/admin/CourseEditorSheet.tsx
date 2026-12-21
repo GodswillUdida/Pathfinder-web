@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -78,7 +78,7 @@ function CourseForm({
     enabled: !course,
   });
 
-  const { register, handleSubmit, watch, setValue, formState: { errors, isDirty } } = useForm<CourseFormValues>({
+  const { register, handleSubmit, control, setValue, formState: { errors, isDirty } } = useForm<CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
     mode: "onTouched",
     defaultValues: {
@@ -97,7 +97,7 @@ function CourseForm({
       issuesCertificate: course?.issuesCertificate ?? false,
     },
   });
-  const isFree = watch("isFree");
+  const isFree = useWatch({ control, name: "isFree" });
   useEffect(() => { onDirtyChange(isDirty); }, [isDirty, onDirtyChange]);
 
   return (
