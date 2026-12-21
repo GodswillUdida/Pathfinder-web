@@ -1,5 +1,8 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { AdminStudentsPage } from "@/features/admin/AdminOperationsPages";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Student management" };
+
+export default function AdminStudentsRoute() {
+  return <AdminStudentsPage />;
 }

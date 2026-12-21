@@ -1,82 +1,301 @@
 import { apiClient } from "@/lib/api/client";
 
+export interface InstructorDashboardStatistics {
+  assignedCourses: number;
+  assignedCohorts: number;
+  activeStudents: number;
+  upcomingSessions: number;
+  completedSessions: number;
+  pendingSessions: number;
+}
+
+export interface InstructorDashboardSession {
+  id: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
+  deliveryMode: "ONLINE" | "PHYSICAL" | "HYBRID";
+  cohorts: Array<{
+    cohort: {
+      id: string;
+      name: string;
+    };
+  }>;
+}
+
+export interface InstructorDashboardData {
+  statistics: InstructorDashboardStatistics;
+  upcomingSessions: InstructorDashboardSession[];
+}
+
+export interface InstructorCohort {
+  id: string;
+  name: string;
+  slug: string;
+  centre: string | null;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  _count: {
+    members: number;
+    courses: number;
+  };
+}
+
+export interface InstructorSession {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  provider: "ZOOM" | "GOOGLE_MEET" | "MICROSOFT_TEAMS" | "JITSI" | "LIVEKIT" | "OTHER";
+  status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
+  deliveryMode: "ONLINE" | "PHYSICAL" | "HYBRID";
+  attendanceEnabled: boolean;
+  joinUrl: string | null;
+  fallbackJoinUrl: string | null;
+  course: { id: string; title: string; code: string | null } | null;
+  cohorts: Array<{ cohort: { id: string; name: string } }>;
+}
+
+export interface InstructorPageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CreateInstructorSessionInput {
+  title: string;
+  description?: string;
+  startsAt: string;
+  endsAt: string;
+  provider: InstructorSession["provider"];
+  joinUrl: string;
+  cohortIds: string[];
+  listedPublicly: boolean;
+}
+
+async function requireData<T>(response: {
+  success: boolean;
+  data?: T;
+  message?: string;
+}): Promise<T> {
+  if (!response.success || response.data == null) {
+    throw new Error(response.message ?? "The request could not be completed");
+  }
+  return response.data;
+}
+
+/** GET /api/v1/instructor/dashboard — scope is derived from the authenticated role. */
+export async function fetchInstructorDashboard(): Promise<InstructorDashboardData> {
+  const response = await apiClient.get<InstructorDashboardData>("/instructor/dashboard");
+  return requireData(response);
+}
+
+export async function fetchInstructorCohorts(): Promise<InstructorCohort[]> {
+  const response = await apiClient.get<InstructorCohort[]>("/instructor/cohorts?page=1&limit=100");
+  return requireData(response);
+}
+
+export async function fetchInstructorSessions(
+  query: { page?: number; limit?: number; status?: InstructorSession["status"] } = {},
+): Promise<{ data: InstructorSession[]; meta?: InstructorPageMeta }> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.status) params.set("status", query.status);
+
+  const response = await apiClient.get<InstructorSession[]>(
+    `/instructor/sessions?${params.toString()}`,
+  );
+  return {
+    data: await requireData(response),
+    meta: response.meta as InstructorPageMeta | undefined,
+  };
+}
+
+export async function createInstructorSession(
+  input: CreateInstructorSessionInput,
+): Promise<InstructorSession> {
+  const response = await apiClient.post<InstructorSession>("/instructor/sessions", { ...input });
+  return requireData(response);
+}
+
+export async function transitionInstructorSession(
+  sessionId: string,
+  status: "LIVE" | "ENDED" | "CANCELLED",
+  reason?: string,
+): Promise<InstructorSession> {
+  const response = await apiClient.post<InstructorSession>(
+    `/instructor/sessions/${sessionId}/transition`,
+    { status, ...(reason ? { reason } : {}) },
+  );
+  return requireData(response);
+}
+
+
+export interface InstructorAttendanceRow {
+  id: string;
+  sessionId: string;
+  userId: string;
+  outcome: "PRESENT" | "LATE" | "LEFT_EARLY" | "ABSENT" | "EXCUSED" | "UNVERIFIED";
+  state: "PROVISIONAL" | "FINALIZED" | "REOPENED";
+  attendedSeconds: number;
+  requiredSeconds: number;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    profileImage: string | null;
+  };
+}
+
+export interface InstructorSessionDetail extends InstructorSession {
+  qrAttendanceEnabled: boolean;
+  passcode?: string | null;
+  recordingUrl?: string | null;
+  _count?: { attendances: number };
+}
+
+export async function fetchInstructorSession(sessionId: string): Promise<InstructorSessionDetail> {
+  const response = await apiClient.get<InstructorSessionDetail>(`/instructor/sessions/${sessionId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorSessionAttendance(
+  sessionId: string,
+): Promise<InstructorAttendanceRow[]> {
+  const response = await apiClient.get<InstructorAttendanceRow[]>(
+    `/instructor/sessions/${sessionId}/attendance`,
+  );
+  return requireData(response);
+}
+
+export async function initializeInstructorAttendanceRoster(
+  sessionId: string,
+): Promise<{ rosterSize: number; created: number }> {
+  const response = await apiClient.post<{ rosterSize: number; created: number }>(
+    `/instructor/sessions/${sessionId}/attendance/roster`,
+  );
+  return requireData(response);
+}
+
+export async function submitInstructorAttendanceSheet(
+  sessionId: string,
+  entries: Array<{ userId: string; present: boolean }>,
+): Promise<unknown> {
+  const response = await apiClient.post<unknown>(
+    `/instructor/sessions/${sessionId}/attendance/sheet`,
+    { entries },
+  );
+  return requireData(response);
+}
+
+export async function finalizeInstructorSessionAttendance(
+  sessionId: string,
+): Promise<{ finalized: number; skippedUnverified: number }> {
+  const response = await apiClient.post<{ finalized: number; skippedUnverified: number }>(
+    `/instructor/sessions/${sessionId}/attendance/finalize`,
+  );
+  return requireData(response);
+}
+
+
 export interface InstructorAnnouncement {
   id: string;
   title: string;
   body: string;
   audience: "ALL_STUDENTS" | "TARGETED";
   status: "DRAFT" | "SCHEDULED" | "PUBLISHING" | "PUBLISHED" | "FAILED" | "CANCELLED";
+  sendEmail: boolean;
   isPinned: boolean;
   scheduledFor: string | null;
   publishedAt: string | null;
-  recipientCount: number | null;
+  recipientCount: number;
+  createdById: string;
   createdAt: string;
+  updatedAt: string;
   targets: Array<{ id: string; cohortId: string | null; courseId: string | null }>;
 }
 
-export interface InstructorDashboard {
-  statistics: {
-    assignedCourses: number;
-    assignedCohorts: number;
-    activeStudents: number;
-    upcomingSessions: number;
-    completedSessions: number;
-    pendingSessions: number;
-  };
-  upcomingSessions: Array<{
-    id: string;
-    title: string;
-    startsAt: string;
-    endsAt: string;
-    status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
-    deliveryMode: string;
-    cohorts: Array<{ cohort: { id: string; name: string } }>;
-  }>;
+export interface CreateInstructorAnnouncementInput {
+  title: string;
+  body: string;
+  audience: "ALL_STUDENTS" | "TARGETED";
+  cohortIds?: string[];
+  sendEmail: false;
+  isPinned: boolean;
+  publish: boolean;
 }
 
-/** Dashboard data is computed by the instructor-scoped backend endpoint. */
-export async function getInstructorDashboard(): Promise<InstructorDashboard> {
-  const response = await apiClient.get<InstructorDashboard>("/instructor/dashboard");
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load your teaching overview.");
-  }
-  return response.data;
-}
-
-/**
- * The instructor route applies assignment-scoped filtering. Do not substitute
- * the admin route or a public announcements endpoint here.
- */
-export async function getInstructorAnnouncements(): Promise<InstructorAnnouncement[]> {
+export async function fetchInstructorAnnouncementsPage(
+  query: { page?: number; limit?: number; status?: InstructorAnnouncement["status"] } = {},
+): Promise<{ data: InstructorAnnouncement[]; meta?: InstructorPageMeta }> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 20),
+  });
+  if (query.status) params.set("status", query.status);
   const response = await apiClient.get<InstructorAnnouncement[]>(
-    "/instructor/announcements?page=1&limit=6",
-  ) as InstructorListResponse<InstructorAnnouncement[]>;
-
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load your announcements.");
-  }
-
-  return response.data;
+    `/instructor/announcements?${params.toString()}`,
+  );
+  return {
+    data: await requireData(response),
+    meta: response.meta as InstructorPageMeta | undefined,
+  };
 }
 
+export async function fetchInstructorAnnouncements(
+  query: { page?: number; limit?: number; status?: InstructorAnnouncement["status"] } = {},
+): Promise<InstructorAnnouncement[]> {
+  return (await fetchInstructorAnnouncementsPage(query)).data;
+}
+
+export async function createInstructorAnnouncement(
+  input: CreateInstructorAnnouncementInput,
+): Promise<InstructorAnnouncement> {
+  const response = await apiClient.post<InstructorAnnouncement>(
+    "/instructor/announcements",
+    { ...input },
+  );
+  return requireData(response);
+}
+
+export async function transitionInstructorAnnouncement(
+  id: string,
+  action: "publish" | "unpublish" | "archive",
+): Promise<InstructorAnnouncement> {
+  const response = await apiClient.post<InstructorAnnouncement>(
+    `/instructor/announcements/${id}/${action}`,
+  );
+  return requireData(response);
+}
+
+
+// Read-only course and cohort management contracts exposed by the Instructor API.
 export interface InstructorCourseSummary {
   id: string;
+  instructorId: string | null;
   title: string;
   slug: string;
   code: string | null;
   description: string | null;
   thumbnail: string | null;
-  level: string;
+  level: string | null;
   status: string;
   totalDurationSeconds: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface InstructorCourseDetail extends InstructorCourseSummary {
+export interface InstructorCourse extends InstructorCourseSummary {
   modules: Array<{
     id: string;
     title: string;
+    description: string | null;
     position: number;
     totalDurationSeconds: number;
     topics: Array<{
@@ -86,83 +305,18 @@ export interface InstructorCourseDetail extends InstructorCourseSummary {
       durationSeconds: number;
     }>;
   }>;
-  _count: {
-    enrollments: number;
-    cohortCourses: number;
-  };
+  _count: { enrollments: number; cohortCourses: number };
 }
 
-export interface InstructorPageMeta {
-  page: number;
-  limit: number;
-  total: number;
-  pages: number;
-  hasMore: boolean;
-}
-
-interface InstructorListResponse<T> {
-  success: boolean;
-  message?: string;
-  data?: T;
-  meta?: InstructorPageMeta;
-}
-
-export interface InstructorCoursePage {
-  courses: InstructorCourseSummary[];
-  meta: InstructorPageMeta;
-}
-
-export async function getInstructorCourses(params: {
-  page: number;
-  limit: number;
-  search?: string;
-}): Promise<InstructorCoursePage> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-  });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-
-  const response = await apiClient.get<InstructorCourseSummary[]>(
-    `/instructor/courses?${query.toString()}`,
-  ) as InstructorListResponse<InstructorCourseSummary[]>;
-
-  if (!response.success || !response.data || !response.meta) {
-    throw new Error(response.message ?? "Could not load your assigned courses.");
-  }
-
-  return { courses: response.data, meta: response.meta };
-}
-
-export async function getInstructorCourse(courseId: string): Promise<InstructorCourseDetail> {
-  const response = await apiClient.get<InstructorCourseDetail>(
-    `/instructor/courses/${encodeURIComponent(courseId)}`,
-  );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load this course.");
-  }
-  return response.data;
-}
-
-
-export interface InstructorCohortSummary {
-  id: string;
-  name: string;
-  slug: string;
+export interface InstructorCohortDetail extends InstructorCohort {
   description: string | null;
-  centre: string | null;
-  status: string;
-  startsAt: string | null;
-  endsAt: string | null;
   completionPolicy: string;
-  createdAt: string;
-  updatedAt: string;
-  _count: { members: number; courses: number };
-  courses: Array<{ course: { id: string; title: string; code: string | null; status: string } }>;
-}
-
-export interface InstructorCohortDetail extends InstructorCohortSummary {
-  instructors: Array<{ user: { id: string; name: string; profileImage: string | null } }>;
+  courses: Array<{
+    course: { id: string; title: string; code: string | null; status: string };
+  }>;
+  instructors?: Array<{
+    user: { id: string; name: string | null; profileImage: string | null };
+  }>;
 }
 
 export interface InstructorCohortStudent {
@@ -176,79 +330,17 @@ export interface InstructorCohortStudent {
     id: string;
     studentCode: string | null;
     status: string;
-    user: { id: string; name: string; email: string; phone: string | null; profileImage: string | null };
+    user: {
+      id: string;
+      name: string | null;
+      email: string;
+      phone: string | null;
+      profileImage: string | null;
+    };
   };
 }
 
-export interface InstructorCohortPage {
-  cohorts: InstructorCohortSummary[];
-  meta: InstructorPageMeta;
-}
-
-export async function getInstructorCohorts(params: {
-  page: number;
-  limit: number;
-  search?: string;
-}): Promise<InstructorCohortPage> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-  });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-
-  const response = await apiClient.get<InstructorCohortSummary[]>(
-    `/instructor/cohorts?${query.toString()}`,
-  ) as InstructorListResponse<InstructorCohortSummary[]>;
-
-  if (!response.success || !response.data || !response.meta) {
-    throw new Error(response.message ?? "Could not load your assigned cohorts.");
-  }
-
-  return { cohorts: response.data, meta: response.meta };
-}
-
-export async function getInstructorCohort(cohortId: string): Promise<InstructorCohortDetail> {
-  const response = await apiClient.get<InstructorCohortDetail>(
-    `/instructor/cohorts/${encodeURIComponent(cohortId)}`,
-  );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load this cohort.");
-  }
-  return response.data;
-}
-
-export interface InstructorCohortStudentPage {
-  students: InstructorCohortStudent[];
-  meta: InstructorPageMeta;
-}
-
-export async function getInstructorCohortStudents(params: {
-  cohortId: string;
-  page: number;
-  limit: number;
-  search?: string;
-  status?: string;
-}): Promise<InstructorCohortStudentPage> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-  });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-  if (params.status) query.set("status", params.status);
-
-  const response = await apiClient.get<InstructorCohortStudent[]>(
-    `/instructor/cohorts/${encodeURIComponent(params.cohortId)}/students?${query.toString()}`,
-  ) as InstructorListResponse<InstructorCohortStudent[]>;
-
-  if (!response.success || !response.data || !response.meta) {
-    throw new Error(response.message ?? "Could not load this cohort roster.");
-  }
-
-  return { students: response.data, meta: response.meta };
-}
-
-
-export interface InstructorCourseLearner {
+export interface InstructorCourseStudent {
   id: string;
   status: string;
   source: string;
@@ -257,7 +349,7 @@ export interface InstructorCourseLearner {
   progressPercentage: number;
   user: {
     id: string;
-    name: string;
+    name: string | null;
     email: string;
     phone: string | null;
     profileImage: string | null;
@@ -265,32 +357,9 @@ export interface InstructorCourseLearner {
   };
 }
 
-export async function getInstructorCourseStudents(params: {
-  courseId: string;
-  page: number;
-  limit: number;
-  search?: string;
-}): Promise<{ students: InstructorCourseLearner[]; meta: InstructorPageMeta }> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-  });
-  if (params.search?.trim()) query.set("search", params.search.trim());
-
-  const response = await apiClient.get<InstructorCourseLearner[]>(
-    `/instructor/courses/${encodeURIComponent(params.courseId)}/students?${query.toString()}`,
-  ) as InstructorListResponse<InstructorCourseLearner[]>;
-
-  if (!response.success || !response.data || !response.meta) {
-    throw new Error(response.message ?? "Could not load this course roster.");
-  }
-
-  return { students: response.data, meta: response.meta };
-}
-
-export interface InstructorStudentDetail {
+export interface InstructorStudent {
   id: string;
-  name: string;
+  name: string | null;
   email: string;
   phone: string | null;
   profileImage: string | null;
@@ -300,7 +369,7 @@ export interface InstructorStudentDetail {
     studentCode: string | null;
     status: string;
     registrationSource: string;
-    registeredAt: string | null;
+    registeredAt: string;
     cohortMemberships: Array<{
       id: string;
       status: string;
@@ -320,196 +389,272 @@ export interface InstructorStudentDetail {
   }>;
 }
 
-export async function getInstructorStudent(studentId: string): Promise<InstructorStudentDetail> {
-  const response = await apiClient.get<InstructorStudentDetail>(
-    `/instructor/students/${encodeURIComponent(studentId)}`,
-  );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load this learner.");
-  }
-  return response.data;
+export interface InstructorProfile {
+  id: string;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  profileImage: string | null;
+  role: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+async function fetchPaged<T>(path: string): Promise<{ data: T[]; meta?: InstructorPageMeta }> {
+  const response = await apiClient.get<T[]>(path);
+  return { data: await requireData(response), meta: response.meta as InstructorPageMeta | undefined };
+}
+
+export async function fetchInstructorCourses(query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 20),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCourseSummary>(`/instructor/courses?${params.toString()}`);
+}
+
+export async function fetchInstructorCourse(courseId: string): Promise<InstructorCourse> {
+  const response = await apiClient.get<InstructorCourse>(`/instructor/courses/${courseId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorCourseStudents(courseId: string, query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCourseStudent>(`/instructor/courses/${courseId}/students?${params.toString()}`);
+}
+
+export async function fetchInstructorCohortList(query: { page?: number; limit?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  return fetchPaged<InstructorCohort>(`/instructor/cohorts?${params.toString()}`);
+}
+
+export async function fetchInstructorCohort(cohortId: string): Promise<InstructorCohortDetail> {
+  const response = await apiClient.get<InstructorCohortDetail>(`/instructor/cohorts/${cohortId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorCohortStudents(cohortId: string, query: { page?: number; limit?: number; search?: string; status?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    limit: String(query.limit ?? 50),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  return fetchPaged<InstructorCohortStudent>(`/instructor/cohorts/${cohortId}/students?${params.toString()}`);
+}
+
+export async function fetchInstructorStudent(studentId: string): Promise<InstructorStudent> {
+  const response = await apiClient.get<InstructorStudent>(`/instructor/students/${studentId}`);
+  return requireData(response);
+}
+
+export async function fetchInstructorProfile(): Promise<InstructorProfile> {
+  const response = await apiClient.get<InstructorProfile>("/instructor/profile");
+  return requireData(response);
+}
+
+export async function updateInstructorProfile(input: {
+  name?: string | null;
+  phone?: string | null;
+  profileImage?: string | null;
+}): Promise<InstructorProfile> {
+  const response = await apiClient.patch<InstructorProfile>("/instructor/profile", input);
+  return requireData(response);
 }
 
 
-export interface InstructorSessionSummary {
+export interface InstructorChatRoom {
+  id: string;
+  cohortId: string | null;
+  courseId: string | null;
+  name: string;
+  isReadOnly: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InstructorChatMessage {
+  id: string;
+  roomId: string;
+  senderId: string;
+  type: string;
+  body: string | null;
+  attachments: unknown[];
+  replyToId: string | null;
+  editedAt: string | null;
+  deletedAt: string | null;
+  createdAt: string;
+  sender: { id: string; name: string | null; role: string };
+}
+
+export async function fetchInstructorChatRooms(cohortId: string): Promise<InstructorChatRoom[]> {
+  const response = await apiClient.get<InstructorChatRoom[]>(`/cohorts/${cohortId}/chat/rooms`);
+  return requireData(response);
+}
+
+export async function fetchInstructorChatMessages(roomId: string): Promise<InstructorChatMessage[]> {
+  const response = await apiClient.get<InstructorChatMessage[]>(`/chat/rooms/${roomId}/messages?limit=100`);
+  return requireData(response);
+}
+
+export async function sendInstructorChatMessage(roomId: string, body: string): Promise<InstructorChatMessage> {
+  const response = await apiClient.post<InstructorChatMessage>(`/chat/rooms/${roomId}/messages`, {
+    body,
+    type: "TEXT",
+    attachments: [],
+  });
+  return requireData(response);
+}
+
+export async function markInstructorChatRead(roomId: string): Promise<void> {
+  const response = await apiClient.post<{ roomId: string; userId: string; lastReadAt: string }>(
+    `/chat/rooms/${roomId}/read`,
+    {},
+  );
+  await requireData(response);
+}
+
+
+export interface InstructorModule {
   id: string;
   title: string;
   description: string | null;
-  startsAt: string;
-  endsAt: string;
-  provider: string;
-  status: string;
-  deliveryMode: string;
-  attendanceEnabled: boolean;
-  joinUrl: string | null;
-  fallbackJoinUrl: string | null;
-  course: { id: string; title: string; code: string | null } | null;
-  cohorts: Array<{ cohort: { id: string; name: string } }>;
+  slug: string;
+  courseId: string;
+  position: number;
+  totalDurationSeconds: number;
+  topics: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    position: number;
+    durationSeconds: number;
+  }>;
 }
 
-export interface InstructorSessionDetail extends InstructorSessionSummary {
-  qrAttendanceEnabled: boolean;
-  passcode: string | null;
-  recordingUrl: string | null;
-  _count: { attendances: number };
-}
-
-export async function getInstructorSessions(params: {
-  page: number;
-  limit: number;
-  status?: string;
-  from?: string;
-  to?: string;
-}): Promise<{ sessions: InstructorSessionSummary[]; meta: InstructorPageMeta }> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-  });
-  if (params.status) query.set("status", params.status);
-  if (params.from) query.set("from", params.from);
-  if (params.to) query.set("to", params.to);
-
-  const response = await apiClient.get<InstructorSessionSummary[]>(
-    `/instructor/sessions?${query.toString()}`,
-  ) as InstructorListResponse<InstructorSessionSummary[]>;
-
-  if (!response.success || !response.data || !response.meta) {
-    throw new Error(response.message ?? "Could not load your teaching schedule.");
-  }
-
-  return { sessions: response.data, meta: response.meta };
-}
-
-export async function getInstructorSession(sessionId: string): Promise<InstructorSessionDetail> {
-  const response = await apiClient.get<InstructorSessionDetail>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}`,
-  );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not load this live session.");
-  }
-  return response.data;
-}
-
-export interface InstructorAttendanceRecord {
+export interface InstructorTopic {
   id: string;
-  sessionId: string;
-  userId: string;
-  cohortId: string | null;
-  outcome: string;
-  state: string;
-  attendedSeconds: number;
-  requiredSeconds: number | null;
-  firstCheckInAt: string | null;
-  lastCheckOutAt: string | null;
-  lateBySeconds: number | null;
-  leftEarlySeconds: number | null;
-  evidenceSource: string | null;
-  finalizedAt: string | null;
-  user: { id: string; name: string; email: string; profileImage: string | null };
+  title: string;
+  slug: string;
+  moduleId: string;
+  position: number;
+  durationSeconds: number;
+  createdAt: string;
+  updatedAt: string;
+  videoAsset: {
+    status: string;
+    provider: string;
+    thumbnailUrl: string | null;
+    durationSeconds: number | null;
+    readyAt: string | null;
+  } | null;
+  resources: Array<{
+    id: string;
+    type: "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+    title: string;
+    url: string | null;
+    mimeType: string | null;
+    sizeBytes: number | null;
+    status: string;
+    position: number;
+  }>;
 }
 
-export interface InstructorAttendanceSummary {
-  percentage: number | null;
-  qualified: number;
-  denominator: number;
-  excused: number;
-  unverified: number;
-  absent: number;
-  coverage: number;
-  total: number;
+export async function createInstructorModule(
+  courseId: string,
+  input: { title: string; description?: string },
+): Promise<InstructorModule> {
+  const response = await apiClient.post<InstructorModule>(`/modules/${courseId}`, input);
+  return requireData(response);
 }
 
-export async function getInstructorSessionAttendance(sessionId: string): Promise<{
-  records: InstructorAttendanceRecord[];
-  summary: InstructorAttendanceSummary;
-}> {
-  const response = await apiClient.get<InstructorAttendanceRecord[]>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance`,
-  ) as InstructorListResponse<InstructorAttendanceRecord[]> & {
-    meta?: { summary: InstructorAttendanceSummary };
-  };
-
-  if (!response.success || !response.data || !response.meta?.summary) {
-    throw new Error(response.message ?? "Could not load session attendance.");
-  }
-
-  return { records: response.data, summary: response.meta.summary };
+export async function updateInstructorModule(
+  moduleId: string,
+  input: { title?: string; description?: string; position?: number },
+): Promise<InstructorModule> {
+  const response = await apiClient.patch<InstructorModule>(`/modules/${moduleId}`, input);
+  return requireData(response);
 }
 
-export async function initializeInstructorAttendance(sessionId: string): Promise<{ rosterSize: number; created: number }> {
-  const response = await apiClient.post<{ rosterSize: number; created: number }>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/roster`,
+export async function deleteInstructorModule(moduleId: string): Promise<void> {
+  const response = await apiClient.delete<unknown>(`/modules/${moduleId}`);
+  if (!response.success) throw new Error(response.message ?? "Could not delete module");
+}
+
+export async function fetchInstructorModuleTopics(moduleId: string): Promise<InstructorTopic[]> {
+  const response = await apiClient.get<InstructorTopic[]>(`/topics/module/${moduleId}`);
+  return requireData(response);
+}
+
+export async function createInstructorVideoTopic(
+  moduleId: string,
+  input: { title: string; video: File },
+): Promise<InstructorTopic> {
+  const form = new FormData();
+  form.append("title", input.title);
+  form.append("video", input.video);
+  const response = await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form);
+  return requireData(response);
+}
+
+export async function updateInstructorTopic(
+  topicId: string,
+  input: { title: string },
+): Promise<void> {
+  const response = await apiClient.patch<unknown>(`/topics/${topicId}`, input);
+  if (!response.success) throw new Error(response.message ?? "Could not update topic");
+}
+
+export async function deleteInstructorTopic(topicId: string): Promise<void> {
+  const response = await apiClient.delete<unknown>(`/topics/${topicId}`);
+  if (!response.success) throw new Error(response.message ?? "Could not delete topic");
+}
+
+
+export async function updateInstructorSession(
+  sessionId: string,
+  input: {
+    title: string;
+    description?: string | null;
+    startsAt: string;
+    endsAt: string;
+    joinUrl?: string | null;
+  },
+): Promise<InstructorSession> {
+  const response = await apiClient.patch<InstructorSession>(
+    `/instructor/sessions/${sessionId}`,
+    input,
   );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not initialize the attendance roster.");
-  }
-  return response.data;
+  return requireData(response);
 }
 
-export async function openInstructorAttendanceQr(sessionId: string): Promise<{
+export interface InstructorQrAttendanceToken {
   token: string;
   expiresAt: string;
   sessionId: string;
   purpose: "CHECK_IN";
-}> {
-  const response = await apiClient.post<{
-    token: string;
-    expiresAt: string;
-    sessionId: string;
-    purpose: "CHECK_IN";
-  }>(`/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/qr`);
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not open QR check-in.");
-  }
-  return response.data;
 }
 
-export async function submitInstructorAttendanceSheet(
-  sessionId: string,
-  entries: Array<{ userId: string; present: boolean }>,
-): Promise<unknown> {
-  const response = await apiClient.post<unknown>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/sheet`,
-    { entries },
+export async function openInstructorQrAttendance(sessionId: string): Promise<InstructorQrAttendanceToken> {
+  const response = await apiClient.post<InstructorQrAttendanceToken>(
+    `/instructor/sessions/${sessionId}/attendance/qr`,
   );
-  if (!response.success) {
-    throw new Error(response.message ?? "Could not save the attendance sheet.");
-  }
-  return response.data;
+  return requireData(response);
 }
 
-export async function finalizeInstructorAttendance(sessionId: string): Promise<unknown> {
-  const response = await apiClient.post<unknown>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/finalize`,
+export async function reconcileInstructorAttendance(sessionId: string): Promise<{ reconciled: number }> {
+  const response = await apiClient.post<{ reconciled: number }>(
+    `/instructor/sessions/${sessionId}/attendance/reconcile`,
   );
-  if (!response.success) {
-    throw new Error(response.message ?? "Could not finalize attendance.");
-  }
-  return response.data;
-}
-
-export async function reconcileInstructorAttendance(sessionId: string): Promise<unknown> {
-  const response = await apiClient.post<unknown>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/attendance/reconcile`,
-  );
-  if (!response.success) {
-    throw new Error(response.message ?? "Could not reconcile attendance.");
-  }
-  return response.data;
-}
-
-
-export async function transitionInstructorSession(
-  sessionId: string,
-  status: "LIVE" | "ENDED" | "CANCELLED",
-  reason?: string,
-): Promise<InstructorSessionDetail> {
-  const response = await apiClient.post<InstructorSessionDetail>(
-    `/instructor/sessions/${encodeURIComponent(sessionId)}/transition`,
-    { status, ...(reason ? { reason } : {}) },
-  );
-  if (!response.success || !response.data) {
-    throw new Error(response.message ?? "Could not update the session status.");
-  }
-  return response.data;
+  return requireData(response);
 }

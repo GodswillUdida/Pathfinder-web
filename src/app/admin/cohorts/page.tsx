@@ -1,5 +1,8 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { AdminCohortsPage } from "@/features/admin/AdminOperationsPages";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Cohorts" };
+
+export default function AdminCohortsRoute() {
+  return <AdminCohortsPage />;
 }

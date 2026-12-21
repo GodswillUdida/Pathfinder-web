@@ -1,5 +1,8 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { AdminTeamPage } from "@/features/admin/AdminOperationsPages";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "User directory" };
+
+export default function AdminTeamRoute() {
+  return <AdminTeamPage />;
 }

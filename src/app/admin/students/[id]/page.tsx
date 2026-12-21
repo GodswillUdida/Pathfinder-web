@@ -1,5 +1,13 @@
-import { UnavailableRoute } from "@/components/layout/UnavailableRoute";
+import type { Metadata } from "next";
+import { InstructorLearnerDetailPage } from "@/features/instructor/InstructorLearnerDetailPage";
 
-export default function UnavailablePage() {
-  return <UnavailableRoute />;
+export const metadata: Metadata = { title: "Learner profile" };
+
+export default async function AdminStudentRoute({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  return <InstructorLearnerDetailPage studentId={id} />;
 }

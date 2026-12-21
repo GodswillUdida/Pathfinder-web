@@ -1,8 +1,8 @@
 // src/components/shell/nav.ts
 import {
-  Award, Bell, BookOpen, CalendarClock, Compass, CreditCard, FolderKanban,
-  GraduationCap, Layers, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
-  Receipt, Settings, ShieldCheck, Star, Ticket, Users, UsersRound, Video,
+  Award, Bell, BookOpen, CalendarClock, Compass, FolderKanban,
+  GraduationCap, LayoutDashboard, Library, LifeBuoy, Megaphone, MessagesSquare,
+  Receipt, Settings, Ticket, Users, UsersRound, Video,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/domain";
@@ -12,10 +12,8 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Only the dashboard-level routes are built today; the rest render as "Soon". */
   ready?: boolean;
   exact?: boolean;
-  /** Restrict to these roles (default: everyone who can see the workspace). */
   roles?: readonly Role[];
 }
 export interface NavGroup {
@@ -61,91 +59,86 @@ export const NAV: Record<Workspace, readonly NavGroup[]> = {
       label: "Teaching",
       items: [
         { label: "Live sessions", href: "/instructor/sessions", icon: Video, ready: true },
-        { label: "Q&A inbox", href: "/instructor/questions", icon: MessagesSquare },
-        { label: "Reviews", href: "/instructor/reviews", icon: Star },
+        { label: "Announcements", href: "/instructor/announcements", icon: Megaphone, ready: true },
+        { label: "Cohort chat", href: "/instructor/community", icon: MessagesSquare, ready: true },
       ],
     },
     {
       label: "Account",
-      items: [{ label: "Settings", href: "/instructor/settings", icon: Settings }],
+      items: [{ label: "Profile settings", href: "/instructor/settings", icon: Settings, ready: true }],
     },
   ],
   admin: [
     {
-      items: [{ label: "Overview", href: "/admin", icon: LayoutDashboard, ready: true, exact: true }],
-    },
-    {
-      label: "Catalog",
       items: [
-        { label: "Programs", href: "/admin/programs", icon: FolderKanban },
-        { label: "Courses", href: "/admin/courses", icon: Layers },
-        { label: "Cohorts", href: "/admin/cohorts", icon: CalendarClock },
+        { label: "Overview", href: "/admin", icon: LayoutDashboard, ready: true, exact: true },
       ],
     },
     {
-      label: "People",
+      label: "Learning operations",
       items: [
-        { label: "Students", href: "/admin/students", icon: GraduationCap },
-        { label: "Enrollments", href: "/admin/enrollments", icon: Users },
-        { label: "Team", href: "/admin/team", icon: UsersRound, roles: ["superadmin"] },
+        { label: "Programmes", href: "/admin/programs", icon: FolderKanban, ready: true },
+        { label: "Courses", href: "/admin/courses", icon: BookOpen, ready: true },
+        { label: "Cohorts", href: "/admin/cohorts", icon: CalendarClock, ready: true },
+        { label: "Learners", href: "/admin/students", icon: GraduationCap, ready: true },
       ],
     },
     {
-      label: "Revenue",
+      label: "Teaching operations",
       items: [
-        { label: "Payments", href: "/admin/payments", icon: CreditCard },
-        { label: "Promotions", href: "/admin/promotions", icon: Megaphone },
+        { label: "Live sessions & attendance", href: "/admin/sessions", icon: Video, ready: true },
+        { label: "Announcements", href: "/admin/announcements", icon: Megaphone, ready: true },
+        { label: "Cohort chat", href: "/admin/community", icon: MessagesSquare, ready: true },
       ],
     },
     {
-      label: "System",
+      label: "Admissions & access",
       items: [
-        { label: "Meeting accounts", href: "/admin/meeting-accounts", icon: Video },
-        { label: "Settings", href: "/admin/settings", icon: ShieldCheck },
+        { label: "Applications", href: "/admin/applications", icon: Users, ready: true },
+        { label: "Enrollments", href: "/admin/enrollments", icon: UsersRound, ready: true },
+        { label: "User directory", href: "/admin/team", icon: UsersRound, ready: true },
+        { label: "Certificates", href: "/admin/certificates", icon: Award, ready: true },
       ],
     },
   ],
   support: [
-  {
-    items: [
-      {
-        label: "Overview",
-        href: "/support",
-        icon: LayoutDashboard,
-        ready: true,
-        exact: true,
-      },
-    ],
-  },
-  {
-    label: "Support",
-    items: [
-      { label: "Tickets", href: "/support/tickets", icon: Ticket },
-      { label: "Learning issues", href: "/support/learning-issues", icon: BookOpen },
-      { label: "Escalations", href: "/support/escalations", icon: LifeBuoy  },
-    ],
-  },
-  {
-    label: "People & transactions",
-    items: [
-      { label: "Applicants & students", href: "/support/people", icon: Users },
-      { label: "Orders & payments", href: "/support/orders", icon: CreditCard },
-    ],
-  },
-  {
-    label: "Account",
-    items: [
-      { label: "Notifications", href: "/support/notifications", icon: Bell },
-      { label: "Settings", href: "/support/settings", icon: Settings },
-    ],
-  },
-],
+    {
+      items: [
+        { label: "Overview", href: "/support", icon: LayoutDashboard, ready: false, exact: true },
+      ],
+    },
+    {
+      label: "Support",
+      items: [
+        { label: "Tickets", href: "/support/tickets", icon: Ticket, ready: false },
+        { label: "Learning issues", href: "/support/learning-issues", icon: BookOpen, ready: false },
+        { label: "Escalations", href: "/support/escalations", icon: LifeBuoy, ready: false },
+      ],
+    },
+    {
+      label: "People & transactions",
+      items: [
+        { label: "Applicants & students", href: "/support/people", icon: Users, ready: false },
+        { label: "Orders & payments", href: "/support/orders", icon: Receipt, ready: false },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
+        { label: "Notifications", href: "/support/notifications", icon: Bell, ready: false },
+        { label: "Settings", href: "/support/settings", icon: Settings, ready: false },
+      ],
+    },
+  ],
 };
 
 export function navFor(ws: Workspace, role: Role): NavGroup[] {
   return NAV[ws]
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) }))
-    .filter((g) => g.items.length > 0);
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.roles || item.roles.includes(role)),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
