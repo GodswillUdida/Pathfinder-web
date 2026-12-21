@@ -253,7 +253,7 @@ export default function CheckoutPage() {
         return;
       }
       if (verification.status === "failed" && !verification.success) {
-        if (latestPayment.status === "PAID" || latestPayment.status === "REFUNDED") {
+        if (latestPayment.status === "PAID") {
           setError(
             "The verification result conflicts with the recorded payment state. No replacement order has been unlocked. Please contact support with the payment reference.",
           );
