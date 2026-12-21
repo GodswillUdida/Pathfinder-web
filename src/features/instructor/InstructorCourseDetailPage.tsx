@@ -73,6 +73,10 @@ function ModuleEditor({
     queryKey: ["instructor-module-topics", module.id],
     queryFn: () => fetchInstructorModuleTopics(module.id),
     staleTime: 15_000,
+    refetchInterval: (query) =>
+      query.state.data?.some((topic) =>
+        topic.videoAsset && ["QUEUED", "PROCESSING", "UPLOADED"].includes(topic.videoAsset.status),
+      ) ? 5_000 : false,
   });
 
   const invalidate = async () => {
@@ -262,7 +266,7 @@ function ModuleEditor({
                 <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
               <label className="grid gap-1 text-xs font-medium text-foreground">Topic type
-                <select value={topicType} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                <select value={topicType} disabled={!!pendingVideoTopicId} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
                   <option value="VIDEO">Video</option><option value="ARTICLE">Article</option><option value="PDF">PDF</option><option value="FILE">File</option><option value="URL">External URL</option>
                 </select>
               </label>
