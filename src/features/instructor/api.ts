@@ -625,7 +625,7 @@ export async function resumeInstructorTopicVideo(
     `/topics/${topicId}/video-upload`,
     { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
   );
-  const credentials = requireData(credentialsResponse);
+  const credentials = await requireData(credentialsResponse);
   await uploadBunnyTus(file, credentials, topicId, onProgress);
   localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
   localStorage.removeItem(identityKey);
@@ -649,18 +649,14 @@ export async function createInstructorTopic(
     const form = new FormData();
     form.append("title", content.title);
     form.append("contentType", content.contentType);
-    if (content.contentType === "VIDEO") {
-      form.append("video", file);
-    } else {
-      form.append("resources", JSON.stringify([{
-        type: content.contentType === "PDF" ? "PDF" : "FILE",
-        title: file.name,
-      }]));
-      form.append("resourceFiles", file);
-    }
-    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
+    form.append("resources", JSON.stringify([{
+      type: content.contentType === "PDF" ? "PDF" : "FILE",
+      title: file.name,
+    }]));
+    form.append("resourceFiles", file);
+    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
   } else {
-    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
+    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
   }
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
@@ -671,7 +667,7 @@ export async function createInstructorTopic(
         `/topics/${topic.id}/video-upload`,
         { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
       );
-      const credentials = requireData(credentialsResponse);
+      const credentials = await requireData(credentialsResponse);
       await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
       localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
       localStorage.removeItem(`pathfinder:pending-topic-file:${topic.id}`);
