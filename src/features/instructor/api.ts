@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { uploadBunnyTus, type BunnyTusCredentials } from "./bunnyTusUpload";
 
 export interface InstructorDashboardStatistics {
   assignedCourses: number;
@@ -545,6 +546,9 @@ export interface InstructorModule {
 export interface InstructorTopic {
   id: string;
   title: string;
+  contentType: "VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF";
+  contentBody: string | null;
+  contentUrl: string | null;
   slug: string;
   moduleId: string;
   position: number;
@@ -596,15 +600,44 @@ export async function fetchInstructorModuleTopics(moduleId: string): Promise<Ins
   return requireData(response);
 }
 
-export async function createInstructorVideoTopic(
+export async function createInstructorTopic(
   moduleId: string,
-  input: { title: string; video: File },
+  input: {
+    title: string;
+    contentType: InstructorTopic["contentType"];
+    contentBody?: string;
+    contentUrl?: string;
+    file?: File;
+    onProgress?: (percentage: number) => void;
+    signal?: AbortSignal;
+  },
 ): Promise<InstructorTopic> {
-  const form = new FormData();
-  form.append("title", input.title);
-  form.append("video", input.video);
-  const response = await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form);
-  return requireData(response);
+  const { file, onProgress, signal, ...content } = input;
+  let response;
+  if (file) {
+    const form = new FormData();
+    form.append("title", content.title);
+    form.append("contentType", content.contentType);
+    form.append("resources", JSON.stringify([{
+      type: content.contentType === "PDF" ? "PDF" : content.contentType === "FILE" ? "WORD" : "PDF",
+      title: file.name,
+    }]));
+    form.append("resourceFiles", file);
+    response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, form);
+  } else {
+    response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, content);
+  }
+  const topic = requireData(response);
+  if (content.contentType === "VIDEO") {
+    const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
+      `/topics/${topic.id}/video-upload`,
+      {},
+    );
+    const credentials = requireData(credentialsResponse);
+    if (!file) throw new Error("Select a video file to upload.");
+    await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
+  }
+  return topic;
 }
 
 export async function updateInstructorTopic(
