@@ -91,7 +91,6 @@ function ProgramsWorkspace() {
   const search = urlSearch;
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [searchResetKey, setSearchResetKey] = useState(0);
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -245,11 +244,6 @@ function ProgramsWorkspace() {
     setEditor({ mode: "edit", program });
   };
 
-  const clearFilters = () => {
-    setSearchResetKey((key) => key + 1);
-    navigate({ status: "", q: "" });
-  };
-
   // Keyboard shortcuts: "/" focuses search, "n" starts a new programme.
   const editorClosed = editor.mode === "closed";
   useEffect(() => {
@@ -319,7 +313,6 @@ function ProgramsWorkspace() {
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <DebouncedSearchInput
-              key={searchResetKey}
               value={urlSearch}
               onSearch={(value) => { setConfirmingId(null); navigate({ q: value }, "replace"); }}
               inputRef={searchRef}
@@ -426,7 +419,7 @@ function ProgramsWorkspace() {
               <>
                 <p className="text-sm font-semibold text-foreground">No programmes match</p>
                 <p className="max-w-sm text-sm leading-5 text-muted-foreground">Try a different title or status.</p>
-                <ActionButton onClick={clearFilters}>Clear filters</ActionButton>
+
               </>
             ) : (
               <>
