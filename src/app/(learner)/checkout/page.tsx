@@ -249,6 +249,12 @@ export default function CheckoutPage() {
         return;
       }
       if (verification.status === "failed" && !verification.success) {
+        if (latestPayment.status === "PAID" || latestPayment.status === "REFUNDED") {
+          setError(
+            "The verification result conflicts with the recorded payment state. No replacement order has been unlocked. Please contact support with the payment reference.",
+          );
+          return;
+        }
         setVerifiedFailedPaymentRef(latestPayment.reference);
         setError(
           "The provider confirmed that the previous payment failed. You can now create a new order; keep the previous reference if you need support.",
@@ -278,7 +284,11 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (latestPayment?.status === "FAILED") {
+    if (latestPayment) {
+      if (latestPayment.status === "REFUNDED") {
+        setError("This payment has been refunded and cannot be used to start another payment attempt.");
+        return;
+      }
       try {
         const verification = await verifyPaymentMutation.mutateAsync(latestPayment.reference);
         if (verification.status === "success" && verification.success) {
@@ -294,6 +304,12 @@ export default function CheckoutPage() {
         if (verification.status !== "failed" || verification.success) {
           setError(
             "We couldn't confirm the previous payment outcome. No new payment has been started. Please retry verification or contact support.",
+          );
+          return;
+        }
+        if (latestPayment.status === "PAID") {
+          setError(
+            "The verification result conflicts with the recorded payment state. No new payment has been started. Please contact support with the payment reference.",
           );
           return;
         }
@@ -336,7 +352,7 @@ export default function CheckoutPage() {
   if (restoredOrderId && orderQuery.isError && !createdOrder) {
     return (
       <section className="page-container section-y">
-        <div className="relative mx-auto max-w-xl overflow-hidden rounded-lg border border-border/80 bg-card p-8 text-center   sm:p-10">
+        <div className="mx-auto max-w-xl rounded-lg border border-border/80 bg-card p-8 text-center sm:p-10">
           <span className="mx-auto grid size-12 place-items-center rounded-lg border border-border/80 bg-background text-primary">
             <RefreshCw className="size-5" aria-hidden />
           </span>
@@ -348,7 +364,7 @@ export default function CheckoutPage() {
           </p>
           <Button
             size="lg"
-            className="mt-6 h-11 rounded-lg px-6 text-sm font-semibold"
+            className="mt-6 h-11 rounded-md px-6 text-sm font-semibold"
             onClick={() => void orderQuery.refetch()}
             disabled={orderQuery.isFetching}
           >
@@ -374,7 +390,7 @@ export default function CheckoutPage() {
   if (!isAuthenticated) {
     return (
       <section className="page-container section-y">
-        <div className="relative mx-auto max-w-md overflow-hidden rounded-lg border border-border/80 bg-card p-8 text-center   sm:p-10">
+        <div className="mx-auto max-w-md rounded-lg border border-border/80 bg-card p-8 text-center sm:p-10">
           {/* Sign-in panel */}
 
           <span className="relative mx-auto grid size-12 place-items-center rounded-lg border border-border/80 bg-background text-primary shadow-2xs">
@@ -410,14 +426,14 @@ export default function CheckoutPage() {
   if (!items.length) {
     return (
       <section className="page-container section-y">
-        <div className="mx-auto max-w-xl rounded-lg border border-border/80 bg-card p-10 text-center ">
+        <div className="mx-auto max-w-xl rounded-lg border border-border/80 bg-card p-10 text-center">
           <h1 className="font-display text-title font-semibold text-foreground">
             Nothing to checkout
           </h1>
           <p className="mt-2.5 text-sm text-muted-foreground">Add a course to your cart first.</p>
           <Link
             href="/courses"
-            className="pf-cta mt-6 inline-flex h-11 items-center justify-center rounded-lg px-6 text-sm font-semibold"
+            className="pf-cta mt-6 inline-flex h-11 items-center justify-center rounded-md px-6 text-sm font-semibold"
           >
             Browse courses
           </Link>
@@ -463,7 +479,7 @@ export default function CheckoutPage() {
           {/* Checkout progress */}
           <div
             aria-label="Checkout progress"
-            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border/80 bg-card p-1 text-xs "
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border/80 bg-card p-1 text-xs"
           >
             <span
               className={cn(
@@ -490,7 +506,7 @@ export default function CheckoutPage() {
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Left Column: Selected courses */}
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-lg border border-border/80 bg-card ">
+            <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
 
               <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5 text-xs">
                 <span className="font-semibold text-foreground">
@@ -501,7 +517,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
 
-                           <ul className="divide-y divide-border/70">
+              <ul className="divide-y divide-border/70">
                 {items.map((item) => (
                   <li
                     key={item.pricingId}
@@ -530,7 +546,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Server pricing assurance */}
-            <div className="flex items-start gap-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground ">
+            <div className="flex items-start gap-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <p>
                 Pathfinder verifies live course pricing on the server before redirecting you to
@@ -541,7 +557,7 @@ export default function CheckoutPage() {
 
           {/* Right Column: Payment summary */}
           <aside className="lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-lg border border-border/90 bg-card p-6  ">
+            <div className="rounded-lg border border-border/90 bg-card p-6">
               {/* Payment summary */}
 
               <div className="flex items-center justify-between gap-3">
@@ -556,7 +572,7 @@ export default function CheckoutPage() {
               </div>
 
               {order ? (
-                <div className="mt-5 rounded-lg border border-border/80 bg-background p-4 ">
+                <div className="mt-5 rounded-md border border-border/80 bg-muted/30 p-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Server-verified total</span>
                     <span className="font-medium text-foreground">{order.currency}</span>
@@ -569,7 +585,7 @@ export default function CheckoutPage() {
                   </p>
                 </div>
               ) : (
-                <div className="mt-5 rounded-lg border border-border/80 bg-background p-4 ">
+                <div className="mt-5 rounded-md border border-border/80 bg-muted/30 p-4">
                   <p className="text-sm font-medium text-foreground">
                     Authoritative total calculated next
                   </p>
@@ -698,7 +714,7 @@ export default function CheckoutPage() {
                       <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
                       Preparing payment…
                     </>
-                                    ) : orderState === "payment-pending" ? (
+                  ) : orderState === "payment-pending" ? (
                     <>
                       Continue secure payment
                       <ArrowRight className="size-4" aria-hidden />
