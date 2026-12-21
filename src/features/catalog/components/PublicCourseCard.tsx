@@ -17,11 +17,11 @@ export function PublicCourseCard({ course }: { course: CourseCatalogItem }) {
   const learningDuration = formatLearningDuration(course.totalDurationSeconds);
 
   return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-200 hover:border-primary/40 motion-reduce:transition-none">
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors duration-200 hover:border-primary/40 motion-reduce:transition-none">
       <Link
         href={`/courses/${course.slug}`}
         aria-label={`View ${course.title}`}
-        className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <span className="sr-only">View course</span>
       </Link>
@@ -98,7 +98,7 @@ export function PublicCourseCard({ course }: { course: CourseCatalogItem }) {
               <p className="text-sm text-muted-foreground">View course for pricing</p>
             )}
           </div>
-          <span className="relative z-20 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+          <span className="pointer-events-none relative z-20 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </span>
         </div>
