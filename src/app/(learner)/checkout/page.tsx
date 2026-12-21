@@ -482,22 +482,29 @@ export default function CheckoutPage() {
 
           {/* Checkout progress */}
           <div
+            role="group"
             aria-label="Checkout progress"
             className="inline-flex w-fit items-center gap-1 rounded-lg border border-border/80 bg-card p-1 text-xs"
           >
             <span
+              aria-current={!order ? "step" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors",
-                !order ? "bg-foreground text-background shadow-2xs" : "text-muted-foreground",
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors",
+                !order ? "bg-foreground text-background" : "text-muted-foreground",
               )}
             >
-              <CheckCircle2 className="size-3.5" aria-hidden />
+              {order ? (
+                <CheckCircle2 className="size-3.5" aria-hidden />
+              ) : (
+                <BookOpen className="size-3.5" aria-hidden />
+              )}
               1. Review order
             </span>
             <span
+              aria-current={order ? "step" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors",
-                order ? "bg-foreground text-background shadow-2xs" : "text-muted-foreground",
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors",
+                order ? "bg-foreground text-background" : "text-muted-foreground",
               )}
             >
               <CreditCard className="size-3.5" aria-hidden />
@@ -638,7 +645,7 @@ export default function CheckoutPage() {
               {!order ? (
                 <Button
                   size="lg"
-                  className="mt-6 h-12 w-full rounded-md text-sm font-semibold "
+                  className="mt-6 h-12 w-full rounded-md text-sm font-semibold"
                   disabled={busy || mixedCurrencies || invalidQuantities}
                   onClick={() => void createOrder()}
                 >
