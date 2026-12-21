@@ -20,7 +20,7 @@ function CourseGridSkeleton() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
       {Array.from({ length: 6 }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-xl border border-border bg-card">
+        <div key={index} className="overflow-hidden rounded-lg border border-border bg-card">
           <div className="aspect-[16/10] animate-pulse bg-muted motion-reduce:animate-none" />
           <div className="space-y-3 p-5">
             <div className="h-4 w-28 animate-pulse rounded bg-muted motion-reduce:animate-none" />
@@ -37,7 +37,7 @@ function CourseGridSkeleton() {
 export function CourseDiscoverySkeleton() {
   return (
     <div className="mx-auto max-w-7xl space-y-8 sm:space-y-10" aria-busy="true" aria-label="Loading course catalogue">
-      <div className="rounded-2xl border border-border bg-muted/30 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="rounded-lg border border-border bg-muted/30 px-5 py-8 sm:px-8 sm:py-10">
         <div className="h-7 w-48 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
         <div className="mt-6 h-12 max-w-xl animate-pulse rounded bg-muted motion-reduce:animate-none" />
         <div className="mt-3 h-5 max-w-lg animate-pulse rounded bg-muted motion-reduce:animate-none" />
@@ -45,7 +45,7 @@ export function CourseDiscoverySkeleton() {
       </div>
       <div className="space-y-5">
         <div className="h-8 w-56 animate-pulse rounded bg-muted motion-reduce:animate-none" />
-        <div className="h-28 animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
+        <div className="h-28 animate-pulse rounded-lg border border-border bg-card motion-reduce:animate-none" />
         <CourseGridSkeleton />
       </div>
     </div>
@@ -132,7 +132,7 @@ export function CourseDiscovery() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 sm:space-y-10">
-      <header className="relative overflow-hidden rounded-2xl border border-border bg-muted/30 px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+      <header className="relative overflow-hidden rounded-lg border border-border bg-muted/30 px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
         <div className="relative max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground">
             <BookOpen className="size-3.5" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function CourseDiscovery() {
                 placeholder="Search by course name or keyword"
                 value={searchInput}
                 onChange={(event) => setSearchDraft({ source: querySearch, value: event.target.value })}
-                className="h-12 rounded-lg bg-background pl-10 pr-10 text-base"
+                className="h-12 rounded-md bg-background pl-10 pr-10 text-base"
               />
               {searchInput ? (
                 <button
@@ -190,7 +190,7 @@ export function CourseDiscovery() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
             Refine your search
