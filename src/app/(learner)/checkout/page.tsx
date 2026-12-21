@@ -1,6 +1,5 @@
 "use client";
 
-// src/app/checkout/page.tsx
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +15,6 @@ import {
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { billingApi, type OrderSummary } from "@/features/billing/api";
@@ -218,7 +216,7 @@ export default function CheckoutPage() {
               currentOrder.id,
             );
           } catch {
-            // Payment can still proceed.
+            // Payment can still proceed; entitlement confirmation requires a later order lookup.
           }
         }
         window.location.assign(payment.paymentLink);
@@ -244,15 +242,21 @@ export default function CheckoutPage() {
         router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
         return;
       }
-      if (verification.status === "pending") {
+      if (verification.status === "pending" && !verification.success) {
         setError(
           "The previous payment is still being checked. Wait for confirmation before creating another order.",
         );
         return;
       }
-      setVerifiedFailedPaymentRef(latestPayment.reference);
+      if (verification.status === "failed" && !verification.success) {
+        setVerifiedFailedPaymentRef(latestPayment.reference);
+        setError(
+          "The provider confirmed that the previous payment failed. You can now create a new order; keep the previous reference if you need support.",
+        );
+        return;
+      }
       setError(
-        "The provider reports that the previous payment failed. You can now create a new order; keep the previous reference if you need support.",
+        "We couldn't confirm the previous payment outcome. No new order has been created. Please retry verification or contact support.",
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't verify the previous payment.");
@@ -281,9 +285,15 @@ export default function CheckoutPage() {
           router.push("/checkout/success?orderId=" + encodeURIComponent(order.id));
           return;
         }
-               if (verification.status === "pending") {
+        if (verification.status === "pending" && !verification.success) {
           setError(
             "The previous payment is still being checked. Wait for confirmation before retrying.",
+          );
+          return;
+        }
+        if (verification.status !== "failed" || verification.success) {
+          setError(
+            "We couldn't confirm the previous payment outcome. No new payment has been started. Please retry verification or contact support.",
           );
           return;
         }
@@ -311,12 +321,12 @@ export default function CheckoutPage() {
   if (!cartHydrated || !authHydrated || !sessionLoaded || (restoredOrderId && orderQuery.isPending)) {
     return (
       <section className="page-container section-y">
-        <div className="mx-auto max-w-4xl motion-safe:animate-pulse" aria-busy="true" aria-label="Loading checkout">
+        <div className="mx-auto max-w-4xl motion-safe:animate-pulse" aria-busy="true" role="status" aria-label="Loading checkout">
           <div className="h-4 w-28 rounded-xs bg-secondary" />
           <div className="mt-4 h-10 w-64 rounded-xs bg-secondary" />
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="h-64 rounded-2xl border border-border/60 bg-card/50" />
-            <div className="h-80 rounded-2xl border border-border/60 bg-card/50" />
+            <div className="h-64 rounded-lg border border-border/60 bg-muted/30" />
+            <div className="h-80 rounded-lg border border-border/60 bg-muted/30" />
           </div>
         </div>
       </section>
@@ -326,12 +336,8 @@ export default function CheckoutPage() {
   if (restoredOrderId && orderQuery.isError && !createdOrder) {
     return (
       <section className="page-container section-y">
-        <div className="relative mx-auto max-w-xl overflow-hidden rounded-2xl border border-border/80 bg-card/75 p-8 text-center shadow-sm backdrop-blur-xl sm:p-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent"
-          />
-          <span className="mx-auto grid size-12 place-items-center rounded-xl border border-border/80 bg-background/80 text-(--pf-accent)">
+        <div className="relative mx-auto max-w-xl overflow-hidden rounded-lg border border-border/80 bg-card p-8 text-center   sm:p-10">
+          <span className="mx-auto grid size-12 place-items-center rounded-lg border border-border/80 bg-background text-primary">
             <RefreshCw className="size-5" aria-hidden />
           </span>
           <h1 className="mt-5 font-display text-title font-semibold text-foreground">
@@ -342,7 +348,7 @@ export default function CheckoutPage() {
           </p>
           <Button
             size="lg"
-            className="mt-6 h-11 rounded-xl px-6 text-sm font-semibold"
+            className="mt-6 h-11 rounded-lg px-6 text-sm font-semibold"
             onClick={() => void orderQuery.refetch()}
             disabled={orderQuery.isFetching}
           >
@@ -356,7 +362,7 @@ export default function CheckoutPage() {
             )}
           </Button>
           <p className="mt-5">
-            <Link href="/cart" className="text-sm font-medium text-(--pf-accent) hover:underline">
+            <Link href="/cart" className="text-sm font-medium text-primary hover:underline">
               Return to cart
             </Link>
           </p>
@@ -368,29 +374,21 @@ export default function CheckoutPage() {
   if (!isAuthenticated) {
     return (
       <section className="page-container section-y">
-        <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border border-border/80 bg-card/75 p-8 text-center shadow-sm backdrop-blur-xl sm:p-10">
-          {/* Specular Glass Rim */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/30 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 left-1/2 size-48 -translate-x-1/2 rounded-full bg-(--pf-accent)/12 blur-3xl"
-          />
+        <div className="relative mx-auto max-w-md overflow-hidden rounded-lg border border-border/80 bg-card p-8 text-center   sm:p-10">
+          {/* Sign-in panel */}
 
-          <span className="relative mx-auto grid size-12 place-items-center rounded-xl border border-border/80 bg-background/80 text-(--pf-accent) shadow-2xs">
+          <span className="relative mx-auto grid size-12 place-items-center rounded-lg border border-border/80 bg-background text-primary shadow-2xs">
             <LockKeyhole className="size-5" aria-hidden />
           </span>
           <h1 className="mt-5 font-display text-title font-semibold text-foreground">
             Sign in to continue
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-            Your cart is saved in this browser. Sign in or create an account to lock in your order and activate course access.
+            Your cart is saved in this browser. Sign in to create an order. Course access becomes available after successful order fulfilment.
           </p>
           <Link
             href="/login?next=%2Fcheckout"
-            className="pf-cta mt-7 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold"
+            className="pf-cta mt-7 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold"
           >
             Sign in to checkout
             <ArrowRight className="size-4" aria-hidden />
@@ -399,7 +397,7 @@ export default function CheckoutPage() {
             New to Accountant Pathfinder?{" "}
             <Link
               href="/register?next=%2Fcheckout"
-              className="font-semibold text-(--pf-accent) hover:underline"
+              className="font-semibold text-primary hover:underline"
             >
               Create an account
             </Link>
@@ -412,14 +410,14 @@ export default function CheckoutPage() {
   if (!items.length) {
     return (
       <section className="page-container section-y">
-        <div className="mx-auto max-w-xl rounded-2xl border border-border/80 bg-card/75 p-10 text-center backdrop-blur-xl">
+        <div className="mx-auto max-w-xl rounded-lg border border-border/80 bg-card p-10 text-center ">
           <h1 className="font-display text-title font-semibold text-foreground">
             Nothing to checkout
           </h1>
           <p className="mt-2.5 text-sm text-muted-foreground">Add a course to your cart first.</p>
           <Link
             href="/courses"
-            className="pf-cta mt-6 inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-semibold"
+            className="pf-cta mt-6 inline-flex h-11 items-center justify-center rounded-lg px-6 text-sm font-semibold"
           >
             Browse courses
           </Link>
@@ -430,11 +428,7 @@ export default function CheckoutPage() {
 
   return (
     <section className="relative overflow-hidden page-container section-y">
-      {/* Subtle Ambient Glass Depth Glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-0 size-96 rounded-full bg-(--pf-accent)/8 blur-3xl"
-      />
+      {/* Checkout */}
 
       <div className="relative mx-auto max-w-5xl">
         {/* Top Navigation */}
@@ -449,10 +443,10 @@ export default function CheckoutPage() {
           Back to cart
         </Link>
 
-        {/* Editorial Header + Frosted 2-Step Checkout Progress */}
+        {/* Checkout header and progress */}
         <header className="mt-6 flex flex-col justify-between gap-5 border-b border-border/80 pb-6 lg:flex-row lg:items-end">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-(--pf-accent)">
+            <p className="text-xs font-semibold tracking-wide text-primary">
               Secure checkout
             </p>
             <h1 className="mt-1.5 font-display text-headline text-foreground">
@@ -466,10 +460,10 @@ export default function CheckoutPage() {
             </p>
           </div>
 
-          {/* Frosted Glass Stepper */}
+          {/* Checkout progress */}
           <div
             aria-label="Checkout progress"
-            className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/80 bg-card/70 p-1 text-xs backdrop-blur-md"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border/80 bg-card p-1 text-xs "
           >
             <span
               className={cn(
@@ -492,15 +486,11 @@ export default function CheckoutPage() {
           </div>
         </header>
 
-        {/* Asymmetric Glass Layout */}
+        {/* Checkout details and payment */}
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-          {/* Left Column: Frosted Course Manifest */}
+          {/* Left Column: Selected courses */}
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/70 backdrop-blur-xl">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent"
-              />
+            <div className="relative overflow-hidden rounded-lg border border-border/80 bg-card ">
 
               <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5 text-xs">
                 <span className="font-semibold text-foreground">
@@ -518,7 +508,7 @@ export default function CheckoutPage() {
                     className="flex items-center justify-between gap-4 px-5 py-4"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border/80 bg-background/80 text-(--pf-accent)">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border/80 bg-background text-primary">
                         <BookOpen className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0">
@@ -526,22 +516,22 @@ export default function CheckoutPage() {
                           {item.title}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          Online course access
+                          Course
                         </p>
                       </div>
                     </div>
 
-                    <span className="shrink-0 rounded-md border border-border/70 bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      {order ? "Confirmed" : "Verified next"}
+                    <span className="shrink-0 rounded-md border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                      {order ? "In order" : "Awaiting order"}
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Frosted Server Verification Assurance */}
-            <div className="flex items-start gap-3 rounded-2xl border border-border/70 bg-card/50 p-4 text-xs leading-relaxed text-muted-foreground backdrop-blur-md">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-(--pf-accent)" aria-hidden />
+            {/* Server pricing assurance */}
+            <div className="flex items-start gap-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground ">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <p>
                 Pathfinder verifies live course pricing on the server before redirecting you to
                 Paystack, ensuring you are never charged an outdated rate.
@@ -549,28 +539,24 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Right Column: Sticky Glassmorphism Payment Dock */}
+          {/* Right Column: Payment summary */}
           <aside className="lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-2xl border border-border/90 bg-card/80 p-6 shadow-sm backdrop-blur-xl">
-              {/* Top Specular Highlight */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white/30 to-transparent"
-              />
+            <div className="relative overflow-hidden rounded-lg border border-border/90 bg-card p-6  ">
+              {/* Payment summary */}
 
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-lg font-semibold text-foreground">
                   Payment summary
                 </h2>
                 {order ? (
-                  <span className="rounded-md bg-(--pf-accent)/12 px-2.5 py-0.5 text-xs font-semibold capitalize text-(--pf-accent)">
+                  <span className="rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-primary">
                     {order.status.toLowerCase().replace("_", " ")}
                   </span>
                 ) : null}
               </div>
 
               {order ? (
-                <div className="mt-5 rounded-xl border border-border/80 bg-background/65 p-4 backdrop-blur-md">
+                <div className="mt-5 rounded-lg border border-border/80 bg-background p-4 ">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Server-verified total</span>
                     <span className="font-medium text-foreground">{order.currency}</span>
@@ -583,7 +569,7 @@ export default function CheckoutPage() {
                   </p>
                 </div>
               ) : (
-                <div className="mt-5 rounded-xl border border-border/80 bg-background/60 p-4 backdrop-blur-md">
+                <div className="mt-5 rounded-lg border border-border/80 bg-background p-4 ">
                   <p className="text-sm font-medium text-foreground">
                     Authoritative total calculated next
                   </p>
@@ -597,7 +583,7 @@ export default function CheckoutPage() {
               {mixedCurrencies ? (
                 <div
                   role="alert"
-                  className="mt-5 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive"
+                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
                 >
                   <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <p>
@@ -609,7 +595,7 @@ export default function CheckoutPage() {
               {invalidQuantities ? (
                 <div
                   role="alert"
-                  className="mt-3 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive"
+                  className="mt-3 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
                 >
                   <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <p>
@@ -621,7 +607,7 @@ export default function CheckoutPage() {
               {error ? (
                 <div
                   role="alert"
-                  className="mt-5 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive"
+                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
                 >
                   <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <p>{error}</p>
@@ -632,7 +618,7 @@ export default function CheckoutPage() {
               {!order ? (
                 <Button
                   size="lg"
-                  className="mt-6 h-12 w-full rounded-xl text-sm font-semibold shadow-xs"
+                  className="mt-6 h-12 w-full rounded-md text-sm font-semibold "
                   disabled={busy || mixedCurrencies || invalidQuantities}
                   onClick={() => void createOrder()}
                 >
@@ -651,7 +637,7 @@ export default function CheckoutPage() {
               ) : orderState === "paid" ? (
                 <Button
                   size="lg"
-                  className="mt-6 h-12 w-full rounded-xl text-sm font-semibold"
+                  className="mt-6 h-12 w-full rounded-md text-sm font-semibold"
                   onClick={() =>
                     router.push("/checkout/success?orderId=" + encodeURIComponent(order.id))
                   }
@@ -660,7 +646,7 @@ export default function CheckoutPage() {
                   <ArrowRight className="size-4" aria-hidden />
                 </Button>
               ) : orderState === "refunded" ? (
-                <p className="mt-5 rounded-xl border border-border/80 bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-5 rounded-lg border border-border/80 bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
                   This order has been refunded and cannot be paid again.
                 </p>
               ) : orderState === "expired" || orderState === "failed" ? (
@@ -675,7 +661,7 @@ export default function CheckoutPage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-11 w-full rounded-xl bg-background/60 backdrop-blur-md"
+                      className="h-11 w-full rounded-md bg-background "
                       disabled={busy}
                       onClick={() => void verifyClosedOrderPayment()}
                     >
@@ -692,7 +678,7 @@ export default function CheckoutPage() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-11 w-full rounded-xl bg-background/60 backdrop-blur-md"
+                      className="h-11 w-full rounded-md bg-background "
                       disabled={busy}
                       onClick={() => void createOrder(true)}
                     >
@@ -703,7 +689,7 @@ export default function CheckoutPage() {
               ) : (
                 <Button
                   size="lg"
-                  className="mt-6 h-12 w-full rounded-xl text-sm font-semibold shadow-xs"
+                  className="mt-6 h-12 w-full rounded-md text-sm font-semibold "
                   disabled={busy}
                   onClick={() => void continueCheckout()}
                 >
@@ -726,7 +712,7 @@ export default function CheckoutPage() {
                 </Button>
               )}
 
-              {/* Trust & Cookie Disclosures */}
+              {/* Payment and security information */}
               <div className="mt-6 space-y-2.5 border-t border-border/70 pt-5 text-xs leading-relaxed text-muted-foreground">
                 <p className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
