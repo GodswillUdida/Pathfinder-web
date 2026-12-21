@@ -20,7 +20,7 @@ function money(amount: number, currency: string): string {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -84,7 +84,7 @@ export default function CartPage() {
     return (
       <section className="page-container section-y">
         <div className="mx-auto flex min-h-96 max-w-xl flex-col items-center justify-center rounded-lg border border-border/80 bg-card/50 px-6 py-16 text-center">
-          <span className="grid size-14 place-items-center rounded-lg border border-border bg-background text-primary ">
+          <span className="grid size-14 place-items-center rounded-lg border border-border bg-background text-primary">
             <ShoppingBag className="size-6" aria-hidden />
           </span>
           <h1 className="mt-6 font-display text-2xl font-semibold tracking-tight text-foreground">
