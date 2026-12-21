@@ -600,6 +600,28 @@ export async function fetchInstructorModuleTopics(moduleId: string): Promise<Ins
   return requireData(response);
 }
 
+export class InstructorTopicUploadError extends Error {
+  constructor(message: string, public readonly topicId: string) {
+    super(message);
+    this.name = "InstructorTopicUploadError";
+  }
+}
+
+export async function resumeInstructorTopicVideo(
+  moduleId: string,
+  topicId: string,
+  file: File,
+  onProgress: (percentage: number) => void,
+): Promise<void> {
+  const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
+    `/topics/${topicId}/video-upload`,
+    {},
+  );
+  const credentials = requireData(credentialsResponse);
+  await uploadBunnyTus(file, credentials, topicId, onProgress);
+  localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+}
+
 export async function createInstructorTopic(
   moduleId: string,
   input: {
@@ -633,13 +655,22 @@ export async function createInstructorTopic(
   }
   const topic = requireData(response);
   if (content.contentType === "VIDEO") {
-    const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
-      `/topics/${topic.id}/video-upload`,
-      {},
-    );
-    const credentials = requireData(credentialsResponse);
     if (!file) throw new Error("Select a video file to upload.");
-    await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
+    localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
+    try {
+      const credentialsResponse = await apiClient.post<BunnyTusCredentials>(
+        `/topics/${topic.id}/video-upload`,
+        {},
+      );
+      const credentials = requireData(credentialsResponse);
+      await uploadBunnyTus(file, credentials, topic.id, onProgress ?? (() => undefined), signal);
+      localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
+    } catch (error) {
+      throw new InstructorTopicUploadError(
+        error instanceof Error ? error.message : "Video upload was interrupted.",
+        topic.id,
+      );
+    }
   }
   return topic;
 }
