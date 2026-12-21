@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus, Search } from "lucide-react";
@@ -58,12 +58,17 @@ function CoursesWorkspace() {
     const query=next.toString();router[mode](query?`${pathname}?${query}`:pathname,{scroll:false});
   },[params,pathname,router]);
 
-  useEffect(()=>{setSearchInput(urlSearch);},[urlSearch]);
+  const lastUrlSearch=useRef(urlSearch);
   useEffect(()=>{
-    navigate({q:search},"replace");
-    // Search is debounced; the URL is the shareable source of truth.
+    if(lastUrlSearch.current!==urlSearch){
+      lastUrlSearch.current=urlSearch;
+      setSearchInput(urlSearch);
+      return;
+    }
+    if(search!==urlSearch)navigate({q:search},"replace");
+    // URL changes from browser history take precedence over stale debounced input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[search]);
+  },[search,urlSearch]);
 
   const filters=useMemo<CourseFilters>(()=>({search,status,offset}),[search,status,offset]);
   const courses=useQuery({queryKey:courseKeys.list(filters),queryFn:()=>listCourses(filters),placeholderData:keepPreviousData});
@@ -88,6 +93,7 @@ function CoursesWorkspace() {
 
   const total=courses.data?.meta?.total;
   const pages=courses.data?.meta?.pages ?? (total===undefined?1:Math.max(1,Math.ceil(total/COURSES_PAGE_SIZE)));
+  const hasMore=courses.data?.meta?.hasMore ?? page<pages;
   const items=courses.data?.items ?? [];
   const hasFilters=Boolean(search||status);
   const busy=save.isPending||action.isPending;
@@ -124,7 +130,7 @@ function CoursesWorkspace() {
         :<div className="flex flex-col items-center gap-3 px-6 py-14 text-center"><div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground"><BookOpen className="size-5" aria-hidden/></div><p className="text-sm font-semibold">{hasFilters?"No courses match":"No courses yet"}</p><p className="max-w-sm text-sm text-muted-foreground">{hasFilters?"Try a different search or status filter.":"Create a course inside a programme to begin building its curriculum."}</p>{hasFilters?<ActionButton onClick={()=>{setSearchInput("");navigate({q:"",status:""});}}>Clear filters</ActionButton>:<ActionButton variant="primary" onClick={openCreate}>Create first course</ActionButton>}</div>}
 
         <div className="px-4 pb-4 sm:px-5">
-          <PaginationBar offset={offset} pageSize={COURSES_PAGE_SIZE} total={total} hasMore={page<pages} isFetching={courses.isFetching} onPrev={()=>navigate({page:Math.max(1,page-1)})} onNext={()=>navigate({page:page+1})}/>
+          <PaginationBar offset={offset} pageSize={COURSES_PAGE_SIZE} total={total} hasMore={hasMore} isFetching={courses.isFetching} onPrev={()=>navigate({page:Math.max(1,page-1)})} onNext={()=>navigate({page:page+1})}/>
         </div>
       </section>
       <CourseEditorSheet open={editorOpen} course={editing} pending={save.isPending} error={error} onClose={()=>{setEditorOpen(false);setEditing(null);setError("");}} onSubmit={(values)=>{setError("");save.mutate({id:editing?.id??null,values});}}/>
