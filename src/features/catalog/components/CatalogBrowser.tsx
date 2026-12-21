@@ -214,7 +214,8 @@ export function CatalogBrowser({
   const activeQuery = isPrograms ? programsQuery : coursesQuery;
   const isPending = isPrograms
     ? programsQuery.isPending
-    : coursesQuery.isPending || waitingForProgramme;
+    : waitingForProgramme ||
+      (!invalidProgramme && !programmeLookupError && coursesQuery.isPending);
   const isError = isPrograms
     ? programsQuery.isError && !programsQuery.data
     : programmeLookupError || (coursesQuery.isError && !coursesQuery.data);
