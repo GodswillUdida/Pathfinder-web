@@ -63,7 +63,9 @@ function ModuleEditor({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
   useEffect(() => {
-    setPendingVideoTopicId(localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`));
+    const pendingId = localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`);
+    setPendingVideoTopicId(pendingId);
+    if (pendingId) setAddingTopic(true);
   }, [module.id]);
   const [formError, setFormError] = useState<string | null>(null);
 
