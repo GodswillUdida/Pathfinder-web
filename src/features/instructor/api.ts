@@ -618,11 +618,15 @@ export async function createInstructorTopic(
     const form = new FormData();
     form.append("title", content.title);
     form.append("contentType", content.contentType);
-    form.append("resources", JSON.stringify([{
-      type: content.contentType === "PDF" ? "PDF" : "FILE",
-      title: file.name,
-    }]));
-    form.append("resourceFiles", file);
+    if (content.contentType === "VIDEO") {
+      form.append("video", file);
+    } else {
+      form.append("resources", JSON.stringify([{
+        type: content.contentType === "PDF" ? "PDF" : "FILE",
+        title: file.name,
+      }]));
+      form.append("resourceFiles", file);
+    }
     response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, form);
   } else {
     response = await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, content);
