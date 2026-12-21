@@ -1,19 +1,18 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Search } from "lucide-react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { ClipboardList } from "lucide-react";
 import { intakeApi } from "@/features/intake/api";
 import type { ApplicantResponse } from "@/types/intake";
 import { PageHeader } from "@/features/dashboard/parts";
 import {
   ActionButton,
+  DebouncedSearchInput,
   ErrorMessage,
   PaginationBar,
   Skeleton,
-  StatusBadge,
 } from "@/features/admin/ui";
 import { cn } from "@/lib/utils";
 import { ApplicationRow } from "./ApplicationRow";
@@ -94,9 +93,7 @@ function ApplicationsWorkspace() {
   const status = parseStatus(params.get("status"));
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const urlSearch = params.get("q") ?? "";
-  const [searchInput, setSearchInput] = useState(urlSearch);
-  const search = useDebouncedValue(searchInput, 250).trim();
-  const searchRef = useRef<HTMLInputElement>(null);
+  const search = urlSearch;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -123,15 +120,7 @@ function ApplicationsWorkspace() {
     [params, pathname, router],
   );
 
-  useEffect(() => {
-    setSearchInput(urlSearch);
-  }, [urlSearch]);
 
-  useEffect(() => {
-    navigate({ q: search }, "replace");
-    // Search is debounced; the URL is the shareable source of truth.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
 
   const filters = useMemo<ApplicationFilters>(
     () => ({ status, search, page }),
@@ -212,19 +201,7 @@ function ApplicationsWorkspace() {
         <h2 id="applications-heading" className="sr-only">Applicant register</h2>
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <input
-                ref={searchRef}
-                type="search"
-                maxLength={100}
-                aria-label="Search applicants"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search name, email or phone"
-                className="h-10 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              />
-            </div>
+            <DebouncedSearchInput key={urlSearch} value={urlSearch} onSearch={(value) => navigate({ q: value }, "replace")} label="Search applicants" placeholder="Search name, email or phone"/>
             <div role="group" aria-label="Filter applications by status" className="grid grid-cols-5 rounded-md border border-border bg-muted/40 p-0.5">
               {STATUS_OPTIONS.map((option) => {
                 const active = status === option.value;
