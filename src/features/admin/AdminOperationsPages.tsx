@@ -26,6 +26,8 @@ import { ProgramEditorSheet } from "./ProgramEditorSheet";
 import { ProgramRow } from "./ProgramRow";
 import { uploadProgramImage } from "./programImageUpload";
 
+type ProgramListResult = Awaited<ReturnType<typeof listPrograms>>;
+
 type EditorState = { mode: "closed" } | { mode: "create" } | { mode: "edit"; program: AdminProgram };
 
 interface Notice {
@@ -89,6 +91,11 @@ function ProgramsWorkspace() {
 
   const [searchInput, setSearchInput] = useState(urlSearch);
   const search = useDebouncedValue(searchInput, 250).trim();
+
+  // Keep the input aligned when the user navigates with browser back/forward.
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
@@ -145,7 +152,7 @@ function ProgramsWorkspace() {
   });
 
   // Warm the next page so "Next" feels instant.
-  const hasMore = programs.data?.meta.hasMore;
+  const hasMore = programs.data?.meta?.hasMore;
   useEffect(() => {
     if (!hasMore) return;
     const next: ProgramFilters = { search, status: statusFilter, offset: offset + PROGRAMS_PAGE_SIZE };
@@ -238,7 +245,7 @@ function ProgramsWorkspace() {
       : null;
 
   const items = programs.data?.items ?? [];
-  const total = programs.data?.meta.total;
+  const total = programs.data?.meta?.total;
 
   const openCreate = useCallback(() => {
     resetSave();
@@ -388,13 +395,6 @@ function ProgramsWorkspace() {
           </p>
         </div>
 
-        {programs.data?.truncated ? (
-          <p className="border-b border-border bg-muted/40 px-4 py-2 text-xs leading-5 text-muted-foreground sm:px-5">
-            Showing matches from the first {(10 * PROGRAMS_PAGE_SIZE).toLocaleString("en-NG")} programmes only.
-            Narrow the search to find older ones.
-          </p>
-        ) : null}
-
         {programs.isPending ? (
           <>
             <p role="status" className="sr-only">
@@ -481,7 +481,7 @@ function ProgramsWorkspace() {
             offset={offset}
             pageSize={PROGRAMS_PAGE_SIZE}
             total={total}
-            hasMore={programs.data?.meta.hasMore}
+            hasMore={programs.data?.meta?.hasMore}
             isFetching={programs.isFetching}
             onPrev={() => navigate({ page: page - 1 })}
             onNext={() => navigate({ page: page + 1 })}
