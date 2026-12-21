@@ -19,7 +19,7 @@ import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import {
   createInstructorModule,
-  createInstructorVideoTopic,
+  createInstructorTopic,
   deleteInstructorModule,
   deleteInstructorTopic,
   fetchInstructorCourse,
@@ -55,6 +55,10 @@ function ModuleEditor({
   const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
   const [editTopicTitle, setEditTopicTitle] = useState("");
   const [video, setVideo] = useState<File | null>(null);
+  const [topicType, setTopicType] = useState<"VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF">("VIDEO");
+  const [articleBody, setArticleBody] = useState("");
+  const [topicUrl, setTopicUrl] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
 
   const topics = useQuery({
@@ -89,13 +93,22 @@ function ModuleEditor({
   });
   const addTopic = useMutation({
     mutationFn: () => {
-      if (!video) throw new Error("Choose a video file.");
-      return createInstructorVideoTopic(module.id, { title: topicTitle.trim(), video });
+      return createInstructorTopic(module.id, {
+        title: topicTitle.trim(),
+        contentType: topicType,
+        ...(topicType === "ARTICLE" ? { contentBody: articleBody } : {}),
+        ...(topicType === "URL" ? { contentUrl: topicUrl.trim() } : {}),
+        ...(video ? { file: video } : {}),
+        onProgress: setUploadProgress,
+      });
     },
     onSuccess: async () => {
       setAddingTopic(false);
       setTopicTitle("");
       setVideo(null);
+      setArticleBody("");
+      setTopicUrl("");
+      setUploadProgress(0);
       await invalidate();
     },
   });
@@ -121,12 +134,28 @@ function ModuleEditor({
   function submitTopic(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-    if (topicTitle.trim().length < 2 || !video) {
-      setFormError("Enter a topic title and select a video.");
+    if (topicTitle.trim().length < 2) {
+      setFormError("Enter a topic title.");
       return;
     }
-    if (!video.type.startsWith("video/")) {
+    if (topicType === "VIDEO" && (!video || !video.type.startsWith("video/"))) {
       setFormError("Select a valid video file.");
+      return;
+    }
+    if ((topicType === "FILE" || topicType === "PDF") && !video) {
+      setFormError("Select a file to attach.");
+      return;
+    }
+    if (topicType === "PDF" && video && video.type !== "application/pdf") {
+      setFormError("Select a PDF document.");
+      return;
+    }
+    if (topicType === "ARTICLE" && !articleBody.trim()) {
+      setFormError("Enter the article content.");
+      return;
+    }
+    if (topicType === "URL" && !/^https?:\\/\\//i.test(topicUrl.trim())) {
+      setFormError("Enter a valid http or https URL.");
       return;
     }
     addTopic.mutate();
@@ -203,14 +232,26 @@ function ModuleEditor({
               <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
                 <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
-              <label className="grid gap-1 text-xs font-medium text-foreground">Video file
-                <input type="file" accept="video/*" required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
-                <span className="text-[11px] font-normal text-muted-foreground">Video processing runs asynchronously after upload.</span>
+              <label className="grid gap-1 text-xs font-medium text-foreground">Topic type
+                <select value={topicType} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                  <option value="VIDEO">Video</option><option value="ARTICLE">Article</option><option value="PDF">PDF</option><option value="FILE">File</option><option value="URL">External URL</option>
+                </select>
               </label>
+              {topicType === "ARTICLE" ? <label className="grid gap-1 text-xs font-medium text-foreground">Article content
+                <textarea value={articleBody} onChange={(event) => setArticleBody(event.target.value)} required rows={6} maxLength={100000} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+              </label> : null}
+              {topicType === "URL" ? <label className="grid gap-1 text-xs font-medium text-foreground">Resource URL
+                <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
+              </label> : null}
+              {topicType === "VIDEO" || topicType === "FILE" || topicType === "PDF" ? <label className="grid gap-1 text-xs font-medium text-foreground">{topicType === "VIDEO" ? "Video file" : topicType === "PDF" ? "PDF document" : "Learning file"}
+                <input type="file" accept={topicType === "VIDEO" ? "video/*" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"} required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
+                <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
+              </label> : null}
+              {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
               {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? "Uploading…" : "Upload topic"}</button></div>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : "Create topic"}</button></div>
             </form>
-          ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add video topic</button>}
+          ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add topic</button>}
         </div>
       )}
       {(formError || update.isError || remove.isError || renameTopic.isError || removeTopic.isError) && <p role="alert" className="mt-2 text-xs text-destructive">{formError ?? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) instanceof Error ? ([update.error, remove.error, renameTopic.error, removeTopic.error].find(Boolean) as Error).message : "A curriculum operation failed.")}</p>}
