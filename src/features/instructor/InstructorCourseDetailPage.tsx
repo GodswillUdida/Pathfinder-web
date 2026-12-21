@@ -187,7 +187,7 @@ function ModuleEditor({
       setFormError("Enter the article content.");
       return;
     }
-    if (topicType === "URL" && !/^https?:\\/\\//i.test(topicUrl.trim())) {
+    if (topicType === "URL" && !/^https?:\/\//i.test(topicUrl.trim())) {
       setFormError("Enter a valid http or https URL.");
       return;
     }
