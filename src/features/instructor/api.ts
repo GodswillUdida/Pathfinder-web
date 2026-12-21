@@ -645,7 +645,7 @@ export async function createInstructorTopic(
 ): Promise<InstructorTopic> {
   const { file, onProgress, signal, ...content } = input;
   let topic: InstructorTopic;
-  if (file) {
+  if (file && content.contentType !== "VIDEO") {
     const form = new FormData();
     form.append("title", content.title);
     form.append("contentType", content.contentType);
