@@ -3,10 +3,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Plus, Search } from "lucide-react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { BookOpen, Plus } from "lucide-react";
 import { PageHeader } from "@/features/dashboard/parts";
-import { ActionButton, ErrorMessage, Field, PaginationBar, Skeleton } from "@/features/admin/ui";
+import { ActionButton, DebouncedSearchInput, ErrorMessage, Field, PaginationBar, Skeleton } from "@/features/admin/ui";
 import type { ProgrammeFormValues } from "@/features/admin/schemas";
 import { cn } from "@/lib/utils";
 import {
@@ -89,13 +88,7 @@ function ProgramsWorkspace() {
   const offset = (page - 1) * PROGRAMS_PAGE_SIZE;
   const urlSearch = params.get("q") ?? "";
 
-  const [searchInput, setSearchInput] = useState(urlSearch);
-  const search = useDebouncedValue(searchInput, 250).trim();
-
-  // Keep the input aligned when the user navigates with browser back/forward.
-  useEffect(() => {
-    setSearchInput(urlSearch);
-  }, [urlSearch]);
+  const search = urlSearch;
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
@@ -127,17 +120,7 @@ function ProgramsWorkspace() {
     [params, pathname, router],
   );
 
-  // Mirror the debounced search into the URL (skipping the first render).
-  const mounted = useRef(false);
-  useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
-    navigate({ q: search }, "replace");
-    // Only a changed search term should write to the URL.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+
 
   const filters = useMemo<ProgramFilters>(
     () => ({ search, status: statusFilter, offset }),
@@ -262,7 +245,6 @@ function ProgramsWorkspace() {
   };
 
   const clearFilters = () => {
-    setSearchInput("");
     navigate({ status: "", q: "" });
   };
 
@@ -334,31 +316,14 @@ function ProgramsWorkspace() {
 
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative sm:w-64">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchRef}
-                type="search"
-                aria-label="Search programmes"
-                aria-keyshortcuts="/"
-                value={searchInput}
-                onChange={(event) => {
-                  setSearchInput(event.target.value);
-                  setConfirmingId(null);
-                }}
-                placeholder="Search by title"
-                className="h-10 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              />
-              <kbd
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded border border-border bg-muted px-1 text-[11px] font-medium text-muted-foreground sm:inline-flex"
-              >
-                /
-              </kbd>
-            </div>
+            <DebouncedSearchInput
+              key={urlSearch}
+              value={urlSearch}
+              onSearch={(value) => { setConfirmingId(null); navigate({ q: value }, "replace"); }}
+              inputRef={searchRef}
+              label="Search programmes"
+              placeholder="Search by title"
+            />
             <div
               role="group"
               aria-label="Filter programmes by status"
