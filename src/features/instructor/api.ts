@@ -658,9 +658,9 @@ export async function createInstructorTopic(
       }]));
       form.append("resourceFiles", file);
     }
-    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, form));
+    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
   } else {
-    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/topics/${moduleId}`, content));
+    topic = requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
   }
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
