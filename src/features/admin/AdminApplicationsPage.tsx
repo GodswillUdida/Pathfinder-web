@@ -94,7 +94,6 @@ function ApplicationsWorkspace() {
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const urlSearch = params.get("q") ?? "";
   const search = urlSearch;
-  const [searchResetKey, setSearchResetKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -202,7 +201,7 @@ function ApplicationsWorkspace() {
         <h2 id="applications-heading" className="sr-only">Applicant register</h2>
         <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <DebouncedSearchInput key={searchResetKey} value={urlSearch} onSearch={(value) => navigate({ q: value }, "replace")} label="Search applicants" placeholder="Search name, email or phone"/>
+            <DebouncedSearchInput value={urlSearch} onSearch={(value) => navigate({ q: value }, "replace")} label="Search applicants" placeholder="Search name, email or phone"/>
             <div role="group" aria-label="Filter applications by status" className="grid grid-cols-5 rounded-md border border-border bg-muted/40 p-0.5">
               {STATUS_OPTIONS.map((option) => {
                 const active = status === option.value;
@@ -280,11 +279,7 @@ function ApplicationsWorkspace() {
                 ? "Try a different search term or status."
                 : "New applications will appear here when learners submit their registration."}
             </p>
-            {hasFilters ? (
-              <ActionButton onClick={() => { setSearchResetKey((key) => key + 1); navigate({ status: "", q: "" }); }}>
-                Clear filters
-              </ActionButton>
-            ) : null}
+
           </div>
         )}
 
