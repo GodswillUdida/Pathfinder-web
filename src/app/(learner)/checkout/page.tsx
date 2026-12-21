@@ -235,6 +235,10 @@ export default function CheckoutPage() {
 
   async function verifyClosedOrderPayment() {
     if (!order || !latestPayment?.reference || verifyPaymentMutation.isPending) return;
+    if (latestPayment.status === "REFUNDED") {
+      setError("This payment has been refunded and cannot unlock a replacement order.");
+      return;
+    }
     setError(null);
     try {
       const verification = await verifyPaymentMutation.mutateAsync(latestPayment.reference);
