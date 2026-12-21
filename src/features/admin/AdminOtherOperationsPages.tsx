@@ -1,12 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
-import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
+import { PageHeader, Panel } from "@/features/dashboard/parts";
 import { ErrorMessage, EmptyState, Field, ActionButton, type ApiList } from "@/features/admin/ui";
+import type { AdminCourse } from "./adminCoursesClient";
+
+
+interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  audience: "ALL_STUDENTS" | "TARGETED";
+  status: "DRAFT" | "SCHEDULED" | "PUBLISHED" | "ARCHIVED";
+}
 
 export { AdminApplicationsPage } from "./AdminApplicationsPage";
 export { AdminCohortsPage } from "./AdminCohortsPage";
