@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
@@ -30,6 +30,9 @@ export function ProgramEditorSheet({ open, program, pending, error, onClose, onS
   const ref = useRef<HTMLDialogElement>(null);
   const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -69,18 +72,15 @@ export function ProgramEditorSheet({ open, program, pending, error, onClose, onS
           pending={pending}
           error={error}
           onRequestClose={requestClose}
-          onDirtyChange={(dirty) => {
-            dirtyRef.current = dirty;
-          }}
+          onDirtyChange={handleDirtyChange}
           onSubmit={onSubmit}
         />
       ) : null}
 
       {confirmDiscard ? (
         <div
-          role="alertdialog"
-          aria-labelledby="discard-title"
-          aria-describedby="discard-body"
+          role="group"
+          aria-label="Confirm discarding programme changes"
           className="absolute inset-x-0 bottom-0 z-10 grid gap-3 border-t border-border bg-background p-4 shadow-lg"
         >
           <div>
@@ -153,7 +153,7 @@ function ProgramForm({
   const description = useWatch({ control, name: "description" });
   const title = useWatch({ control, name: "title" });
   const imageUrl = (image ?? "").trim();
-  const descriptionLength = description.length;
+  const descriptionLength = (description ?? "").length;
 
   return (
     <form noValidate onSubmit={handleSubmit((values) => onSubmit(values, file))} className="flex h-full flex-col">
@@ -215,7 +215,7 @@ function ProgramForm({
           <ImageDropzone
             file={file}
             currentUrl={imageUrl}
-            title={title}
+            title={title ?? ""}
             enabled={isImageUploadConfigured}
             error={fileError}
             onSelect={(next) => {
