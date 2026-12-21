@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -20,6 +20,8 @@ import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import {
   createInstructorModule,
   createInstructorTopic,
+  InstructorTopicUploadError,
+  resumeInstructorTopicVideo,
   deleteInstructorModule,
   deleteInstructorTopic,
   fetchInstructorCourse,
@@ -59,6 +61,10 @@ function ModuleEditor({
   const [articleBody, setArticleBody] = useState("");
   const [topicUrl, setTopicUrl] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingVideoTopicId(localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`));
+  }, [module.id]);
   const [formError, setFormError] = useState<string | null>(null);
 
   const topics = useQuery({
@@ -102,12 +108,28 @@ function ModuleEditor({
         onProgress: setUploadProgress,
       });
     },
+    onError: (error) => {
+      if (error instanceof InstructorTopicUploadError) setPendingVideoTopicId(error.topicId);
+    },
     onSuccess: async () => {
+      setPendingVideoTopicId(null);
       setAddingTopic(false);
       setTopicTitle("");
       setVideo(null);
       setArticleBody("");
       setTopicUrl("");
+      setUploadProgress(0);
+      await invalidate();
+    },
+  });
+  const resumeUpload = useMutation({
+    mutationFn: async () => {
+      if (!pendingVideoTopicId || !video) throw new Error("Choose the original video file to resume this upload.");
+      await resumeInstructorTopicVideo(module.id, pendingVideoTopicId, video, setUploadProgress);
+    },
+    onSuccess: async () => {
+      setPendingVideoTopicId(null);
+      setVideo(null);
       setUploadProgress(0);
       await invalidate();
     },
@@ -248,6 +270,15 @@ function ModuleEditor({
                 <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
               </label> : null}
               {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
+              {pendingVideoTopicId ? <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3">
+                <p className="text-xs text-muted-foreground">An upload for this topic was interrupted. Select the same original file to resume from the last acknowledged chunk.</p>
+                <label className="grid gap-1 text-xs font-medium">Original video file
+                  <input type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground" />
+                </label>
+                <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary" style={{ width: `${uploadProgress}%` }} /></div>
+                <button type="button" disabled={!video || resumeUpload.isPending} onClick={() => resumeUpload.mutate()} className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{resumeUpload.isPending ? "Resuming…" : `Resume upload · ${uploadProgress}%`}</button>
+                {resumeUpload.isError ? <p role="alert" className="text-xs text-destructive">{resumeUpload.error.message}</p> : null}
+              </div> : null}
               {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}
               <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : "Create topic"}</button></div>
             </form>
