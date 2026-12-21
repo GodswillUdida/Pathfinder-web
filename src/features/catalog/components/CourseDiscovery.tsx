@@ -34,6 +34,24 @@ function CourseGridSkeleton() {
   );
 }
 
+export function CourseDiscoverySkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl space-y-8 sm:space-y-10" aria-busy="true" aria-label="Loading course catalogue">
+      <div className="rounded-2xl border border-border bg-muted/30 px-5 py-8 sm:px-8 sm:py-10">
+        <div className="h-7 w-48 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+        <div className="mt-6 h-12 max-w-xl animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <div className="mt-3 h-5 max-w-lg animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <div className="mt-7 h-12 max-w-2xl animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+      </div>
+      <div className="space-y-5">
+        <div className="h-8 w-56 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <div className="h-28 animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
+        <CourseGridSkeleton />
+      </div>
+    </div>
+  );
+}
+
 export function CourseDiscovery() {
   const router = useRouter();
   const pathname = usePathname();
@@ -152,9 +170,9 @@ export function CourseDiscovery() {
                 </button>
               ) : null}
             </div>
-            <Button type="button" className="h-12 shrink-0 px-6" onClick={() => document.getElementById("course-results")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-              Explore courses
-            </Button>
+            <a href="#course-results" className="inline-flex h-12 shrink-0 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+              Browse courses
+            </a>
           </div>
         </div>
       </header>
