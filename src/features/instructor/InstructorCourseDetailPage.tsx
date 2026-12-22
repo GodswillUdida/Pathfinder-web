@@ -65,6 +65,8 @@ function ModuleEditor({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmingModuleDelete, setConfirmingModuleDelete] = useState(false);
+  const [confirmingTopicDeleteId, setConfirmingTopicDeleteId] = useState<string | null>(null);
   const [resourceManagerTopicId, setResourceManagerTopicId] = useState<string | null>(null);
   const [resourceTitle, setResourceTitle] = useState("");
   const [resourceType, setResourceType] = useState<"LINK" | "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE">("LINK");
@@ -254,10 +256,20 @@ function ModuleEditor({
         {canManage && !editing && (
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${module.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-4" aria-hidden /></button>
-            <button type="button" onClick={() => { if (window.confirm(`Delete module “${module.title}” and its curriculum from this course?`)) remove.mutate(); }} disabled={remove.isPending} aria-label={`Delete ${module.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><Trash2 className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => setConfirmingModuleDelete(true)} disabled={remove.isPending} aria-label={`Delete ${module.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><Trash2 className="size-4" aria-hidden /></button>
           </div>
         )}
       </div>
+
+      {confirmingModuleDelete ? (
+        <div role="group" aria-label="Confirm module deletion" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+          <p className="text-sm text-foreground">Delete “{module.title}” and all its curriculum topics?</p>
+          <div className="flex gap-2">
+            <button type="button" autoFocus onClick={() => setConfirmingModuleDelete(false)} className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
+            <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="min-h-9 rounded-md bg-destructive px-3 text-xs font-semibold text-destructive-foreground disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">{remove.isPending ? "Deleting…" : "Delete module"}</button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-3 border-t border-border pt-3">
         {topics.isPending ? <div className="h-12 animate-pulse rounded-lg bg-secondary" /> : topics.isError ? <div className="flex items-center gap-2 text-xs text-destructive"><CircleAlert className="size-3.5" aria-hidden />{topics.error instanceof Error ? topics.error.message : "Could not load topics."}<button type="button" onClick={() => void topics.refetch()} className="font-semibold underline">Retry</button></div> : topics.data?.length ? (
@@ -278,8 +290,17 @@ function ModuleEditor({
                     <p className="mt-0.5 text-[11px] text-muted-foreground">{topic.contentType.toLowerCase()} · {topic.videoAsset?.status?.toLowerCase() ?? (topic.contentType === "VIDEO" ? "video pending" : "ready")} · {formatDuration(topic.durationSeconds)} · {topic.resources.length} resources</p>
                   </div>
                 )}
-                {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
+                {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => setConfirmingTopicDeleteId(topic.id)} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
                 {canManage && editingTopicId !== topic.id && <button type="button" onClick={() => { setResourceManagerTopicId((current) => current === topic.id ? null : topic.id); setEditingResourceId(null); }} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={resourceManagerTopicId === topic.id}>Resources · {topic.resources.length}</button>}
+                {confirmingTopicDeleteId === topic.id ? (
+                  <div className="basis-full flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                    <p className="text-xs text-foreground">Delete “{topic.title}”?</p>
+                    <div className="flex gap-2">
+                      <button type="button" autoFocus onClick={() => setConfirmingTopicDeleteId(null)} className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
+                      <button type="button" disabled={removeTopic.isPending} onClick={() => removeTopic.mutate(topic.id, { onSuccess: () => setConfirmingTopicDeleteId(null) })} className="min-h-9 rounded-md bg-destructive px-3 text-xs font-semibold text-destructive-foreground disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">{removeTopic.isPending ? "Deleting…" : "Delete topic"}</button>
+                    </div>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ol>
