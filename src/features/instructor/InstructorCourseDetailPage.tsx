@@ -113,10 +113,10 @@ function ModuleEditor({
   const addTopic = useMutation({
     mutationFn: () => {
       const storageKey = `pathfinder:topic-create-key:${module.id}`;
-      let idempotencyKey = localStorage.getItem(storageKey);
+      let idempotencyKey = sessionStorage.getItem(storageKey);
       if (!idempotencyKey) {
         idempotencyKey = crypto.randomUUID();
-        localStorage.setItem(storageKey, idempotencyKey);
+        sessionStorage.setItem(storageKey, idempotencyKey);
       }
       return createInstructorTopic(module.id, {
         title: topicTitle.trim(),
