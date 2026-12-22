@@ -681,6 +681,7 @@ export async function createInstructorTopic(
   // if the response was ambiguous or queueing failed, the key remains available
   // so the user can safely retry the exact same payload.
   sessionStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
+  sessionStorage.removeItem(`pathfinder:topic-create-draft:${moduleId}`);
 
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
