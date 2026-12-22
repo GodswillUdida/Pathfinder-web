@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Laptop, ShieldCheck } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { LearnerError, LearnerLoading, PageIntro } from "./LearnerPageStates";
 
 interface SessionItem { id: string; userAgent: string | null; ipAddress: string | null; provider: string; createdAt: string; expiresAt: string; }

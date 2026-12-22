@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, Clock3, LockKeyhole, PlayCircle, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
 import { learnerApi } from "@/features/learner/api";
 import type { EnrollmentDetailResponse } from "@/types/api";

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
 import { useAuth } from "@/context/AuthContext";
 import type { EnrollmentListItem } from "@/types";

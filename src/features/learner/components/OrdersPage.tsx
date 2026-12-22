@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight, ReceiptText } from "lucide-react";
 import { billingApi } from "@/features/billing/api";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { LearnerEmpty, LearnerError, LearnerLoading, PageIntro } from "./LearnerPageStates";
 
 const money = (value: string, currency: string) => new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(value));

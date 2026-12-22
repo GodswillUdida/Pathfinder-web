@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 
 export function LearnerLoading({ rows = 3 }: { rows?: number }) {
   return <div className="mx-auto max-w-6xl animate-pulse space-y-6 py-4" aria-busy="true" aria-label="Loading">
