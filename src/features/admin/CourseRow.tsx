@@ -37,7 +37,7 @@ export function CourseRow({ course, busy, onEdit, onAction }: CourseRowProps) {
         {pricing?.accessDurationDays ? <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><Clock3 className="size-3" aria-hidden/>{pricing.accessDurationDays} days access</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-        <Link href={`/admin/courses/${course.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
+        <Link href={`/admin/courses/${course.id}/curriculum`} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
           Curriculum <ArrowUpRight className="size-3.5" aria-hidden/>
         </Link>
         <ActionButton disabled={busy} onClick={onEdit}>Edit</ActionButton>
