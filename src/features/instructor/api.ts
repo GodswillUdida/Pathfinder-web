@@ -580,7 +580,7 @@ export interface InstructorTopicResource {
 export type InstructorTopicResourceUpdate =
   | { action: "UPDATE"; id: string; title?: string }
   | { action: "ADD"; type: "LINK"; title: string; url: string }
-  | { action: "ADD"; type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE"; title: string };
+  | { action: "ADD"; type: Exclude<ResourceType, "LINK">; title: string };
 
 export async function createInstructorModule(
   courseId: string,
