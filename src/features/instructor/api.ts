@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import type { ResourceStatus, ResourceType, TopicContentType, VideoProvider, VideoStatus } from "@/types/domain";
 import { uploadBunnyTus, type BunnyTusCredentials } from "./bunnyTusUpload";
 
 export interface InstructorDashboardStatistics {
@@ -546,7 +547,7 @@ export interface InstructorModule {
 export interface InstructorTopic {
   id: string;
   title: string;
-  contentType: "VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF";
+  contentType: TopicContentType;
   contentBody: string | null;
   contentUrl: string | null;
   slug: string;
@@ -556,8 +557,8 @@ export interface InstructorTopic {
   createdAt: string;
   updatedAt: string;
   videoAsset: {
-    status: string;
-    provider: string;
+    status: VideoStatus;
+    provider: VideoProvider;
     thumbnailUrl: string | null;
     durationSeconds: number | null;
     readyAt: string | null;
@@ -567,12 +568,12 @@ export interface InstructorTopic {
 
 export interface InstructorTopicResource {
   id: string;
-  type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+  type: ResourceType;
   title: string;
   url: string | null;
   mimeType: string | null;
   sizeBytes: number | null;
-  status: string;
+  status: ResourceStatus;
   position: number;
 }
 
