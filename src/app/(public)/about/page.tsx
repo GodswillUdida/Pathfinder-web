@@ -34,6 +34,13 @@ const PATHWAYS = [
     detail: "Financial Accounting",
     icon: BookOpen,
   },
+  {
+    title: "Diploma and certificate learning",
+    description:
+      "Explore diploma courses and certificate pathways designed around focused areas of study.",
+    detail: "Diploma courses · Certificates",
+    icon: Compass,
+  },
 ];
 
 const VALUES = [
