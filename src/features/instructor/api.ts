@@ -680,7 +680,7 @@ export async function createInstructorTopic(
   // The backend has accepted the idempotent create request. Clear only now:
   // if the response was ambiguous or queueing failed, the key remains available
   // so the user can safely retry the exact same payload.
-  localStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
+  sessionStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
 
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
