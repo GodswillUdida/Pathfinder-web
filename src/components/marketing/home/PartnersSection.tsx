@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Spotlight } from "@/components/ui/spotlight";
 import { cn } from "@/lib/utils";
-import { ComponentType, ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 const SpotlightWithChildren = Spotlight as unknown as ComponentType<{
   as?: string;
@@ -119,7 +119,7 @@ function FeaturedPartner({ partner }: { partner: Partner }) {
 
         <div>
           <h3
-            className="font-display font-extrabold tracking-tight text-brand-navy"
+            className="font-display font-extrabold tracking-tight text-foreground"
             style={{
               fontSize: "clamp(1.6rem, 3.4vw, 2.5rem)",
               letterSpacing: "-0.03em",
@@ -166,7 +166,7 @@ function CompactPartner({ partner }: { partner: Partner }) {
         </div>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-bold tracking-tight text-brand-navy">
+            <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
               {partner.name}
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -216,7 +216,7 @@ function OpenSlot() {
 
         <div>
           <h3
-            className="font-display font-extrabold tracking-tight text-brand-navy"
+            className="font-display font-extrabold tracking-tight text-foreground"
             style={{
               fontSize: "clamp(1.4rem, 2.8vw, 2.1rem)",
               letterSpacing: "-0.03em",
@@ -224,7 +224,7 @@ function OpenSlot() {
             }}
           >
             Your institution{" "}
-            <span className="text-brand-amber">could be here.</span>
+            <span className="text-primary">could be here.</span>
           </h3>
           <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed text-muted-foreground">
             We’re open to institutional, corporate and academic collaborations
@@ -321,7 +321,7 @@ export default function PartnersSection() {
             <motion.h2
               {...reveal(0.06)}
               id="partners-heading"
-              className="font-display font-extrabold tracking-tight text-brand-navy"
+              className="font-display font-extrabold tracking-tight text-foreground"
               style={{
                 fontSize: "clamp(2.1rem, 5.2vw, 4.25rem)",
                 lineHeight: 1,
@@ -330,7 +330,7 @@ export default function PartnersSection() {
             >
               Built with institutions that{" "}
               <span className="text-muted-foreground">take accounting</span>{" "}
-              <span className="text-brand-amber">seriously.</span>
+              <span className="text-primary">seriously.</span>
             </motion.h2>
           </div>
           <motion.p
@@ -390,7 +390,7 @@ export default function PartnersSection() {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="font-display font-extrabold leading-none tabular-nums text-brand-navy"
+                    className="font-display font-extrabold leading-none tabular-nums text-foreground"
                     style={{
                       fontSize: "clamp(2.4rem, 4.6vw, 3.75rem)",
                       letterSpacing: "-0.04em",
@@ -404,7 +404,7 @@ export default function PartnersSection() {
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="font-display mt-6 text-lg font-bold tracking-tight text-brand-navy">
+                <h3 className="font-display mt-6 text-lg font-bold tracking-tight text-foreground">
                   {b.title}
                 </h3>
                 <p className="mt-2 max-w-xs text-[0.95rem] leading-relaxed text-muted-foreground">

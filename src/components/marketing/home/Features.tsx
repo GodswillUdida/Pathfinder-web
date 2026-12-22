@@ -236,7 +236,7 @@ function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
             />
             <span
               aria-hidden="true"
-              className="absolute top-4 left-4 rounded-full bg-white/85 px-3 py-1 font-mono text-[11px] font-bold text-brand-900 tabular-nums backdrop-blur"
+              className="absolute top-4 left-4 rounded-full bg-card/90 px-3 py-1 font-mono text-[11px] font-bold text-card-foreground tabular-nums backdrop-blur"
             >
               {String(index + 1).padStart(2, "0")}
             </span>
