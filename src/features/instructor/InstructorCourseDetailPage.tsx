@@ -653,7 +653,7 @@ export function InstructorCourseDetailPage({
         <Link href={backHref} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden /> {backLabel}</Link>
         <div className="mt-4">
           <PageHeader
-            eyebrow={isAdmin ? "Teaching operations · Organisation-wide" : "Teaching operations"}
+            eyebrow={workspace === "admin" ? "Course management" : isAdmin ? "Teaching operations · Organisation-wide" : "Teaching operations"}
             title={course.data?.title ?? "Course details"}
             description={course.data?.description ?? "Course structure and enrolled learners."}
             actions={course.data && canManageCourse(course.data) ? <button type="button" onClick={() => setShowCreateModule((value) => !value)} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" aria-hidden /> Add module</button> : undefined}
