@@ -533,16 +533,6 @@ function ModuleEditor({
                 <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
               </label> : null}
               {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
-              {!pendingVideoTopicId ? <button type="button" onClick={() => {
-                const pendingId = localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`);
-                if (pendingId) {
-                  setPendingVideoTopicId(pendingId);
-                  setTopicType("VIDEO");
-                  setFormError(null);
-                } else {
-                  setFormError("No interrupted video upload was found for this module.");
-                }
-              }} className="min-h-9 justify-self-start text-xs font-semibold text-primary hover:underline">Resume an interrupted video upload</button> : null}
               {isRetryingSavedAttempt && !pendingVideoTopicId ? <p className="text-xs text-muted-foreground">A previous creation attempt is being restored. Keep the title and content unchanged; for file topics, select the exact same original file before retrying.</p> : null}
               {pendingVideoTopicId ? <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">An upload for this topic was interrupted. Select the same original file to resume from the last acknowledged chunk.</p>
@@ -580,6 +570,14 @@ function ModuleEditor({
               } catch {
                 setFormError("A saved topic attempt could not be restored. Refresh the page and check the module before starting another topic.");
               }
+            }
+            // Restore the module's pending VIDEO topic automatically. The old
+            // manual Resume action could be clicked even when no upload existed.
+            const pendingId = localStorage.getItem(`pathfinder:pending-topic-upload:${module.id}`);
+            if (pendingId) {
+              setPendingVideoTopicId(pendingId);
+              setTopicType("VIDEO");
+              setFormError(null);
             }
             setAddingTopic(true);
           }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add topic or restore attempt</button>}
