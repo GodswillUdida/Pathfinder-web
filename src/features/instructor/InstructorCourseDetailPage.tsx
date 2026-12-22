@@ -389,6 +389,7 @@ function ModuleEditor({
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-foreground">{resource.title}</p>
                             <p className="text-xs text-muted-foreground">{resource.type.toLowerCase()} · {resource.status.toLowerCase()}</p>
+                            {resource.url && resource.status === "READY" ? <a href={resource.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-8 items-center rounded-md text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring">Open resource</a> : null}
                           </div>
                           <button type="button" disabled={resourceMutationUncertain} onClick={() => { setEditingResourceId(resource.id); setEditingResourceTitle(resource.title); }} aria-label={`Rename ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Rename</button>
                           {confirmingResourceId === resource.id ? (
