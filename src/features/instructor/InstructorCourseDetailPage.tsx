@@ -29,7 +29,9 @@ import {
   fetchInstructorModuleTopics,
   updateInstructorModule,
   updateInstructorTopic,
+  updateInstructorTopicResources,
   type InstructorModule,
+  type InstructorTopicResourceUpdate,
 } from "./api";
 
 function formatDuration(seconds: number) {
@@ -63,6 +65,13 @@ function ModuleEditor({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [resourceManagerTopicId, setResourceManagerTopicId] = useState<string | null>(null);
+  const [resourceTitle, setResourceTitle] = useState("");
+  const [resourceType, setResourceType] = useState<"LINK" | "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE">("LINK");
+  const [resourceUrl, setResourceUrl] = useState("");
+  const [resourceFile, setResourceFile] = useState<File | null>(null);
+  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
+  const [editingResourceTitle, setEditingResourceTitle] = useState("");
 
   const topics = useQuery({
     queryKey: ["instructor-module-topics", module.id],
@@ -100,6 +109,12 @@ function ModuleEditor({
   });
   const addTopic = useMutation({
     mutationFn: () => {
+      const storageKey = `pathfinder:topic-create-key:${module.id}`;
+      let idempotencyKey = localStorage.getItem(storageKey);
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        localStorage.setItem(storageKey, idempotencyKey);
+      }
       return createInstructorTopic(module.id, {
         title: topicTitle.trim(),
         contentType: topicType,
@@ -107,7 +122,7 @@ function ModuleEditor({
         ...(topicType === "URL" ? { contentUrl: topicUrl.trim() } : {}),
         ...(video ? { file: video } : {}),
         onProgress: setUploadProgress,
-      });
+      }, idempotencyKey);
     },
     onError: async (error) => {
       if (error instanceof InstructorTopicUploadError) {
@@ -137,6 +152,21 @@ function ModuleEditor({
       setVideo(null);
       setUploadProgress(0);
       addTopic.reset();
+      await invalidate();
+    },
+  });
+  const saveTopicResources = useMutation({
+    mutationFn: (input: {
+      topicId: string;
+      resources: InstructorTopicResourceUpdate[];
+      files?: File[];
+    }) => updateInstructorTopicResources(input.topicId, input.resources, input.files),
+    onSuccess: async () => {
+      setResourceTitle("");
+      setResourceUrl("");
+      setResourceFile(null);
+      setEditingResourceId(null);
+      setEditingResourceTitle("");
       await invalidate();
     },
   });
@@ -247,9 +277,96 @@ function ModuleEditor({
                   </div>
                 )}
                 {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => { if (window.confirm(`Delete topic “${topic.title}”?`)) removeTopic.mutate(topic.id); }} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
+                {canManage && editingTopicId !== topic.id && <button type="button" onClick={() => { setResourceManagerTopicId((current) => current === topic.id ? null : topic.id); setEditingResourceId(null); }} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={resourceManagerTopicId === topic.id}>Resources · {topic.resources.length}</button>}
               </li>
             ))}
           </ol>
+          {topics.data.filter((topic) => topic.id === resourceManagerTopicId).map((topic) => (
+            <section key={topic.id} aria-label={`Resources for ${topic.title}`} className="mt-3 grid gap-3 rounded-lg border border-border bg-muted/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-foreground">Topic resources</h4>
+                <button type="button" onClick={() => setResourceManagerTopicId(null)} className="min-h-8 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Close</button>
+              </div>
+              {topic.resources.length ? (
+                <ul className="divide-y divide-border">
+                  {topic.resources.map((resource) => (
+                    <li key={resource.id} className="flex flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0">
+                      {editingResourceId === resource.id ? (
+                        <form className="flex min-w-0 flex-1 gap-2" onSubmit={(event) => {
+                          event.preventDefault();
+                          const resources = topic.resources.map((item) => ({
+                            action: "UPDATE" as const,
+                            id: item.id,
+                            ...(item.id === resource.id ? { title: editingResourceTitle.trim() } : {}),
+                          }));
+                          if (editingResourceTitle.trim().length < 1) return;
+                          saveTopicResources.mutate({ topicId: topic.id, resources });
+                        }}>
+                          <input value={editingResourceTitle} onChange={(event) => setEditingResourceTitle(event.target.value)} aria-label="Resource title" required maxLength={200} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                          <button type="submit" disabled={saveTopicResources.isPending} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">Save</button>
+                          <button type="button" onClick={() => setEditingResourceId(null)} className="min-h-9 rounded-md border border-border px-3 text-xs">Cancel</button>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground">{resource.title}</p>
+                            <p className="text-xs text-muted-foreground">{resource.type.toLowerCase()} · {resource.status.toLowerCase()}</p>
+                          </div>
+                          <button type="button" onClick={() => { setEditingResourceId(resource.id); setEditingResourceTitle(resource.title); }} aria-label={`Rename ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Rename</button>
+                          <button type="button" disabled={saveTopicResources.isPending} onClick={() => {
+                            const resources = topic.resources.filter((item) => item.id !== resource.id).map((item) => ({ action: "UPDATE" as const, id: item.id }));
+                            saveTopicResources.mutate({ topicId: topic.id, resources });
+                          }} aria-label={`Remove ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Remove</button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-xs text-muted-foreground">No resources attached to this topic.</p>}
+              <form className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2" onSubmit={(event) => {
+                event.preventDefault();
+                const title = resourceTitle.trim();
+                if (!title) return;
+                const retained = topic.resources.map((item) => ({ action: "UPDATE" as const, id: item.id }));
+                if (resourceType === "LINK") {
+                  if (!/^https?:\/\//i.test(resourceUrl.trim())) return;
+                  saveTopicResources.mutate({
+                    topicId: topic.id,
+                    resources: [...retained, { action: "ADD", type: "LINK", title, url: resourceUrl.trim() }],
+                  });
+                } else {
+                  if (!resourceFile) return;
+                  saveTopicResources.mutate({
+                    topicId: topic.id,
+                    resources: [...retained, { action: "ADD", type: resourceType, title }],
+                    files: [resourceFile],
+                  });
+                }
+              }}>
+                <label className="grid gap-1 text-xs font-medium text-foreground">Resource type
+                  <select value={resourceType} onChange={(event) => { setResourceType(event.target.value as typeof resourceType); setResourceFile(null); }} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring">
+                    <option value="LINK">External link</option><option value="FILE">File</option><option value="PDF">PDF</option><option value="EXCEL">Excel</option><option value="WORD">Word</option><option value="TEMPLATE">Template</option>
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-foreground">Resource title
+                  <input value={resourceTitle} onChange={(event) => setResourceTitle(event.target.value)} required maxLength={200} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                </label>
+                {resourceType === "LINK" ? (
+                  <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">Resource URL
+                    <input type="url" value={resourceUrl} onChange={(event) => setResourceUrl(event.target.value)} required placeholder="https://…" className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                  </label>
+                ) : (
+                  <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">Resource file
+                    <input type="file" required onChange={(event) => setResourceFile(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground" />
+                  </label>
+                )}
+                {saveTopicResources.isError ? <p role="alert" className="text-xs text-destructive sm:col-span-2">{saveTopicResources.error instanceof Error ? saveTopicResources.error.message : "Could not update resources."}</p> : null}
+                <div className="flex justify-end sm:col-span-2">
+                  <button type="submit" disabled={saveTopicResources.isPending || !resourceTitle.trim() || (resourceType === "LINK" ? !resourceUrl.trim() : !resourceFile)} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{saveTopicResources.isPending ? "Saving…" : "Add resource"}</button>
+                </div>
+              </form>
+            </section>
+          ))}
         ) : <p className="py-3 text-xs text-muted-foreground">No topics in this module yet.</p>}
       </div>
 
@@ -306,8 +423,16 @@ function ModuleEditor({
   );
 }
 
-export function InstructorCourseDetailPage({ courseId }: { courseId: string }) {
+export function InstructorCourseDetailPage({
+  courseId,
+  workspace = "instructor",
+}: {
+  courseId: string;
+  workspace?: "instructor" | "admin";
+}) {
   const { user } = useAuth();
+  const backHref = workspace === "admin" ? "/admin/courses" : "/instructor/courses";
+  const backLabel = workspace === "admin" ? "Back to course management" : "Back to courses";
   const isAdmin = hasAdminPrivileges(normalizeRole(user?.role));
   const canManageCourse = (course: { instructorId: string | null }) => isAdmin || course.instructorId === user?.id;
   const [searchInput, setSearchInput] = useState("");
@@ -358,7 +483,7 @@ export function InstructorCourseDetailPage({ courseId }: { courseId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Reveal>
-        <Link href="/instructor/courses" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden /> Back to courses</Link>
+        <Link href={backHref} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden /> {backLabel}</Link>
         <div className="mt-4">
           <PageHeader
             eyebrow={isAdmin ? "Teaching operations · Organisation-wide" : "Teaching operations"}
