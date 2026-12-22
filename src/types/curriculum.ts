@@ -37,8 +37,8 @@ export type TopicResourceUpdateEntry =
 
 /**
  * JSON body for POST /topics/module/:moduleId.
- * Video uploads use the TUS credentials flow; resource bytes are sent
- * separately as multipart resourceFiles in the same create/update request.
+ * The selected video file is uploaded separately through TUS; resourceFiles
+ * are sent as multipart files alongside their resource metadata.
  */
 export interface CreateTopicInput {
   title: string;
