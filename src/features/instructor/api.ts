@@ -1,5 +1,11 @@
 import { apiClient } from "@/lib/api/client";
-import type { ResourceStatus, ResourceType, TopicContentType, VideoProvider, VideoStatus } from "@/types/domain";
+import type {
+  ResourceStatus,
+  ResourceType,
+  TopicContentType,
+  VideoProvider,
+  VideoStatus,
+} from "@/types/domain";
 import { uploadBunnyTus, type BunnyTusCredentials } from "./bunnyTusUpload";
 
 export interface InstructorDashboardStatistics {
