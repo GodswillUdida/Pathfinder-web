@@ -11,7 +11,7 @@ import {
   Plus,
   type LucideIcon,
 } from "lucide-react";
-import { Spotlight } from "@/components/ui cpoy 1/spotlight";
+import { Spotlight } from "@/components/ui/spotlight";
 import { cn } from "@/lib/utils";
 import { ComponentType, ReactNode } from "react";
 

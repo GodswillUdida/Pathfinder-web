@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
-import { Section } from "@/components/ui cpoy 1/section";
+import { Section } from "@/components/ui/section";
 import { HeroStage } from "./hero/HeroStage";
 
 interface Track {

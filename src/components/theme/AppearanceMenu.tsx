@@ -7,7 +7,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui cpoy 1/popover"; // npx shadcn@latest add popover
+} from "@/components/ui/popover"; // npx shadcn@latest add popover
 import { useAppearance } from "@/hooks/use-appearance";
 import { PRESETS, type Mode } from "@/lib/appearance";
 import { cn } from "@/lib/utils";

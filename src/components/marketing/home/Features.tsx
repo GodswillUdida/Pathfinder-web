@@ -27,8 +27,8 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { Section } from "@/components/ui cpoy 1/section";
-import { Spotlight } from "@/components/ui cpoy 1/spotlight";
+import { Section } from "@/components/ui/section";
+import { Spotlight } from "@/components/ui/spotlight";
 import { cn } from "@/lib/utils";
 
 const SpotlightWithChildren = Spotlight as unknown as ComponentType<{

@@ -12,7 +12,7 @@ import {
   Compass,
   RefreshCw,
 } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
 import type { EnrollmentListItem } from "@/types/domain";

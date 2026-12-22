@@ -16,8 +16,8 @@ import {
   X,
 } from "lucide-react";
 
-import { Button } from "@/components/ui cpoy 1/button";
-import { Input } from "@/components/ui cpoy 1/input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { courseApi } from "@/lib/courses";
 import { LEVEL_OPTIONS, isLevelValue } from "@/lib/format";
