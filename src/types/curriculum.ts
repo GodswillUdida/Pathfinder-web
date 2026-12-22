@@ -1,7 +1,13 @@
 // types/curriculum.ts
-// Curriculum UI helpers. Canonical models live in domain.ts.
+// Curriculum request DTOs and UI helpers. Canonical models live in domain.ts.
 
-import type { ModuleWithTopics, TopicWithRelations, VideoStatus } from "./domain";
+import type {
+  ModuleWithTopics,
+  ResourceType,
+  TopicContentType,
+  TopicWithRelations,
+  VideoStatus,
+} from "./domain";
 
 export type { TopicWithRelations as Topic, ModuleWithTopics as Module };
 
@@ -20,22 +26,38 @@ export interface CreateModuleInput {
 
 export type UpdateModuleInput = Partial<CreateModuleInput>;
 
+export type TopicResourceCreateEntry =
+  | { type: "LINK"; title: string; url: string }
+  | { type: Exclude<ResourceType, "LINK">; title: string };
+
+export type TopicResourceUpdateEntry =
+  | { action: "UPDATE"; id: string; title?: string }
+  | { action: "ADD"; type: "LINK"; title: string; url: string }
+  | { action: "ADD"; type: Exclude<ResourceType, "LINK">; title: string };
+
 /**
- * Create topic — video is required by the API (multipart field "video").
- * Convert to FormData in the mutation.
+ * JSON body for POST /topics/module/:moduleId.
+ * Video uploads use the TUS credentials flow; resource bytes are sent
+ * separately as multipart resourceFiles in the same create/update request.
  */
 export interface CreateTopicInput {
   title: string;
-  description?: string;
-  video: File;
-  resources?: string[];
+  contentType?: TopicContentType;
+  contentBody?: string;
+  contentUrl?: string;
+  position?: number;
+  resources?: TopicResourceCreateEntry[];
+}
+
+export interface CreateTopicFiles {
+  video?: File;
+  resourceFiles?: File[];
 }
 
 export interface UpdateTopicInput {
   title?: string;
-  description?: string;
-  resources?: string[];
   position?: number;
+  resources?: TopicResourceUpdateEntry[];
 }
 
 export interface ReplaceTopicVideoInput {
