@@ -76,6 +76,7 @@ function ModuleEditor({
   const [resourceUrl, setResourceUrl] = useState("");
   const [resourceFile, setResourceFile] = useState<File | null>(null);
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
+  const [confirmingResourceId, setConfirmingResourceId] = useState<string | null>(null);
   const [editingResourceTitle, setEditingResourceTitle] = useState("");
 
   const topics = useQuery({
@@ -204,6 +205,10 @@ function ModuleEditor({
 
   function submitTopic(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (canEditFailedAttempt) {
+      setFormError("Discard the rejected request before editing or retrying.");
+      return;
+    }
     setFormError(null);
     if (topicTitle.trim().length < 2) {
       setFormError("Enter a topic title.");
@@ -352,10 +357,16 @@ function ModuleEditor({
                             <p className="text-xs text-muted-foreground">{resource.type.toLowerCase()} · {resource.status.toLowerCase()}</p>
                           </div>
                           <button type="button" onClick={() => { setEditingResourceId(resource.id); setEditingResourceTitle(resource.title); }} aria-label={`Rename ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Rename</button>
-                          <button type="button" disabled={saveTopicResources.isPending} onClick={() => {
-                            const resources = topic.resources.filter((item) => item.id !== resource.id).map((item) => ({ action: "UPDATE" as const, id: item.id }));
-                            saveTopicResources.mutate({ topicId: topic.id, resources });
-                          }} aria-label={`Remove ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Remove</button>
+                          {confirmingResourceId === resource.id ? (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-muted-foreground">Remove?</span>
+                              <button type="button" autoFocus onClick={() => setConfirmingResourceId(null)} className="min-h-8 rounded-md border border-border px-2 text-xs focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
+                              <button type="button" disabled={saveTopicResources.isPending} onClick={() => {
+                                const resources = topic.resources.filter((item) => item.id !== resource.id).map((item) => ({ action: "UPDATE" as const, id: item.id }));
+                                saveTopicResources.mutate({ topicId: topic.id, resources }, { onSuccess: () => setConfirmingResourceId(null) });
+                              }} className="min-h-8 rounded-md bg-destructive px-2 text-xs font-semibold text-destructive-foreground disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">Remove</button>
+                            </div>
+                          ) : <button type="button" disabled={saveTopicResources.isPending} onClick={() => setConfirmingResourceId(resource.id)} aria-label={`Remove ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Remove</button>}
                         </>
                       )}
                     </li>
