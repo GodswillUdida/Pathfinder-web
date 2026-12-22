@@ -381,7 +381,7 @@ function ModuleEditor({
                           saveTopicResources.mutate({ topicId: topic.id, resources });
                         }}>
                           <input value={editingResourceTitle} onChange={(event) => setEditingResourceTitle(event.target.value)} aria-label="Resource title" required maxLength={200} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
-                          <button type="submit" disabled={saveTopicResources.isPending} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">Save</button>
+                          <button type="submit" disabled={saveTopicResources.isPending || resourceMutationUncertain} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">Save</button>
                           <button type="button" onClick={() => setEditingResourceId(null)} className="min-h-9 rounded-md border border-border px-3 text-xs">Cancel</button>
                         </form>
                       ) : (
@@ -390,7 +390,7 @@ function ModuleEditor({
                             <p className="truncate text-sm font-medium text-foreground">{resource.title}</p>
                             <p className="text-xs text-muted-foreground">{resource.type.toLowerCase()} · {resource.status.toLowerCase()}</p>
                           </div>
-                          <button type="button" onClick={() => { setEditingResourceId(resource.id); setEditingResourceTitle(resource.title); }} aria-label={`Rename ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Rename</button>
+                          <button type="button" disabled={resourceMutationUncertain} onClick={() => { setEditingResourceId(resource.id); setEditingResourceTitle(resource.title); }} aria-label={`Rename ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Rename</button>
                           {confirmingResourceId === resource.id ? (
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-muted-foreground">Remove?</span>
