@@ -9,5 +9,5 @@ export default async function AdminCourseRoute({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <InstructorCourseDetailPage courseId={id} />;
+  return <InstructorCourseDetailPage courseId={id} workspace="admin" />;
 }
