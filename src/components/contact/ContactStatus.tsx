@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui cpoy 1/badge";
 import {
   HOURS,
   fmtDuration,

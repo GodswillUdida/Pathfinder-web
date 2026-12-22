@@ -3,9 +3,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2, MailCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui cpoy 1/button";
+import { Input } from "@/components/ui cpoy 1/input";
+import { Label } from "@/components/ui cpoy 1/label";
 import { apiClient } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 

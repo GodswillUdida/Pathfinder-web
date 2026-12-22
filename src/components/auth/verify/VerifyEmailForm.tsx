@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui cpoy 1/button";
 import { notify } from "@/lib/notify";
 import { useAuth } from "@/context/AuthContext";
 import { safeRedirect } from "@/lib/auth-flow";

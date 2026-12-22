@@ -27,11 +27,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 // npx shadcn@latest add input textarea label button
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Spotlight } from "@/components/ui/spotlight";
+import { Button, buttonVariants } from "@/components/ui cpoy 1/button";
+import { Input } from "@/components/ui cpoy 1/input";
+import { Label } from "@/components/ui cpoy 1/label";
+import { Textarea } from "@/components/ui cpoy 1/textarea";
+import { Spotlight } from "@/components/ui cpoy 1/spotlight";
 import { ApiError } from "@/lib/api/errors";
 import { notify } from "@/lib/notify";
 import { useCalm } from "@/hooks/use-calm";

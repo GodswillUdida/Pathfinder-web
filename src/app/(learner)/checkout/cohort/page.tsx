@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, CheckCircle2, LockKeyhole, MapPin, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui cpoy 1/button";
 import { billingApi, type OrderSummary } from "@/features/billing/api";
 import { cohortApi } from "@/features/cohort/api";
 import { useAuth } from "@/context/AuthContext";

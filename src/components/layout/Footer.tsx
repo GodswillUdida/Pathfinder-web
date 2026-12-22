@@ -19,9 +19,14 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  Facebook,
+  Instagram,
+  Linkedin,
   Mail,
   MapPin,
   Phone,
+  Twitter,
+  Youtube,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -67,36 +72,13 @@ const linkGroups = [
 ];
 
 const socialLinks = [
-  { name: "Facebook", href: "https://facebook.com/accountantpathfinder" },
-  { name: "X", href: "https://x.com/accountantpath" },
-  { name: "Instagram", href: "https://instagram.com/accountantpathfinder" },
-  { name: "LinkedIn", href: "https://linkedin.com/company/accountantpathfinder" },
-  { name: "YouTube", href: "https://youtube.com/@accountantpathfinder" },
-] as const;
+  { name: "Facebook", icon: Facebook, href: "https://facebook.com/accountantpathfinder" },
+  { name: "Twitter", icon: Twitter, href: "https://x.com/accountantpath" },
+  { name: "Instagram", icon: Instagram, href: "https://instagram.com/accountantpathfinder" },
+  { name: "LinkedIn", icon: Linkedin, href: "https://linkedin.com/company/accountantpathfinder" },
+  { name: "YouTube", icon: Youtube, href: "https://youtube.com/@accountantpathfinder" },
+];
 
-type SocialName = (typeof socialLinks)[number]["name"];
-
-function SocialMark({ name }: { name: SocialName }) {
-  const common = {
-    viewBox: "0 0 24 24",
-    className: "h-[1.15rem] w-[1.15rem]",
-    fill: "currentColor",
-    "aria-hidden": true as const,
-  };
-
-  switch (name) {
-    case "Facebook":
-      return <svg {...common}><path d="M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.2v3.2H10V21h3.4Z" /></svg>;
-    case "X":
-      return <svg {...common}><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.9 5.8 22H2.6l7.3-8.4L2.2 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.7 3.9H5.9L17.8 20Z" /></svg>;
-    case "Instagram":
-      return <svg {...common}><path d="M7.2 2h9.6A5.2 5.2 0 0 1 22 7.2v9.6a5.2 5.2 0 0 1-5.2 5.2H7.2A5.2 5.2 0 0 1 2 16.8V7.2A5.2 5.2 0 0 1 7.2 2Zm0 2A3.2 3.2 0 0 0 4 7.2v9.6A3.2 3.2 0 0 0 7.2 20h9.6a3.2 3.2 0 0 0 3.2-3.2V7.2A3.2 3.2 0 0 0 16.8 4H7.2Zm4.8 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.3-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg>;
-    case "LinkedIn":
-      return <svg {...common}><path d="M5.2 3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM3.3 9h3.8v12H3.3V9Zm6.2 0h3.6v1.6h.1A4 4 0 0 1 16.8 8c3.9 0 4.6 2.5 4.6 5.7V21h-3.8v-6.5c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H9.5V9Z" /></svg>;
-    case "YouTube":
-      return <svg {...common}><path d="M23.2 7a3 3 0 0 0-2.1-2.1C19.2 4.4 12 4.4 12 4.4s-7.2 0-9.1.5A3 3 0 0 0 .8 7 31 31 0 0 0 .3 12a31 31 0 0 0 .5 5 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-5 31 31 0 0 0-.5-5ZM9.5 15.8V8.2l6.4 3.8-6.4 3.8Z" /></svg>;
-  }
-}
 /* -------------------------------------------------------------------------- */
 /*  Spotlight card: cursor-lit surface + floating edge                         */
 /* -------------------------------------------------------------------------- */
@@ -153,15 +135,9 @@ function Newsletter({ onSubscribe }: { onSubscribe?: (email: string) => Promise<
       setMessage("Enter a valid email address.");
       return;
     }
-    if (!onSubscribe) {
-      setStatus("error");
-      setMessage("Newsletter sign-up is not available right now. Please contact our team.");
-      return;
-    }
-
     setStatus("loading");
     try {
-      await onSubscribe(email);
+      await onSubscribe?.(email);
       setStatus("success");
       setMessage("You're on the list. Watch your inbox.");
       setEmail("");
@@ -170,19 +146,6 @@ function Newsletter({ onSubscribe }: { onSubscribe?: (email: string) => Promise<
       setMessage("Something went wrong. Please try again.");
     }
   };
-
-  if (!onSubscribe) {
-    return (
-      <div className="flex min-w-0 flex-col items-start gap-3">
-        <p className="max-w-sm text-sm leading-relaxed text-[var(--pf-muted)]">
-          Need help choosing the right programme? Speak with our team.
-        </p>
-        <a href="mailto:pathfinderofficialteam@gmail.com" className="pf-cta">
-          Talk to our team <ArrowUpRight className="pf-arrow h-4 w-4" aria-hidden />
-        </a>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={submit} noValidate className="w-full min-w-0">
@@ -258,15 +221,15 @@ const Footer = ({ onSubscribe }: FooterProps) => {
       ? {}
       : {
           initial: { opacity: 0, y: 28 },
-          whileInView: { opacity: 1, y: 0 } ,
+          whileInView: { opacity: 1, y: 0 },
           viewport: { once: true, margin: "-60px" },
           transition: { type: "spring" as const, stiffness: 120, damping: 20, delay },
         };
 
   return (
     <footer
-      data-surface="ink"
-      className="pf-root relative isolate w-full min-w-0 overflow-x-clip"
+      className="pf-root dark relative overflow-hidden"
+      style={{ contain: "layout paint style" }}
     >
       {/* Atmosphere: amber hairline, navy + indigo blooms, dot matrix */}
       <div
@@ -311,7 +274,14 @@ const Footer = ({ onSubscribe }: FooterProps) => {
         }}
       />
 
-      <div className="page-container @container w-full min-w-0 pt-[clamp(3rem,7vw,6rem)]">
+      <div
+        className="@container mx-auto w-full min-w-0"
+        style={{
+          maxWidth: "88rem",
+          paddingInline: "clamp(1rem, 4vw, 3rem)",
+          paddingTop: "clamp(3rem, 7vw, 6rem)",
+        }}
+      >
         <div
           className="grid grid-cols-1 min-w-0 @3xl:grid-cols-12"
           style={{ gap: "clamp(0.75rem, 1.5vw, 1.25rem)" }}
@@ -353,7 +323,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                     <i>●</i> Follow along
                   </p>
                   <ul className="flex flex-wrap gap-2.5">
-                    {socialLinks.map(({ name, href }) => (
+                    {socialLinks.map(({ name, icon: Icon, href }) => (
                       <li key={name}>
                         <motion.a
                           href={href}
@@ -365,7 +335,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                           whileTap={{ scale: 0.92 }}
                           transition={{ type: "spring", stiffness: 420, damping: 18 }}
                         >
-                          <SocialMark name={name} />
+                          <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
                         </motion.a>
                       </li>
                     ))}
@@ -464,7 +434,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
               <div className="grid min-w-0 items-center gap-6 sm:gap-8 @3xl:grid-cols-[1.15fr_1fr] @3xl:gap-14">
                 <div className="min-w-0">
                   <p className="pf-eyebrow mb-3 sm:mb-4">
-                    <i>●</i> {onSubscribe ? "Newsletter" : "Programme guidance"}
+                    <i>●</i> Newsletter
                   </p>
                   <h2
                     className="pf-display font-extrabold"
@@ -474,22 +444,12 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                       lineHeight: 1.05,
                     }}
                   >
-                    {onSubscribe ? (
-                      <>
-                        Chart your path to{" "}
-                        <span style={{ color: "var(--pf-accent)" }}>chartered.</span>
-                      </>
-                    ) : (
-                      <>
-                        Find the right path to{" "}
-                        <span style={{ color: "var(--pf-accent)" }}>your next step.</span>
-                      </>
-                    )}
+                    Chart your path to{" "}
+                    <span style={{ color: "var(--pf-accent)" }}>chartered.</span>
                   </h2>
                   <p className="mt-3 max-w-lg text-[0.9rem] leading-relaxed sm:mt-4 sm:text-[0.98rem]">
-                    {onSubscribe
-                      ? "Nigeria's premier accounting education platform. Master ICAN, ACCA, and top-tier financial skills with expert-led programs."
-                      : "Get practical guidance on programmes, professional qualifications, and the learning route that fits your goals."}
+                    Nigeria&rsquo;s premier accounting education platform. Master ICAN,
+                    ACCA, and top-tier financial skills with expert-led programs.
                   </p>
                 </div>
                 <Newsletter onSubscribe={onSubscribe} />
@@ -536,7 +496,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
       </div>
 
       {/* ── Oversized wordmark ───────────────────────────────────────── */}
-      <div aria-hidden className="pointer-events-none w-full min-w-0 select-none overflow-hidden text-center">
+      <div aria-hidden className="pointer-events-none select-none overflow-hidden text-center">
         <div
           className="pf-display pf-wordmark"
           style={{ transform: "translateY(12%)" }}

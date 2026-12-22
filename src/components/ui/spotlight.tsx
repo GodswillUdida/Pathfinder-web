@@ -1,56 +1,33 @@
-import React from "react";
-import { cn } from "@/lib/utils";
+"use client";
+
+import type { MouseEvent, ReactNode } from "react";
+import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 
 type SpotlightProps = {
+  children: ReactNode;
   className?: string;
-  fill?: string;
+  as?: "div" | "nav" | "section" | "article";
 };
 
-export const Spotlight = ({ className, fill }: SpotlightProps) => {
+export function Spotlight({ children, className = "", as: Tag = "div" }: SpotlightProps) {
+  const x = useMotionValue(-400);
+  const y = useMotionValue(-400);
+  const glow = useMotionTemplate`radial-gradient(420px circle at ${x}px ${y}px, color-mix(in oklch, var(--brand-amber) 12%, transparent), transparent 70%)`;
+  const edge = useMotionTemplate`radial-gradient(260px circle at ${x}px ${y}px, color-mix(in oklch, var(--brand-indigo) 70%, transparent), transparent 70%)`;
+
+  const onMove = (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set(e.clientX - r.left);
+    y.set(e.clientY - r.top);
+  };
+
+  const MotionTag = motion[Tag];
+
   return (
-    <svg
-      className={cn(
-        "animate-spotlight pointer-events-none absolute z-[1]  h-[169%] w-[138%] lg:w-[84%] opacity-0",
-        className
-      )}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 3787 2842"
-      fill="none"
-    >
-      <g filter="url(#filter)">
-        <ellipse
-          cx="1924.71"
-          cy="273.501"
-          rx="1924.71"
-          ry="273.501"
-          transform="matrix(-0.822377 -0.568943 -0.568943 0.822377 3631.88 2291.09)"
-          fill={fill || "white"}
-          fillOpacity="0.21"
-        ></ellipse>
-      </g>
-      <defs>
-        <filter
-          id="filter"
-          x="0.860352"
-          y="0.838989"
-          width="3785.16"
-          height="2840.26"
-          filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB"
-        >
-          <feFlood floodOpacity="0" result="BackgroundImageFix"></feFlood>
-          <feBlend
-            mode="normal"
-            in="SourceGraphic"
-            in2="BackgroundImageFix"
-            result="shape"
-          ></feBlend>
-          <feGaussianBlur
-            stdDeviation="151"
-            result="effect1_foregroundBlur_1065_8"
-          ></feGaussianBlur>
-        </filter>
-      </defs>
-    </svg>
+    <MotionTag onMouseMove={onMove} className={`pf-card ${className}`}>
+      <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: glow }} />
+      <motion.div aria-hidden className="pf-ring" style={{ background: edge }} />
+      <div className="relative h-full">{children}</div>
+    </MotionTag>
   );
-};
+}
