@@ -19,14 +19,9 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
-  Facebook,
-  Instagram,
-  Linkedin,
   Mail,
   MapPin,
   Phone,
-  Twitter,
-  Youtube,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -71,13 +66,61 @@ const linkGroups = [
   },
 ];
 
+
+type SocialPlatform = "facebook" | "x" | "instagram" | "linkedin" | "youtube";
+
+function SocialIcon({ platform }: { platform: SocialPlatform }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    className: "h-[1.15rem] w-[1.15rem]",
+    fill: "currentColor",
+    "aria-hidden": true as const,
+    focusable: false as const,
+  };
+
+  switch (platform) {
+    case "facebook":
+      return (
+        <svg {...common}>
+          <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg {...common}>
+          <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-5-7.1L5.7 22H2.5l7.3-8.4L1.9 2h6.5l4.5 6.6L18.9 2Zm-1.1 18h1.7L7.4 3.9H5.6L17.8 20Z" />
+        </svg>
+      );
+    case "instagram":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="17.5" cy="6.8" r="1.2" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg {...common}>
+          <path d="M5.2 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM3.3 9h3.8v12H3.3V9Zm6.1 0H13v1.6h.1A4.1 4.1 0 0 1 16.8 8c4 0 4.7 2.6 4.7 6V21h-3.8v-6.2c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V21H9.4V9Z" />
+        </svg>
+      );
+    case "youtube":
+      return (
+        <svg {...common}>
+          <path d="M23.2 7a3 3 0 0 0-2.1-2.1C19.2 4.4 12 4.4 12 4.4s-7.2 0-9.1.5A3 3 0 0 0 .8 7 31 31 0 0 0 .3 12a31 31 0 0 0 .5 5 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-5 31 31 0 0 0-.5-5ZM9.6 15.7V8.3l6.2 3.7-6.2 3.7Z" />
+        </svg>
+      );
+  }
+}
+
 const socialLinks = [
-  { name: "Facebook", icon: Facebook, href: "https://facebook.com/accountantpathfinder" },
-  { name: "Twitter", icon: Twitter, href: "https://x.com/accountantpath" },
-  { name: "Instagram", icon: Instagram, href: "https://instagram.com/accountantpathfinder" },
-  { name: "LinkedIn", icon: Linkedin, href: "https://linkedin.com/company/accountantpathfinder" },
-  { name: "YouTube", icon: Youtube, href: "https://youtube.com/@accountantpathfinder" },
-];
+  { name: "Facebook", platform: "facebook", href: "https://facebook.com/accountantpathfinder" },
+  { name: "X", platform: "x", href: "https://x.com/accountantpath" },
+  { name: "Instagram", platform: "instagram", href: "https://instagram.com/accountantpathfinder" },
+  { name: "LinkedIn", platform: "linkedin", href: "https://linkedin.com/company/accountantpathfinder" },
+  { name: "YouTube", platform: "youtube", href: "https://youtube.com/@accountantpathfinder" },
+] as const;
 
 /* -------------------------------------------------------------------------- */
 /*  Spotlight card: cursor-lit surface + floating edge                         */
@@ -323,7 +366,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                     <i>●</i> Follow along
                   </p>
                   <ul className="flex flex-wrap gap-2.5">
-                    {socialLinks.map(({ name, icon: Icon, href }) => (
+                    {socialLinks.map(({ name, platform, href }) => (
                       <li key={name}>
                         <motion.a
                           href={href}
@@ -335,7 +378,7 @@ const Footer = ({ onSubscribe }: FooterProps) => {
                           whileTap={{ scale: 0.92 }}
                           transition={{ type: "spring", stiffness: 420, damping: 18 }}
                         >
-                          <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                          <SocialIcon platform={platform} />
                         </motion.a>
                       </li>
                     ))}
