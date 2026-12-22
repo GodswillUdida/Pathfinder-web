@@ -643,6 +643,8 @@ export async function resumeInstructorTopicVideo(
   await uploadBunnyTus(file, credentials, topicId, onProgress);
   localStorage.removeItem(`pathfinder:pending-topic-upload:${moduleId}`);
   localStorage.removeItem(identityKey);
+  sessionStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
+  sessionStorage.removeItem(`pathfinder:topic-create-draft:${moduleId}`);
 }
 
 export async function createInstructorTopic(
@@ -684,11 +686,8 @@ export async function createInstructorTopic(
       { headers: { "Idempotency-Key": idempotencyKey }, signal },
     ));
   }
-  // The backend has accepted the idempotent create request. Clear only now:
-  // if the response was ambiguous or queueing failed, the key remains available
-  // so the user can safely retry the exact same payload.
-  sessionStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
-  sessionStorage.removeItem(`pathfinder:topic-create-draft:${moduleId}`);
+  // Keep the original key and draft until the complete operation succeeds.
+  // A video topic is not complete until its TUS upload has finished.
 
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
@@ -710,6 +709,11 @@ export async function createInstructorTopic(
       );
     }
   }
+
+  // For VIDEO, this point is reached only after the TUS upload succeeds.
+  // For non-video topics, the topic create request is the complete operation.
+  sessionStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
+  sessionStorage.removeItem(`pathfinder:topic-create-draft:${moduleId}`);
   return topic;
 }
 
