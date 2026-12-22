@@ -631,6 +631,25 @@ export async function resumeInstructorTopicVideo(
   localStorage.removeItem(identityKey);
 }
 
+const TOPIC_CREATE_IDEMPOTENCY_PREFIX = "pathfinder:topic-create-idempotency:";
+
+function getTopicCreateIdempotencyKey(moduleId: string): string {
+  const storageKey = `${TOPIC_CREATE_IDEMPOTENCY_PREFIX}${moduleId}`;
+  const existing = window.localStorage.getItem(storageKey);
+  if (existing) return existing;
+
+  const key = window.crypto.randomUUID();
+  window.localStorage.setItem(storageKey, key);
+  return key;
+}
+
+function clearTopicCreateIdempotencyKey(moduleId: string, key: string): void {
+  const storageKey = `${TOPIC_CREATE_IDEMPOTENCY_PREFIX}${moduleId}`;
+  if (window.localStorage.getItem(storageKey) === key) {
+    window.localStorage.removeItem(storageKey);
+  }
+}
+
 export async function createInstructorTopic(
   moduleId: string,
   input: {
@@ -644,7 +663,10 @@ export async function createInstructorTopic(
   },
 ): Promise<InstructorTopic> {
   const { file, onProgress, signal, ...content } = input;
+  const idempotencyKey = getTopicCreateIdempotencyKey(moduleId);
+  const requestConfig = { headers: { "Idempotency-Key": idempotencyKey } };
   let topic: InstructorTopic;
+
   if (file && content.contentType !== "VIDEO") {
     const form = new FormData();
     form.append("title", content.title);
@@ -654,10 +676,18 @@ export async function createInstructorTopic(
       title: file.name,
     }]));
     form.append("resourceFiles", file);
-    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
+    topic = await requireData(
+      await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form, requestConfig),
+    );
   } else {
-    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
+    topic = await requireData(
+      await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content, requestConfig),
+    );
   }
+
+  // The API has confirmed topic creation. The video TUS transfer is a separate
+  // operation and has its own persisted resume identity below.
+  clearTopicCreateIdempotencyKey(moduleId, idempotencyKey);
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
     localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
