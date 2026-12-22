@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api/errors";
 import { hasAdminPrivileges, normalizeRole } from "@/lib/roles";
 import { PageHeader, Panel, Reveal } from "@/features/dashboard/parts";
 import {
@@ -66,6 +67,7 @@ function ModuleEditor({
   const [pendingVideoTopicId, setPendingVideoTopicId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isRetryingSavedAttempt, setIsRetryingSavedAttempt] = useState(false);
+  const [canEditFailedAttempt, setCanEditFailedAttempt] = useState(false);
   const [confirmingModuleDelete, setConfirmingModuleDelete] = useState(false);
   const [confirmingTopicDeleteId, setConfirmingTopicDeleteId] = useState<string | null>(null);
   const [resourceManagerTopicId, setResourceManagerTopicId] = useState<string | null>(null);
@@ -129,6 +131,11 @@ function ModuleEditor({
       }, idempotencyKey);
     },
     onError: async (error) => {
+      if (error instanceof ApiError && [400, 403, 404, 422].includes(error.status)) {
+        // These responses are definitive rejections; the backend did not accept
+        // the create operation, so the user may safely discard this key and edit.
+        setCanEditFailedAttempt(true);
+      }
       if (error instanceof InstructorTopicUploadError) {
         setPendingVideoTopicId(error.topicId);
         setIsRetryingSavedAttempt(false);
@@ -408,18 +415,18 @@ function ModuleEditor({
           {addingTopic ? (
             <form onSubmit={submitTopic} className="grid gap-3">
               {pendingVideoTopicId ? <p className="text-xs text-muted-foreground">Resuming the existing topic upload. No duplicate topic will be created.</p> : <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
-                <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} disabled={addTopic.isError || isRetryingSavedAttempt} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
+                <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} disabled={(addTopic.isError && !canEditFailedAttempt) || isRetryingSavedAttempt} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
               </label>}
               <label className="grid gap-1 text-xs font-medium text-foreground">Topic type
-                <select value={topicType} disabled={!!pendingVideoTopicId || addTopic.isError || isRetryingSavedAttempt} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                <select value={topicType} disabled={!!pendingVideoTopicId || (addTopic.isError && !canEditFailedAttempt) || isRetryingSavedAttempt} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
                   <option value="VIDEO">Video</option><option value="ARTICLE">Article</option><option value="PDF">PDF</option><option value="FILE">File</option><option value="URL">External URL</option>
                 </select>
               </label>
               {topicType === "ARTICLE" ? <label className="grid gap-1 text-xs font-medium text-foreground">Article content
-                <textarea value={articleBody} onChange={(event) => setArticleBody(event.target.value)} disabled={addTopic.isError || isRetryingSavedAttempt} required rows={6} maxLength={100000} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+                <textarea value={articleBody} onChange={(event) => setArticleBody(event.target.value)} disabled={(addTopic.isError && !canEditFailedAttempt) || isRetryingSavedAttempt} required rows={6} maxLength={100000} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" />
               </label> : null}
               {topicType === "URL" ? <label className="grid gap-1 text-xs font-medium text-foreground">Resource URL
-                <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} disabled={addTopic.isError || isRetryingSavedAttempt} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
+                <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} disabled={(addTopic.isError && !canEditFailedAttempt) || isRetryingSavedAttempt} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
               </label> : null}
               {topicType === "VIDEO" || topicType === "FILE" || topicType === "PDF" ? <label className="grid gap-1 text-xs font-medium text-foreground">{topicType === "VIDEO" ? "Video file" : topicType === "PDF" ? "PDF document" : "Learning file"}
                 <input type="file" accept={topicType === "VIDEO" ? "video/*" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"} required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
@@ -446,8 +453,14 @@ function ModuleEditor({
                 <button type="button" disabled={!video || resumeUpload.isPending} onClick={() => resumeUpload.mutate()} className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{resumeUpload.isPending ? "Resuming…" : `Resume upload · ${uploadProgress}%`}</button>
                 {resumeUpload.isError ? <p role="alert" className="text-xs text-destructive">{resumeUpload.error.message}</p> : null}
               </div> : null}
-              {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}{addTopic.isError && !pendingVideoTopicId ? <p className="text-xs text-muted-foreground">The original request key is retained. Retry without changing the title, content or selected file to avoid creating a duplicate.</p> : null}
-              <div className="flex justify-end gap-2">{!addTopic.isError && !isRetryingSavedAttempt && !pendingVideoTopicId ? <button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold">Cancel</button> : null}<button type="submit" disabled={addTopic.isPending || !!pendingVideoTopicId} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : addTopic.isError || isRetryingSavedAttempt ? "Retry same request" : "Create topic"}</button></div>
+              {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}{canEditFailedAttempt ? <button type="button" onClick={() => {
+                sessionStorage.removeItem(`pathfinder:topic-create-key:${module.id}`);
+                sessionStorage.removeItem(`pathfinder:topic-create-draft:${module.id}`);
+                setCanEditFailedAttempt(false);
+                setIsRetryingSavedAttempt(false);
+                addTopic.reset();
+              }} className="min-h-9 justify-self-start rounded-md border border-border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring">Discard rejected attempt and edit</button> : null}{addTopic.isError && !pendingVideoTopicId ? <p className="text-xs text-muted-foreground">The original request key is retained. Retry without changing the title, content or selected file to avoid creating a duplicate.</p> : null}
+              <div className="flex justify-end gap-2">{!addTopic.isError && !isRetryingSavedAttempt && !pendingVideoTopicId ? <button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold">Cancel</button> : null}<button type="submit" disabled={addTopic.isPending || !!pendingVideoTopicId || canEditFailedAttempt} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : canEditFailedAttempt ? "Edit request to continue" : addTopic.isError || isRetryingSavedAttempt ? "Retry same request" : "Create topic"}</button></div>
             </form>
           ) : <button type="button" onClick={() => {
             const draftKey = `pathfinder:topic-create-draft:${module.id}`;
