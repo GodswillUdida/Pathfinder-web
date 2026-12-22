@@ -18,7 +18,8 @@ export type Role = "student" | "instructor" | "admin" | "superadmin" | "support"
 
 export type VideoProvider = "BUNNY" | "AWS" | "CLOUDFLARE" | "MUX";
 export type VideoStatus = "QUEUED" | "PROCESSING" | "UPLOADED" | "READY" | "FAILED";
-export type ResourceType = "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+export type TopicContentType = "VIDEO" | "ARTICLE" | "FILE" | "URL" | "PDF";
+export type ResourceType = "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
 export type ResourceStatus = "QUEUED" | "PROCESSING" | "READY" | "FAILED";
 export type TopicResourceStatus = ResourceStatus;
 export type CohortCompletionPolicy = "READ_ONLY" | "ACTIVE" | "CLOSED";
@@ -273,6 +274,9 @@ export interface ModuleWithTopics extends Module {
 export interface Topic {
   id: string;
   title: string;
+  contentType: TopicContentType;
+  contentBody: string | null;
+  contentUrl: string | null;
   slug: string;
   moduleId: string;
   position: number;
