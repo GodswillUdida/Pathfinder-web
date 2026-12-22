@@ -77,6 +77,8 @@ function ModuleEditor({
   const [resourceFile, setResourceFile] = useState<File | null>(null);
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const [confirmingResourceId, setConfirmingResourceId] = useState<string | null>(null);
+  const [resourceMutationUncertain, setResourceMutationUncertain] = useState(false);
+  const [resourceReconcileError, setResourceReconcileError] = useState(false);
   const [editingResourceTitle, setEditingResourceTitle] = useState("");
 
   const topics = useQuery({
@@ -175,13 +177,24 @@ function ModuleEditor({
       resources: InstructorTopicResourceUpdate[];
       files?: File[];
     }) => updateInstructorTopicResources(input.topicId, input.resources, input.files),
-    onSuccess: async () => {
+    onSuccess: async (_data, input) => {
+      sessionStorage.removeItem(`pathfinder:resource-update-uncertain:${input.topicId}`);
+      setResourceMutationUncertain(false);
+      setResourceReconcileError(false);
       setResourceTitle("");
       setResourceUrl("");
       setResourceFile(null);
       setEditingResourceId(null);
       setEditingResourceTitle("");
       await invalidate();
+    },
+    onError: async (error, input) => {
+      if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) {
+        sessionStorage.setItem(`pathfinder:resource-update-uncertain:${input.topicId}`, "1");
+        setResourceMutationUncertain(true);
+        const refreshed = await topics.refetch();
+        setResourceReconcileError(refreshed.isError);
+      }
     },
   });
   const renameTopic = useMutation({
@@ -312,7 +325,12 @@ function ModuleEditor({
                   </div>
                 )}
                 {canManage && editingTopicId !== topic.id && <div className="flex gap-1"><button type="button" onClick={() => { setEditingTopicId(topic.id); setEditTopicTitle(topic.title); }} aria-label={`Rename ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Pencil className="size-3.5" aria-hidden /></button><button type="button" onClick={() => setConfirmingTopicDeleteId(topic.id)} aria-label={`Delete ${topic.title}`} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"><Trash2 className="size-3.5" aria-hidden /></button></div>}
-                {canManage && editingTopicId !== topic.id && <button type="button" onClick={() => { setResourceManagerTopicId((current) => current === topic.id ? null : topic.id); setEditingResourceId(null); }} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={resourceManagerTopicId === topic.id}>Resources · {topic.resources.length}</button>}
+                {canManage && editingTopicId !== topic.id && <button type="button" onClick={() => {
+                  setResourceManagerTopicId((current) => current === topic.id ? null : topic.id);
+                  setResourceMutationUncertain(sessionStorage.getItem(`pathfinder:resource-update-uncertain:${topic.id}`) === "1");
+                  setResourceReconcileError(false);
+                  setEditingResourceId(null);
+                }} className="min-h-8 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={resourceManagerTopicId === topic.id}>Resources · {topic.resources.length}</button>}
                 {confirmingTopicDeleteId === topic.id ? (
                   <div className="basis-full flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3">
                     <p className="text-xs text-foreground">Delete “{topic.title}”?</p>
@@ -331,6 +349,22 @@ function ModuleEditor({
                 <h4 className="text-xs font-semibold text-foreground">Topic resources</h4>
                 <button type="button" onClick={() => setResourceManagerTopicId(null)} className="min-h-8 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Close</button>
               </div>
+              {resourceMutationUncertain ? (
+                <div role="alert" className="grid gap-2 rounded-md border border-warning/30 bg-warning/5 p-3">
+                  <p className="text-xs text-foreground">The server did not confirm this resource change. The list was refreshed where possible. Do not repeat the change until you have checked whether it was saved.</p>
+                  {resourceReconcileError ? (
+                    <button type="button" onClick={async () => {
+                      const result = await topics.refetch();
+                      setResourceReconcileError(result.isError);
+                    }} className="min-h-9 justify-self-start rounded-md border border-border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring">Retry refresh</button>
+                  ) : (
+                    <button type="button" onClick={() => {
+                      sessionStorage.removeItem(`pathfinder:resource-update-uncertain:${topic.id}`);
+                      setResourceMutationUncertain(false);
+                    }} className="min-h-9 justify-self-start rounded-md border border-border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring">I checked the refreshed list</button>
+                  )}
+                </div>
+              ) : null}
               {topic.resources.length ? (
                 <ul className="divide-y divide-border">
                   {topic.resources.map((resource) => (
@@ -361,12 +395,12 @@ function ModuleEditor({
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-muted-foreground">Remove?</span>
                               <button type="button" autoFocus onClick={() => setConfirmingResourceId(null)} className="min-h-8 rounded-md border border-border px-2 text-xs focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
-                              <button type="button" disabled={saveTopicResources.isPending} onClick={() => {
+                              <button type="button" disabled={saveTopicResources.isPending || resourceMutationUncertain} onClick={() => {
                                 const resources = topic.resources.filter((item) => item.id !== resource.id).map((item) => ({ action: "UPDATE" as const, id: item.id }));
                                 saveTopicResources.mutate({ topicId: topic.id, resources }, { onSuccess: () => setConfirmingResourceId(null) });
                               }} className="min-h-8 rounded-md bg-destructive px-2 text-xs font-semibold text-destructive-foreground disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring">Remove</button>
                             </div>
-                          ) : <button type="button" disabled={saveTopicResources.isPending} onClick={() => setConfirmingResourceId(resource.id)} aria-label={`Remove ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Remove</button>}
+                          ) : <button type="button" disabled={saveTopicResources.isPending || resourceMutationUncertain} onClick={() => setConfirmingResourceId(resource.id)} aria-label={`Remove ${resource.title}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Remove</button>}
                         </>
                       )}
                     </li>
@@ -412,7 +446,7 @@ function ModuleEditor({
                 )}
                 {saveTopicResources.isError ? <p role="alert" className="text-xs text-destructive sm:col-span-2">{saveTopicResources.error instanceof Error ? saveTopicResources.error.message : "Could not update resources."}</p> : null}
                 <div className="flex justify-end sm:col-span-2">
-                  <button type="submit" disabled={saveTopicResources.isPending || !resourceTitle.trim() || (resourceType === "LINK" ? !resourceUrl.trim() : !resourceFile)} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{saveTopicResources.isPending ? "Saving…" : "Add resource"}</button>
+                  <button type="submit" disabled={saveTopicResources.isPending || resourceMutationUncertain || !resourceTitle.trim() || (resourceType === "LINK" ? !resourceUrl.trim() : !resourceFile)} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{saveTopicResources.isPending ? "Saving…" : "Add resource"}</button>
                 </div>
               </form>
             </section>
