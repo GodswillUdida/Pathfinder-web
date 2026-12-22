@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Info, KeyRound, Loader2, Mail, Lock, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui cpoy 1/badge";
-import { Button } from "@/components/ui cpoy 1/button";
-import { Input } from "@/components/ui cpoy 1/input";
-import { Label } from "@/components/ui cpoy 1/label";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { MagicLinkPanel } from "@/components/auth/login/MagicLinkPanel";
 import { PasswordField } from "@/components/auth/login/PasswordField";
 import { SocialAuth } from "@/components/auth/login/SocialAuth";

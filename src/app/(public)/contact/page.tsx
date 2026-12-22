@@ -1,6 +1,6 @@
 // src/app/(public)/contact/page.tsx
 import type { Metadata } from "next";
-import { Section } from "@/components/ui cpoy 1/section";
+import { Section } from "@/components/ui/section";
 import { ContactHero } from "@/components/contact/ContactHero";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { ContactSidebar } from "@/components/contact/ContactSidebar";

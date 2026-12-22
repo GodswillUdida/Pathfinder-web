@@ -3,8 +3,8 @@
 
 import { useState, type ChangeEvent, type KeyboardEvent, type Ref } from "react";
 import { AlertCircle, Eye, EyeOff, TriangleAlert } from "lucide-react";
-import { Input } from "@/components/ui cpoy 1/input";
-import { Label } from "@/components/ui cpoy 1/label";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 interface PasswordFieldProps {

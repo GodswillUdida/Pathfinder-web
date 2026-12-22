@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { billingApi } from "@/features/billing/api";
 import { enrollmentApi } from "@/features/learning/enrollment-api";
 import { getExpectedCourseIds, hasExpectedCourseAccess } from "@/features/billing/billing-state";

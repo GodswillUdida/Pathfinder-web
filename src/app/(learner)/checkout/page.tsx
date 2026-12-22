@@ -16,7 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { billingApi, type OrderSummary } from "@/features/billing/api";
 import {
   buildCreateOrderItems,

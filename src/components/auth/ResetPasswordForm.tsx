@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";

@@ -3,7 +3,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
-import { Input } from "@/components/ui cpoy 1/input";
+import { Input } from "@/components/ui/input";
 import { FAQS, FAQ_TOPICS, type FaqTopic } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 

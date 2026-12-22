@@ -3,8 +3,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui cpoy 1/badge";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { notify } from "@/lib/notify";
 import { POST_AUTH_KEY, writeLastMethod, type LastMethod } from "@/lib/auth-flow";

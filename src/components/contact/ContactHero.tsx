@@ -1,7 +1,7 @@
 // src/components/contact/ContactHero.tsx
 // Server component: only the StatusPill inside it is client-side.
 import { MessageCircle, Phone, Mail } from "lucide-react";
-import { Section } from "@/components/ui cpoy 1/section";
+import { Section } from "@/components/ui/section";
 import { StatusPill } from "@/components/contact/ContactStatus";
 import { CONTACT, waLink } from "@/lib/contact";
 

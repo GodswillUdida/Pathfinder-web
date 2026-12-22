@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { Button } from "@/components/ui cpoy 1/button";
+import { Button } from "@/components/ui/button";
 import { useCart, useCartHasHydrated } from "@/store/cart.store";
 
 function money(amount: number, currency: string): string {
