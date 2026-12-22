@@ -79,7 +79,8 @@ function ModuleEditor({
     staleTime: 15_000,
     refetchInterval: (query) =>
       query.state.data?.some((topic) =>
-        topic.videoAsset && ["QUEUED", "PROCESSING", "UPLOADED"].includes(topic.videoAsset.status),
+        (topic.videoAsset && ["QUEUED", "PROCESSING", "UPLOADED"].includes(topic.videoAsset.status)) ||
+        topic.resources.some((resource) => ["QUEUED", "PROCESSING"].includes(resource.status)),
       ) ? 5_000 : false,
   });
 
@@ -260,6 +261,7 @@ function ModuleEditor({
 
       <div className="mt-3 border-t border-border pt-3">
         {topics.isPending ? <div className="h-12 animate-pulse rounded-lg bg-secondary" /> : topics.isError ? <div className="flex items-center gap-2 text-xs text-destructive"><CircleAlert className="size-3.5" aria-hidden />{topics.error instanceof Error ? topics.error.message : "Could not load topics."}<button type="button" onClick={() => void topics.refetch()} className="font-semibold underline">Retry</button></div> : topics.data?.length ? (
+          <>
           <ol className="divide-y divide-border">
             {topics.data.map((topic, index) => (
               <li key={topic.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -367,6 +369,7 @@ function ModuleEditor({
               </form>
             </section>
           ))}
+          </>
         ) : <p className="py-3 text-xs text-muted-foreground">No topics in this module yet.</p>}
       </div>
 
@@ -375,21 +378,21 @@ function ModuleEditor({
           {addingTopic ? (
             <form onSubmit={submitTopic} className="grid gap-3">
               {pendingVideoTopicId ? <p className="text-xs text-muted-foreground">Resuming the existing topic upload. No duplicate topic will be created.</p> : <label className="grid gap-1 text-xs font-medium text-foreground">Topic title
-                <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input value={topicTitle} onChange={(event) => setTopicTitle(event.target.value)} disabled={addTopic.isError} required minLength={2} maxLength={200} className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
               </label>}
               <label className="grid gap-1 text-xs font-medium text-foreground">Topic type
-                <select value={topicType} disabled={!!pendingVideoTopicId} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                <select value={topicType} disabled={!!pendingVideoTopicId || addTopic.isError} onChange={(event) => { setTopicType(event.target.value as typeof topicType); setVideo(null); }} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
                   <option value="VIDEO">Video</option><option value="ARTICLE">Article</option><option value="PDF">PDF</option><option value="FILE">File</option><option value="URL">External URL</option>
                 </select>
               </label>
               {topicType === "ARTICLE" ? <label className="grid gap-1 text-xs font-medium text-foreground">Article content
-                <textarea value={articleBody} onChange={(event) => setArticleBody(event.target.value)} required rows={6} maxLength={100000} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+                <textarea value={articleBody} onChange={(event) => setArticleBody(event.target.value)} disabled={addTopic.isError} required rows={6} maxLength={100000} className="rounded-lg border border-input bg-background px-3 py-2 text-sm" />
               </label> : null}
               {topicType === "URL" ? <label className="grid gap-1 text-xs font-medium text-foreground">Resource URL
-                <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
+                <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} disabled={addTopic.isError} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
               </label> : null}
               {topicType === "VIDEO" || topicType === "FILE" || topicType === "PDF" ? <label className="grid gap-1 text-xs font-medium text-foreground">{topicType === "VIDEO" ? "Video file" : topicType === "PDF" ? "PDF document" : "Learning file"}
-                <input type="file" accept={topicType === "VIDEO" ? "video/*" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"} required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
+                <input type="file" accept={topicType === "VIDEO" ? "video/*" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"} required disabled={addTopic.isError} onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
                 <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
               </label> : null}
               {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
@@ -412,8 +415,8 @@ function ModuleEditor({
                 <button type="button" disabled={!video || resumeUpload.isPending} onClick={() => resumeUpload.mutate()} className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{resumeUpload.isPending ? "Resuming…" : `Resume upload · ${uploadProgress}%`}</button>
                 {resumeUpload.isError ? <p role="alert" className="text-xs text-destructive">{resumeUpload.error.message}</p> : null}
               </div> : null}
-              {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold">Cancel</button><button type="submit" disabled={addTopic.isPending || !!pendingVideoTopicId} className="h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : "Create topic"}</button></div>
+              {(formError || addTopic.isError) && <p role="alert" className="text-xs text-destructive">{formError ?? (addTopic.error instanceof Error ? addTopic.error.message : "Could not add topic.")}</p>}{addTopic.isError && !pendingVideoTopicId ? <p className="text-xs text-muted-foreground">The original request key is retained. Retry without changing the title, content or selected file to avoid creating a duplicate.</p> : null}
+              <div className="flex justify-end gap-2">{!addTopic.isError && !pendingVideoTopicId ? <button type="button" onClick={() => { setAddingTopic(false); setVideo(null); setTopicTitle(""); setArticleBody(""); setTopicUrl(""); setFormError(null); }} className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold">Cancel</button> : null}<button type="submit" disabled={addTopic.isPending || !!pendingVideoTopicId} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{addTopic.isPending ? (topicType === "VIDEO" ? "Uploading…" : "Creating…") : addTopic.isError ? "Retry same request" : "Create topic"}</button></div>
             </form>
           ) : <button type="button" onClick={() => setAddingTopic(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-3.5" aria-hidden /> Add topic</button>}
         </div>
