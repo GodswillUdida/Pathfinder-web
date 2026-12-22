@@ -562,17 +562,24 @@ export interface InstructorTopic {
     durationSeconds: number | null;
     readyAt: string | null;
   } | null;
-  resources: Array<{
-    id: string;
-    type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
-    title: string;
-    url: string | null;
-    mimeType: string | null;
-    sizeBytes: number | null;
-    status: string;
-    position: number;
-  }>;
+  resources: InstructorTopicResource[];
 }
+
+export interface InstructorTopicResource {
+  id: string;
+  type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE" | "LINK";
+  title: string;
+  url: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  status: string;
+  position: number;
+}
+
+export type InstructorTopicResourceUpdate =
+  | { action: "UPDATE"; id: string; title?: string }
+  | { action: "ADD"; type: "LINK"; title: string; url: string }
+  | { action: "ADD"; type: "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE"; title: string };
 
 export async function createInstructorModule(
   courseId: string,
@@ -642,7 +649,11 @@ export async function createInstructorTopic(
     onProgress?: (percentage: number) => void;
     signal?: AbortSignal;
   },
+  idempotencyKey: string,
 ): Promise<InstructorTopic> {
+  if (!idempotencyKey.trim() || idempotencyKey.length > 255) {
+    throw new Error("A valid topic creation key is required.");
+  }
   const { file, onProgress, signal, ...content } = input;
   let topic: InstructorTopic;
   if (file && content.contentType !== "VIDEO") {
@@ -654,10 +665,23 @@ export async function createInstructorTopic(
       title: file.name,
     }]));
     form.append("resourceFiles", file);
-    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, form));
+    topic = await requireData(await apiClient.post<InstructorTopic>(
+      `/topics/module/${moduleId}`,
+      form,
+      { headers: { "Idempotency-Key": idempotencyKey }, signal },
+    ));
   } else {
-    topic = await requireData(await apiClient.post<InstructorTopic>(`/topics/module/${moduleId}`, content));
+    topic = await requireData(await apiClient.post<InstructorTopic>(
+      `/topics/module/${moduleId}`,
+      content,
+      { headers: { "Idempotency-Key": idempotencyKey }, signal },
+    ));
   }
+  // The backend has accepted the idempotent create request. Clear only now:
+  // if the response was ambiguous or queueing failed, the key remains available
+  // so the user can safely retry the exact same payload.
+  localStorage.removeItem(`pathfinder:topic-create-key:${moduleId}`);
+
   if (content.contentType === "VIDEO") {
     if (!file) throw new Error("Select a video file to upload.");
     localStorage.setItem(`pathfinder:pending-topic-upload:${moduleId}`, topic.id);
@@ -679,6 +703,21 @@ export async function createInstructorTopic(
     }
   }
   return topic;
+}
+
+export async function updateInstructorTopicResources(
+  topicId: string,
+  resources: InstructorTopicResourceUpdate[],
+  files: File[] = [],
+): Promise<void> {
+  const form = new FormData();
+  form.append("resources", JSON.stringify(resources));
+  for (const file of files) form.append("resourceFiles", file);
+
+  const response = await apiClient.patch<unknown>(`/topics/${topicId}`, form);
+  if (!response.success) {
+    throw new Error(response.message ?? "Could not update topic resources");
+  }
 }
 
 export async function updateInstructorTopic(
