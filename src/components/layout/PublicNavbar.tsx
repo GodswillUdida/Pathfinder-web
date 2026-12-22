@@ -234,40 +234,40 @@
     decoration: "christmas" | "flag" | "sparkles";
   };
 
+  const SEASONAL_EVENTS = {
+    christmas: { name: "Christmas", decoration: "christmas" },
+    newYear: { name: "New Year", decoration: "sparkles" },
+    independence: { name: "Nigeria Independence Day", decoration: "flag" },
+    workersDay: { name: "Workers’ Day", decoration: "flag" },
+    womensDay: { name: "International Women’s Day", decoration: "sparkles" },
+  } satisfies Record<string, SeasonalEvent>;
+
   /**
    * Keep seasonal decoration data-driven and intentionally small.
    * Add fixed-date events here; movable dates should be configured explicitly
    * once the organisation's preferred calendar is known.
    */
-  function getSeasonalEvent(date: Date): SeasonalEvent | null {
+  function getSeasonalEventKey(date: Date): keyof typeof SEASONAL_EVENTS | null {
     const month = date.getMonth() + 1;
     const day = date.getDate();
 
-    if (month === 12 && day <= 26) {
-      return { name: "Christmas", decoration: "christmas" };
-    }
-    if ((month === 12 && day >= 27) || (month === 1 && day <= 3)) {
-      return { name: "New Year", decoration: "sparkles" };
-    }
-    if (month === 10 && day === 1) {
-      return { name: "Nigeria Independence Day", decoration: "flag" };
-    }
-    if (month === 5 && day === 1) {
-      return { name: "Workers’ Day", decoration: "flag" };
-    }
-    if (month === 3 && day === 8) {
-      return { name: "International Women’s Day", decoration: "sparkles" };
-    }
+    if (month === 12 && day <= 26) return "christmas";
+    if ((month === 12 && day >= 27) || (month === 1 && day <= 3)) return "newYear";
+    if (month === 10 && day === 1) return "independence";
+    if (month === 5 && day === 1) return "workersDay";
+    if (month === 3 && day === 8) return "womensDay";
 
     return null;
   }
 
   function SeasonalIslandAccent({ visible }: { visible: boolean }) {
-    const [event, setEvent] = useState<SeasonalEvent | null>(null);
-
-    useEffect(() => {
-      setEvent(getSeasonalEvent(new Date()));
-    }, []);
+    // The server snapshot is null, preventing date-dependent hydration mismatch.
+    const eventKey = useSyncExternalStore(
+      noopSubscribe,
+      () => getSeasonalEventKey(new Date()),
+      () => null,
+    );
+    const event = eventKey ? SEASONAL_EVENTS[eventKey] : null;
 
     if (!visible || !event) return null;
 
