@@ -482,16 +482,16 @@ function ModuleEditor({
                 }
               }}>
                 <label className="grid gap-1 text-xs font-medium text-foreground">Resource type
-                  <select value={resourceType} onChange={(event) => { setResourceType(event.target.value as typeof resourceType); setResourceFile(null); }} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring">
+                  <select value={resourceType} onChange={(event) => { setResourceType(event.target.value as typeof resourceType); setResourceFile(null); setResourceFormError(null); }} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring">
                     <option value="LINK">External link</option><option value="FILE">File</option><option value="PDF">PDF</option><option value="EXCEL">Excel</option><option value="WORD">Word</option><option value="TEMPLATE">Template</option>
                   </select>
                 </label>
                 <label className="grid gap-1 text-xs font-medium text-foreground">Resource title
-                  <input value={resourceTitle} onChange={(event) => setResourceTitle(event.target.value)} required maxLength={200} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                  <input value={resourceTitle} onChange={(event) => { setResourceTitle(event.target.value); setResourceFormError(null); }} required maxLength={200} className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
                 </label>
                 {resourceType === "LINK" ? (
                   <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">Resource URL
-                    <input type="url" value={resourceUrl} onChange={(event) => setResourceUrl(event.target.value)} required placeholder="https://…" className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                    <input type="url" value={resourceUrl} onChange={(event) => { setResourceUrl(event.target.value); setResourceFormError(null); }} required placeholder="https://…" className="h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
                   </label>
                 ) : (
                   <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">Resource file
