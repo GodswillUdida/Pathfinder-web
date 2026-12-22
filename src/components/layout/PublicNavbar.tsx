@@ -20,7 +20,7 @@
     useScroll,
     useSpring,
   } from "framer-motion";
-  import { ArrowRight, Menu, Search, ShoppingCart, X } from "lucide-react";
+  import { ArrowRight, Flag, Menu, Search, ShoppingCart, Sparkles, X } from "lucide-react";
   import { cn } from "@/lib/utils";
   import { useOptionalAuth } from "@/context/AuthContext";
   import { useCart, useCartHasHydrated } from "@/store/cart.store";
@@ -226,6 +226,73 @@
   }
 
   /* -------------------------------------------------------------------------- */
+  /*  Seasonal island accent                                                    */
+  /* -------------------------------------------------------------------------- */
+
+  type SeasonalEvent = {
+    name: string;
+    decoration: "christmas" | "flag" | "sparkles";
+  };
+
+  /**
+   * Keep seasonal decoration data-driven and intentionally small.
+   * Add fixed-date events here; movable dates should be configured explicitly
+   * once the organisation's preferred calendar is known.
+   */
+  function getSeasonalEvent(date: Date): SeasonalEvent | null {
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+
+    if (month === 12 && day <= 26) {
+      return { name: "Christmas", decoration: "christmas" };
+    }
+    if ((month === 12 && day >= 27) || (month === 1 && day <= 3)) {
+      return { name: "New Year", decoration: "sparkles" };
+    }
+    if (month === 10 && day === 1) {
+      return { name: "Nigeria Independence Day", decoration: "flag" };
+    }
+    if (month === 5 && day === 1) {
+      return { name: "Workers’ Day", decoration: "flag" };
+    }
+    if (month === 3 && day === 8) {
+      return { name: "International Women’s Day", decoration: "sparkles" };
+    }
+
+    return null;
+  }
+
+  function SeasonalIslandAccent({ visible }: { visible: boolean }) {
+    const [event, setEvent] = useState<SeasonalEvent | null>(null);
+
+    useEffect(() => {
+      setEvent(getSeasonalEvent(new Date()));
+    }, []);
+
+    if (!visible || !event) return null;
+
+    return (
+      <span
+        aria-hidden="true"
+        title={event.name}
+        className="pointer-events-none absolute -top-3 left-7 z-30"
+      >
+        {event.decoration === "christmas" ? (
+          <svg viewBox="0 0 34 28" className="h-7 w-8 drop-shadow-sm">
+            <path d="M5 20 18 3c1-1 3 0 3 2l7 15H5Z" fill="#C83B3B" />
+            <path d="M5 19c5-2 18-2 24 0l2 5c-8-2-20-2-28 0l2-5Z" fill="#F8F7F2" />
+            <circle cx="21" cy="4" r="3.5" fill="#F8F7F2" />
+          </svg>
+        ) : event.decoration === "flag" ? (
+          <Flag className="size-5 text-primary drop-shadow-sm" />
+        ) : (
+          <Sparkles className="size-5 text-primary drop-shadow-sm" />
+        )}
+      </span>
+    );
+  }
+
+  /* -------------------------------------------------------------------------- */
   /*  Public navbar                                                             */
   /* -------------------------------------------------------------------------- */
 
@@ -351,6 +418,7 @@
             )}
           >
             <Logo />
+            <SeasonalIslandAccent visible={scrolled} />
 
             {/* Desktop nav */}
             <LayoutGroup id="public-nav">
