@@ -42,6 +42,23 @@ function formatDuration(seconds: number) {
   return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
+const MAX_TOPIC_RESOURCE_BYTES = 50 * 1024 * 1024;
+const ALLOWED_TOPIC_RESOURCE_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/csv",
+  "text/plain",
+  "application/zip",
+  "application/x-zip-compressed",
+  "image/png",
+  "image/jpeg",
+]);
+
 function ModuleEditor({
   courseId,
   module,
@@ -75,6 +92,7 @@ function ModuleEditor({
   const [resourceType, setResourceType] = useState<"LINK" | "FILE" | "PDF" | "EXCEL" | "WORD" | "TEMPLATE">("LINK");
   const [resourceUrl, setResourceUrl] = useState("");
   const [resourceFile, setResourceFile] = useState<File | null>(null);
+  const [resourceFormError, setResourceFormError] = useState<string | null>(null);
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const [confirmingResourceId, setConfirmingResourceId] = useState<string | null>(null);
   const [resourceMutationUncertain, setResourceMutationUncertain] = useState(false);
@@ -233,6 +251,14 @@ function ModuleEditor({
     }
     if ((topicType === "FILE" || topicType === "PDF") && !video) {
       setFormError("Select a file to attach.");
+      return;
+    }
+    if ((topicType === "FILE" || topicType === "PDF") && video && video.size > MAX_TOPIC_RESOURCE_BYTES) {
+      setFormError("Topic resource files must be 50 MB or smaller.");
+      return;
+    }
+    if (topicType === "FILE" && video && !ALLOWED_TOPIC_RESOURCE_MIME_TYPES.has(video.type)) {
+      setFormError("Choose a supported PDF, Office, CSV, text, ZIP or image file.");
       return;
     }
     if (topicType === "PDF" && video && video.type !== "application/pdf") {
@@ -411,7 +437,11 @@ function ModuleEditor({
               <form className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2" onSubmit={(event) => {
                 event.preventDefault();
                 const title = resourceTitle.trim();
-                if (!title) return;
+                setResourceFormError(null);
+                if (!title) {
+                  setResourceFormError("Enter a resource title.");
+                  return;
+                }
                 const retained = topic.resources.map((item) => ({ action: "UPDATE" as const, id: item.id }));
                 if (resourceType === "LINK") {
                   if (!/^https?:\/\//i.test(resourceUrl.trim())) return;
@@ -420,7 +450,30 @@ function ModuleEditor({
                     resources: [...retained, { action: "ADD", type: "LINK", title, url: resourceUrl.trim() }],
                   });
                 } else {
-                  if (!resourceFile) return;
+                  if (!resourceFile) {
+                    setResourceFormError("Choose a resource file.");
+                    return;
+                  }
+                  if (resourceFile.size > MAX_TOPIC_RESOURCE_BYTES) {
+                    setResourceFormError("Resource files must be 50 MB or smaller.");
+                    return;
+                  }
+                  if (!ALLOWED_TOPIC_RESOURCE_MIME_TYPES.has(resourceFile.type)) {
+                    setResourceFormError("Choose a supported PDF, Office, CSV, text, ZIP or image file.");
+                    return;
+                  }
+                  if (resourceType === "PDF" && resourceFile.type !== "application/pdf") {
+                    setResourceFormError("Choose a PDF document for this resource.");
+                    return;
+                  }
+                  if (resourceType === "EXCEL" && !["application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"].includes(resourceFile.type)) {
+                    setResourceFormError("Choose an Excel workbook for this resource.");
+                    return;
+                  }
+                  if (resourceType === "WORD" && !["application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(resourceFile.type)) {
+                    setResourceFormError("Choose a Word document for this resource.");
+                    return;
+                  }
                   saveTopicResources.mutate({
                     topicId: topic.id,
                     resources: [...retained, { action: "ADD", type: resourceType, title }],
@@ -442,9 +495,10 @@ function ModuleEditor({
                   </label>
                 ) : (
                   <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">Resource file
-                    <input type="file" required onChange={(event) => setResourceFile(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground" />
+                    <input type="file" required accept={resourceType === "PDF" ? "application/pdf,.pdf" : resourceType === "EXCEL" ? ".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : resourceType === "WORD" ? ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg"} onChange={(event) => { setResourceFile(event.target.files?.[0] ?? null); setResourceFormError(null); }} className="block w-full text-xs text-muted-foreground" />
                   </label>
                 )}
+                {resourceFormError ? <p role="alert" className="text-xs text-destructive sm:col-span-2">{resourceFormError}</p> : null}
                 {saveTopicResources.isError ? <p role="alert" className="text-xs text-destructive sm:col-span-2">{saveTopicResources.error instanceof Error ? saveTopicResources.error.message : "Could not update resources."}</p> : null}
                 <div className="flex justify-end sm:col-span-2">
                   <button type="submit" disabled={saveTopicResources.isPending || resourceMutationUncertain || !resourceTitle.trim() || (resourceType === "LINK" ? !resourceUrl.trim() : !resourceFile)} className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">{saveTopicResources.isPending ? "Saving…" : "Add resource"}</button>
@@ -475,7 +529,7 @@ function ModuleEditor({
                 <input type="url" value={topicUrl} onChange={(event) => setTopicUrl(event.target.value)} disabled={(addTopic.isError && !canEditFailedAttempt) || isRetryingSavedAttempt} required placeholder="https://…" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" />
               </label> : null}
               {topicType === "VIDEO" || topicType === "FILE" || topicType === "PDF" ? <label className="grid gap-1 text-xs font-medium text-foreground">{topicType === "VIDEO" ? "Video file" : topicType === "PDF" ? "PDF document" : "Learning file"}
-                <input type="file" accept={topicType === "VIDEO" ? "video/*" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"} required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
+                <input type="file" accept={topicType === "VIDEO" ? "video/mp4,video/webm,video/quicktime" : topicType === "PDF" ? "application/pdf,.pdf" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.png,.jpg,.jpeg"} required onChange={(event) => setVideo(event.target.files?.[0] ?? null)} className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground" />
                 <span className="text-[11px] font-normal text-muted-foreground">{topicType === "VIDEO" ? "Uploads directly to Bunny Stream with resumable chunks. Encoding continues after upload." : "The file is uploaded to Bunny Storage and processed asynchronously."}</span>
               </label> : null}
               {topicType === "VIDEO" && addTopic.isPending ? <div className="grid gap-1"><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-[width]" style={{ width: `${uploadProgress}%` }} /></div><p className="text-xs tabular-nums text-muted-foreground">{uploadProgress}% uploaded</p></div> : null}
